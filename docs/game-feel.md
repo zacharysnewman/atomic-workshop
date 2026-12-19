@@ -42,6 +42,8 @@ Research into what makes games feel good to play — visual effects, sound, hapt
 
 ## Recommended plan for this game
 
+**Status: built.** `src/feel.ts` implements the system below, with the Vibration and Screen effects settings. The ideas by screen are partly done: sparks, shake, the red flash, freeze frames, recoil, squash and wobble are in; particles flying from the inventory chips into the nucleus and counts that roll up are still to do.
+
 Add one data-driven **feedback system** (`src/feel.ts`), in line with `AGENTS.md`. A `FEEDBACK` table maps each game event to its effects, and one module plays them. Sound, celebrations and the new effects then fire together:
 
 ```ts

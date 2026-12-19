@@ -5,7 +5,7 @@ import { sub } from './chem';
 import { maxMolecules, makeMolecules, recipeText } from './craft';
 import { MOLECULES, MOLECULE_BY_ID, moleculeId } from './data';
 import { createStepper } from './stepper';
-import { sound } from './sound';
+import { feel } from './feel';
 
 export interface MakeMore {
   show(): void;
@@ -61,7 +61,7 @@ export function initMakeMore(ctx: Ctx): MakeMore {
     picked = id;
     count.reset();
     say('');
-    sound.play('toggle');
+    feel('toggle');
     show();
     document.getElementById(`pick-${id}`)?.focus({ preventScroll: true });
   }
@@ -71,11 +71,11 @@ export function initMakeMore(ctx: Ctx): MakeMore {
     if (!m) return;
     const result = makeMolecules(ctx.progress, m, count.value);
     if (!result.ok) {
-      sound.play('deny');
+      feel('deny');
       say(result.message);
       return;
     }
-    sound.play('molecule');
+    feel('molecule');
     ctx.save();
     ctx.refresh();
     say(result.message);

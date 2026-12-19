@@ -4,7 +4,8 @@ import { $ } from './app';
 import { sub } from './chem';
 import type { ElementData, MoleculeData } from './data';
 import { elementLook } from './theme';
-import { sound, type Sfx } from './sound';
+import { type Sfx } from './sound';
+import { feel } from './feel';
 
 export interface Celebration {
   kicker: string;
@@ -111,7 +112,7 @@ export function initCelebration(reducedMotion: boolean): Celebrate {
         confetti.append(bit);
       }
     }
-    sound.play(c.sfx);
+    feel(c.sfx);
     main.inert = true;
     document.body.classList.add('locked');
     overlay.hidden = false;

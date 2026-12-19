@@ -290,3 +290,16 @@ button.fit { text-align: center; }
 .trait-bevel .chip, .trait-bevel .bin, .trait-bevel .count, .trait-bevel .shelf, .trait-bevel .make, .trait-bevel .level { background: var(--card); }
 .trait-outline .dot, .trait-frame .dot, .trait-bevel .dot, .trait-outline .tswatch i { box-shadow: 0 0 0 1.5px var(--outline); }
 .trait-pixel .tabs button { padding: 8px 2px; }
+
+/* Game feel (src/feel.ts): the spark layer, the hidden iOS haptic switch, and pressed buttons that give a little. */
+#sparks { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+#sparks i { position: absolute; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 1px var(--outline); }
+.trait-pixel #sparks i { border-radius: 0; }
+.haptic-switch { position: fixed; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.fx button:active:not(:disabled) { transform: scale(0.96); }
+.ball { transform-box: fill-box; transform-origin: center; }
+.chip { transform-origin: center; }
+
+/* Settings: the header button scrolls here, clear of the sticky inventory bar. */
+#settings-title { scroll-margin-top: 84px; font-size: 1.35em; margin-top: 0; }
+#settings-title:focus { outline: none; }

@@ -46,7 +46,7 @@ python tests/check_iaea.py                  # checks element data against IAEA (
 | `tools/build_elements.py` | Generates `data/elements.json` from IAEA data and the `mendeleev` package |
 | `src/theme.ts`, `src/fit.ts` | Themes as data, and text that shrinks to fit its button |
 | `src/craft.ts`, `src/makeMore.ts` | Making more of a known molecule from atoms |
-| `src/stepper.ts`, `src/celebrate.ts`, `src/sound.ts` | Shared systems: count controls, celebrations and sound |
+| `src/stepper.ts`, `src/celebrate.ts`, `src/sound.ts`, `src/feel.ts` | Shared systems: count controls, celebrations, sound, and game feel (haptics and screen effects) |
 | `src/store.ts` | Saved progress in `localStorage` |
 | `tests/unit/` | Vitest unit tests |
 | `tests/e2e/` | Playwright browser tests |

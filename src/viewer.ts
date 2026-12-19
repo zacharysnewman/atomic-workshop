@@ -6,7 +6,7 @@ import { describeShape, layout, type Vec } from './geometry';
 import { ELEMENT_LOOK } from './look';
 import { ball } from './sprite';
 import { elementLook } from './theme';
-import { sound } from './sound';
+import { feel } from './feel';
 
 export type OpenViewer = (m: MoleculeData, onClose?: () => void) => void;
 
@@ -103,7 +103,7 @@ export function initViewer(reducedMotion: boolean): OpenViewer {
       spin = false;
       yaw += turn[e.key][0];
       pitch = Math.max(-1.4, Math.min(1.4, pitch + turn[e.key][1]));
-      sound.play('tap', 0.8);
+      feel('tap', { pitch: 0.8 });
       draw();
     }
   });
@@ -115,7 +115,7 @@ export function initViewer(reducedMotion: boolean): OpenViewer {
     } catch {
       // Not every pointer can be captured.
     }
-    sound.play('tap', 0.8);
+    feel('tap', { pitch: 0.8 });
   });
   svg.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
