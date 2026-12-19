@@ -1,4 +1,4 @@
-# Porting Atomic Workshop to a native mobile app
+# Porting Atomic Sailor to a native mobile app
 
 An evaluation of languages, engines and libraries for a native iOS and Android version, assuming time and effort are no object. Written December 2026.
 

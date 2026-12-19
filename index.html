@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c7a78">
 <meta name="description" content="A chemistry game. Collect protons, neutrons and electrons, build the first 20 elements from them, then join atoms into molecules.">
-<title>Atom workshop</title>
+<title>Atomic Sailor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Silkscreen&family=Share+Tech+Mono&display=swap">
 </head>
 <body>
 <main>
 <header>
-  <h1>Atom workshop</h1>
+  <h1>Atomic Sailor</h1>
   <button id="settings" class="sound" aria-label="Settings: theme, vibration and screen effects" title="Settings">⚙️</button>
   <button id="sound" class="sound" aria-pressed="true">🔊</button>
 </header>
@@ -61,14 +61,10 @@
   <div class="stage"><svg id="sm" aria-label="Molecule workspace"></svg><p id="hint">Tap an atom below to place it here.</p></div>
   <div class="side"><div id="win" aria-live="polite" hidden></div><p class="msg" id="msgM" aria-live="polite"></p>
     <div class="palette" id="palette" role="group" aria-label="Add an atom"></div>
+    <div class="count" id="mcount-box"></div>
+    <div class="row"><button class="go" id="collectM">Collect molecule</button></div>
     <div class="row"><button id="undo">Undo</button><button id="remove">Remove atom</button><button id="clear">Clear</button></div>
-    <section class="make" aria-labelledby="make-title"><h2 id="make-title">Make more</h2>
-      <div class="recipes" id="recipes" role="group" aria-label="Choose a molecule to make"></div>
-      <p class="note" id="recipe"></p>
-      <div class="count" id="mcount-box"></div>
-      <button class="go" id="make">Make</button>
-      <p class="msg" id="msgMake" aria-live="polite"></p>
-    </section></div>
+</div>
 </section>
 
 <section class="view" id="viewI" role="tabpanel" aria-labelledby="tabI" hidden>

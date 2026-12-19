@@ -10,7 +10,6 @@ import { PARTICLE_VAR, THEMES, applyTheme, elementLook, loadTheme, onTheme, them
 import { initCelebration } from './celebrate';
 import { LEVELS, currentLevel, levelsComplete, nextGoal } from './levels';
 import { initFit } from './fit';
-import { initMakeMore } from './makeMore';
 import { initMoleculeBuilder } from './moleculeBuilder';
 import { initViewer } from './viewer';
 import { initSoundToggle } from './sound';
@@ -43,7 +42,6 @@ const ctx: Ctx = {
 const collector = initCollector(ctx);
 const atomBuilder = initAtomBuilder(ctx);
 const molecules = initMoleculeBuilder(ctx);
-const makeMore = initMakeMore(ctx);
 
 let shownLevel = -1;
 
@@ -172,7 +170,7 @@ function shelf(): void {
       document.getElementById(`get-${e.symbol}`)?.focus({ preventScroll: true });
     });
   }
-  makeMore.show();
+  molecules.sync();
   // Rebuilding the inventory would drop keyboard focus, so put it back.
   if (keep && keep !== document.activeElement?.id) document.getElementById(keep)?.focus({ preventScroll: true });
 }

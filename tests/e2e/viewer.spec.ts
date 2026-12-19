@@ -14,6 +14,7 @@ test('a finished molecule can be turned in 3D', async ({ page }) => {
   await tapAtom(page, o);
   await tapAtom(page, h2);
   await tapAtom(page, o);
+  await press(page, 'collectM');
   // Closing the discovery leaves the focus on the 3D button.
   await closeCelebration(page, 'Water', NEW_MOLECULE);
   await expect(page.locator('#view3d')).toBeFocused();

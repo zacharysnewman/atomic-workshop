@@ -6,7 +6,7 @@ The app is written in TypeScript and built with Vite. It has four tabs. On phone
 
 1. **Particle Collector.** A shooter-style game. Particles fly into a formation and swoop at the player's collector, which fires by itself. At most 4 shots can be on screen; it holds fire until one hits or leaves the top. Every hit adds a proton, neutron or electron to the inventory. Diving particles knock out one of three shields. The formation sways side to side and breathes, spreading out and drawing in (`FORMATION` in `src/collector/game.ts`), and stars stream down so the collector seems to fly upward. Both stop under reduced motion.
 2. **Atom Builder.** Adding a particle to the atom takes it from the inventory, and "Start over" gives it back. Collecting an atom adds one to the inventory and uses up its particles. A "How many" count (−, +, Min and Max) collects several copies at once, building the extra ones from the inventory; Max is as many as the particles allow. "Build another" rebuilds the last atom from the inventory in one tap. All 118 elements can be crafted and collected. Elements with no stable form (technetium, promethium, and bismuth onwards) are crafted as their longest-lasting isotope, and the message says how long it lasts. An element's name and symbol stay hidden ("Element 8") until it is crafted, in the tile, the messages and the goals. Crafting a new element opens a celebration overlay (`src/celebrate.ts`) that reveals it.
-3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart. Building a molecule for the first time opens a discovery celebration, like the one for elements. Once a molecule is known, "Make more" crafts copies straight from atoms in the inventory, with the same count control as the Atom Builder (`src/craft.ts` and `src/makeMore.ts`).
+3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart. Crafting works like the Atom Builder: a finished molecule is ready to collect, and "Collect" adds it to the inventory. The How many count collects copies at once, made from atoms in the inventory (`collectMolecules()` in `src/craft.ts`). A new molecule stays unnamed until it is first collected, which opens a discovery celebration like the one for elements.
 4. **Collection.** The atom and molecule grids, the theme setting, the data credit and the reset button.
 
 **Levels.** A panel at the top shows the current level of five, its explanation, a checklist of goals and the next thing to do, with no shortcut buttons: the tabs are the way around. It opens when a new level starts and folds to one line on phones. Goals are hints only and never lock anything. Finishing a level shows a celebration with what it taught, queued after any element discovery. After level 5 the panel shows free play. Level 1 counts particles collected over all runs, and levels 1 and 2 also check things the player has tried: making an ion, seeing an unstable nucleus and collecting two isotopes of one element.
@@ -23,6 +23,8 @@ Unit tests cover every element and every molecule. Browser tests craft every ele
 
 ## Decisions made
 
+- **Working title: Atomic Sailor (owner, December 2026).** The repository, the web address and the save keys keep the old name, so existing saves still load.
+
 - **Tech stack (owner, December 2026):** TypeScript, built with Vite, tested with Vitest and Playwright, deployed to GitHub Pages by GitHub Actions.
 - **Particle Collector (owner, December 2026):** a shooter-style game in the first tab fills the particle inventory. The app is mobile first.
 - **Audience:** anyone curious about chemistry. Children are not the primary audience.
@@ -32,7 +34,7 @@ Unit tests cover every element and every molecule. Browser tests craft every ele
 - **Every action has a sound (owner, December 2026).** Buttons without their own effect use the shared tap sound.
 - **All 118 elements (owner, December 2026).** Every element can be crafted. What to do about very short-lived elements is a decision for later.
 - **Themes and data-driven features (owner, December 2026).** Features are data plus one shared system, and themes are a system. See `AGENTS.md`.
-- **Molecules are crafted (owner, December 2026).** A molecule is first discovered by building it by hand, then more can be made from atoms in the inventory.
+- **Molecules are crafted like atoms (owner, December 2026).** Every molecule is built by hand on the workspace, then collected. A count collects copies at once from inventory atoms. There is no way to make molecules without building one.
 - **Goals are hints only.** They never stop the player crafting any element.
 - **Connection points stand in for valence electrons.** Hydrogen has one, oxygen two, nitrogen three and carbon four. A molecule is complete when every point is used.
 
