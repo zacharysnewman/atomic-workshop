@@ -17,6 +17,8 @@ export type Sfx =
   | 'remove'
   | 'ready'
   | 'discover'
+  | 'craft'
+  | 'tap'
   | 'place'
   | 'bond'
   | 'break'
@@ -94,6 +96,11 @@ export const RECIPES: Record<Sfx, Part[]> = {
     { freq: 2093, to: 3136, dur: 0.25, type: 'sine', vol: 0.06, delay: 0.5 },
     { freq: 2637, to: 3951, dur: 0.25, type: 'sine', vol: 0.05, delay: 0.62 },
   ],
+  craft: [
+    { freq: G5, dur: 0.07, type: 'triangle', vol: 0.2 },
+    { freq: C6, dur: 0.14, type: 'triangle', vol: 0.2, delay: 0.06 },
+  ],
+  tap: [{ freq: 740, to: 620, dur: 0.035, type: 'sine', vol: 0.14 }],
   place: [{ freq: 300, to: 420, dur: 0.07, type: 'sine', vol: 0.3 }],
   bond: [
     { noise: true, dur: 0.03, cutoff: 3000, vol: 0.25 },
@@ -161,7 +168,11 @@ class SoundBoard {
     }
   }
 
+  /** Counts calls to play(), so a click can tell whether its handler made a sound. */
+  plays = 0;
+
   play(name: Sfx, pitch = 1): void {
+    this.plays++;
     const log = (globalThis as { __sfxLog?: string[] }).__sfxLog;
     if (log && this.enabled) log.push(name);
     if (!this.enabled) return;
@@ -223,6 +234,13 @@ export function initSoundToggle(button: HTMLButtonElement): void {
   button.addEventListener('click', () => {
     sound.setEnabled(!sound.enabled);
     render();
+  });
+  // Every control makes a sound. Buttons whose action has no sound of its own get the shared tap.
+  let before = 0;
+  const CONTROL = 'button, [role="button"], [role="tab"]';
+  window.addEventListener('click', () => (before = sound.plays), { capture: true });
+  window.addEventListener('click', (e) => {
+    if (sound.plays === before && (e.target as Element | null)?.closest?.(CONTROL)) sound.play('tap');
   });
   const unlock = () => sound.unlock();
   for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, unlock, { capture: true, passive: true });

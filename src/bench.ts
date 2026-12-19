@@ -1,6 +1,6 @@
 // Moving particles between the inventory and the atom on the bench. Pure, so it can be unit tested.
 import { judgeAtom } from './chem';
-import { BY_SYMBOL, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS } from './data';
+import { BY_SYMBOL, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS, type ElementData } from './data';
 import type { Particle } from './collector/game';
 import { PARTICLE_LOOK, particleWord } from './look';
 import type { Progress } from './store';
@@ -39,16 +39,50 @@ export function emptyBench(progress: Progress): void {
   }
 }
 
+export interface Collected {
+  element: ElementData;
+  neutrons: number;
+  /** True the first time this element is made. */
+  first: boolean;
+  message: string;
+}
+
 /**
- * Unlocks the element on the bench for good. Building it uses up its particles.
- * Returns the message to show, or null if there is nothing to collect.
+ * Adds the atom on the bench to the inventory. Building it uses up its particles.
+ * Returns what was made, or null if there is nothing to collect.
  */
-export function collectAtom(progress: Progress): string | null {
+export function collectAtom(progress: Progress): Collected | null {
   const v = verdict(progress);
   if (!v.collect) return null;
   const el = BY_SYMBOL.get(v.collect)!;
   const used = (['p', 'n', 'e'] as const).filter((k) => progress.bench[k]).map((k) => particleWord(k, progress.bench[k]));
-  progress.own.push(v.collect);
+  const usedText = used.length > 1 ? `${used.slice(0, -1).join(', ')} and ${used[used.length - 1]}` : used[0];
+  const first = !progress.own.includes(v.collect);
+  if (first) progress.own.push(v.collect);
+  const have = (progress.atoms[v.collect] ?? 0) + 1;
+  progress.atoms[v.collect] = have;
+  const neutrons = progress.bench.n;
   progress.bench = { p: 0, n: 0, e: 0 };
-  return `${el.name} is in your inventory for good. Building it used ${used.length > 1 ? `${used.slice(0, -1).join(', ')} and ${used[used.length - 1]}` : used[0]}.`;
+  const message = first
+    ? `${el.name} is in your inventory. Building it used ${usedText}. Build it again to make more.`
+    : `Another ${el.name.toLowerCase()} atom. You now have ${have}. Building it used ${usedText}.`;
+  return { element: el, neutrons, first, message };
+}
+
+/**
+ * Puts the last atom built back on the bench, taking its particles from the inventory.
+ * Returns a message saying what went wrong, or null if it worked.
+ */
+export function buildAgain(progress: Progress, recipe: Record<Particle, number>): string | null {
+  emptyBench(progress);
+  const short = (['p', 'n', 'e'] as const).filter((k) => progress.particles[k] < recipe[k]);
+  if (short.length) {
+    const missing = short.map((k) => particleWord(k, recipe[k] - progress.particles[k])).join(' and ');
+    return `You are ${missing} short of building that again. Collect more in the Particle Collector.`;
+  }
+  for (const k of ['p', 'n', 'e'] as const) {
+    progress.particles[k] -= recipe[k];
+    progress.bench[k] = recipe[k];
+  }
+  return null;
 }

@@ -12,6 +12,8 @@ interface Atom {
   el: string;
   x: number;
   y: number;
+  /** Name of the finished molecule this atom is part of. Finished molecules are already in the inventory. */
+  done?: string;
 }
 interface WBond {
   a: number;
@@ -59,8 +61,11 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
   const used = (id: number) => bondsOf(id).reduce((s, b) => s + b.o, 0);
   const free = (a: Atom) => points(a.el) - used(a.id);
   const len = (b: WBond) => look(at(b.a)!).r + look(at(b.b)!).r + 21 - (b.o - 1) * 8;
+  const live = () => atoms.filter((a) => !a.done);
+  /** Undo history holds only atoms still being worked on, since finished molecules are in the inventory. */
   const push = () => {
-    hist.push(JSON.stringify([atoms, bonds]));
+    const ids = new Set(live().map((a) => a.id));
+    hist.push(JSON.stringify([live(), bonds.filter((b) => ids.has(b.a))]));
     if (hist.length > 60) hist.shift();
     won = null;
   };
@@ -89,18 +94,45 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     };
   }
 
+  /** Remembers which atoms are on the workspace, so a reload gives them back. */
+  function syncPlaced(): void {
+    ctx.progress.placed = live().map((a) => a.el);
+    ctx.save();
+    ctx.refresh();
+  }
+  /** Gives atoms back to the inventory. Atoms in finished molecules are not given back. */
+  function refund(list: Atom[]): void {
+    for (const a of list) if (!a.done) ctx.progress.atoms[a.el] = (ctx.progress.atoms[a.el] ?? 0) + 1;
+  }
+  /** Clears finished molecules off the workspace. */
+  function sweepDone(): void {
+    const gone = new Set(atoms.filter((a) => a.done).map((a) => a.id));
+    if (!gone.size) return;
+    atoms = atoms.filter((a) => !gone.has(a.id));
+    bonds = bonds.filter((b) => !gone.has(b.a));
+    won = null;
+  }
+  const finishedText = (a: Atom) => `That ${a.done!.toLowerCase()} is finished and in your inventory. Place new atoms to build another.`;
+
   function addAtom(el: string): void {
     if (!points(el)) {
       sound.play('deny');
       say(noBondReason(el, nameOf(el)));
       return;
     }
+    if ((ctx.progress.atoms[el] ?? 0) < 1) {
+      sound.play('deny');
+      say(`You have no ${nameOf(el).toLowerCase()} atoms left. Build more in the Atom Builder.`);
+      return;
+    }
+    sweepDone();
     if (atoms.length >= MAX_ATOMS) {
       sound.play('deny');
       say(`The workspace holds ${MAX_ATOMS} atoms. Clear it or remove an atom first.`);
       return;
     }
     push();
+    ctx.progress.atoms[el]--;
     sound.play('place', 1 + (atoms.length % 4) * 0.06);
     const n = atoms.length;
     const a = n * 2.4;
@@ -110,6 +142,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
         ? 'Drag one atom onto another to join them, or tap one and then the other.'
         : `${nameOf(el)} has ${plural(points(el), 'connection point')}. Add another atom to connect it to.`,
     );
+    syncPlaced();
     show();
   }
 
@@ -133,6 +166,12 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     const b = at(k);
     if (!a || !b || i === k) return;
     for (const x of [a, b]) {
+      if (x.done) {
+        deny(x, finishedText(x));
+        return;
+      }
+    }
+    for (const x of [a, b]) {
       if (free(x) < 1) {
         deny(x, fullText(x));
         return;
@@ -153,6 +192,10 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
   function tapBond(b: WBond): void {
     const a = at(b.a)!;
     const c = at(b.b)!;
+    if (a.done) {
+      deny(a, finishedText(a));
+      return;
+    }
     if (free(a) > 0 && free(c) > 0 && b.o < 3) {
       join(b.a, b.b);
       return;
@@ -188,14 +231,20 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     const m = result.molecule;
     const id2 = moleculeId(m);
     const isNew = !ctx.progress.found.includes(id2);
-    if (isNew) {
-      ctx.progress.found.push(id2);
-      ctx.save();
-    }
+    if (isNew) ctx.progress.found.push(id2);
+    const have = (ctx.progress.molecules[id2] ?? 0) + 1;
+    ctx.progress.molecules[id2] = have;
+    // The atoms now belong to the molecule, which is in the inventory. It stays in view until the next atom is placed.
+    for (const i of ids) at(i)!.done = m.name;
+    hist = [];
     won = { ids, molecule: m };
-    say(isNew ? `New molecule: ${m.name.toLowerCase()}. It's in your inventory.` : `You made ${m.name.toLowerCase()} again.`);
+    say(
+      isNew
+        ? `New molecule: ${m.name.toLowerCase()}. It's in your inventory. Place more atoms to build another molecule.`
+        : `Another ${m.name.toLowerCase()} molecule. You now have ${have}.`,
+    );
     sound.play('molecule', isNew ? 1 : 0.9);
-    ctx.refresh();
+    syncPlaced();
     return true;
   }
 
@@ -321,7 +370,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     $<HTMLButtonElement>('clear').disabled = !atoms.length;
     $('win').hidden = !won;
     msg.hidden = !!won;
-    if (won) $('win').innerHTML = `<b>${won.molecule.name}, ${sub(won.molecule.formula)}</b><p>${won.molecule.fact}</p>`;
+    if (won) $('win').innerHTML = `<b>${won.molecule.name}, ${sub(won.molecule.formula)}</b><p>${won.molecule.fact}</p><p class="have">You have ${ctx.progress.molecules[moleculeId(won.molecule)] ?? 0}.</p>`;
     if (keep && /^[ab]\d+$/.test(keep) && document.getElementById(keep)) document.getElementById(keep)!.focus();
     draw();
   }
@@ -398,6 +447,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
       join(s, id);
     } else {
       sel = sel === id ? null : id;
+      sound.play('tap', sel === null ? 0.85 : 1);
       if (sel !== null) say(`${nameOf(at(id)!.el)} selected. Tap another atom to join them.`);
       show();
     }
@@ -459,29 +509,45 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
   $('undo').addEventListener('click', () => {
     const last = hist.pop();
     if (!last) return;
-    [atoms, bonds] = JSON.parse(last) as [Atom[], WBond[]];
+    const [restored, restoredBonds] = JSON.parse(last) as [Atom[], WBond[]];
+    // Atoms that the undo takes off the workspace go back to the inventory, and ones it brings back come out of it.
+    for (const a of live()) ctx.progress.atoms[a.el] = (ctx.progress.atoms[a.el] ?? 0) + 1;
+    for (const a of restored) ctx.progress.atoms[a.el] = (ctx.progress.atoms[a.el] ?? 0) - 1;
+    atoms = restored;
+    bonds = restoredBonds;
     won = null;
     sound.play('remove');
     say('Undone.');
+    syncPlaced();
     show();
   });
   $('remove').addEventListener('click', () => {
     if (sel === null) return;
-    push();
-    const s = sel;
-    bonds = bonds.filter((b) => b.a !== s && b.b !== s);
-    atoms = atoms.filter((a) => a.id !== s);
+    const picked = at(sel)!;
     sel = null;
     sound.play('remove');
-    say('Atom removed.');
+    if (picked.done) {
+      say(`The finished ${picked.done.toLowerCase()} is put away. It stays in your inventory.`);
+      sweepDone();
+    } else {
+      push();
+      bonds = bonds.filter((b) => b.a !== picked.id && b.b !== picked.id);
+      atoms = atoms.filter((a) => a.id !== picked.id);
+      refund([picked]);
+      say(`${nameOf(picked.el)} is back in your inventory.`);
+    }
+    syncPlaced();
     show();
   });
   $('clear').addEventListener('click', () => {
     push();
+    refund(atoms);
     atoms = [];
     bonds = [];
+    won = null;
     sound.play('remove', 0.8);
-    say('Workspace cleared.');
+    say('Workspace cleared. Unfinished atoms are back in your inventory.');
+    syncPlaced();
     show();
   });
 

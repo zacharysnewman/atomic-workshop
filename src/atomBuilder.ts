@@ -1,9 +1,9 @@
 // The Atom Builder tab: drawing and controls. The rules live in bench.ts and chem.ts.
 import { $, svgEl, type Ctx } from './app';
-import { collectAtom, emptyBench, moveParticle, verdict } from './bench';
+import { buildAgain, collectAtom, emptyBench, moveParticle, verdict } from './bench';
 import type { Particle } from './collector/game';
 import { initCelebration } from './celebrate';
-import { ELEMENTS } from './data';
+import { BY_SYMBOL, ELEMENTS } from './data';
 import { PARTICLE_LOOK } from './look';
 import { sound } from './sound';
 
@@ -24,6 +24,9 @@ export interface AtomBuilder {
 export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   const KINDS = ['p', 'n', 'e'] as const;
   const celebrate = initCelebration(ctx.reducedMotion);
+  // The last atom collected, so it can be built again in one tap.
+  let last: Record<Particle, number> | null = null;
+  let lastSymbol = '';
   const msg = $('msgA');
   const say = (text: string) => {
     if (msg.textContent !== text) msg.textContent = text;
@@ -107,6 +110,9 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     }
     $<HTMLButtonElement>('collect').disabled = !v.collect;
     $<HTMLButtonElement>('empty').disabled = !bench.p && !bench.n && !bench.e;
+    const again = $<HTMLButtonElement>('again');
+    again.hidden = !last;
+    if (last) again.textContent = `Build another ${BY_SYMBOL.get(lastSymbol)!.name.toLowerCase()}`;
 
     // Keep one drawn node per particle, so new ones fly in from below.
     const want: [string, Particle][] = [
@@ -171,19 +177,40 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   }
 
   $('collect').addEventListener('click', () => {
-    const v = verdict(ctx.progress);
-    const neutrons = ctx.progress.bench.n;
-    const text = collectAtom(ctx.progress);
-    if (!text || !v.element) return;
+    const recipe = { ...ctx.progress.bench };
+    const made = collectAtom(ctx.progress);
+    if (!made) return;
+    last = recipe;
+    lastSymbol = made.element.symbol;
     ctx.save();
     show();
     ctx.refresh();
-    say(text);
+    say(made.message);
+    if (!made.first) {
+      sound.play('craft');
+      return;
+    }
     sound.play('discover');
     celebrate(
-      { element: v.element, neutrons, count: ctx.progress.own.length, total: ELEMENTS.length },
-      () => $('more-p').focus({ preventScroll: true }),
+      { element: made.element, neutrons: made.neutrons, count: ctx.progress.own.length, total: ELEMENTS.length },
+      () => $('again').focus({ preventScroll: true }),
     );
+  });
+  $('again').addEventListener('click', () => {
+    if (!last) return;
+    const problem = buildAgain(ctx.progress, last);
+    if (problem) {
+      sound.play('deny');
+      ctx.save();
+      show();
+      ctx.refresh();
+      say(problem);
+      return;
+    }
+    sound.play('ready');
+    ctx.save();
+    show();
+    ctx.refresh();
   });
   $('empty').addEventListener('click', () => {
     emptyBench(ctx.progress);

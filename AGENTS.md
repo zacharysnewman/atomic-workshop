@@ -12,6 +12,7 @@ Read `docs/handoff.md` before changing anything. `docs/research.md` explains the
 - Every failed action must tell the player what went wrong and what to try.
 - The app is mobile first. Keep touch, mouse and keyboard all working, with no sideways scrolling at 360 px wide.
 - Respect `prefers-reduced-motion`.
+- Every action needs a sound effect, including failed ones. Buttons whose action has no sound of its own fall back to the shared `tap` sound in `src/sound.ts`, so new buttons get one automatically. Add new effects as recipes in `RECIPES`, and keep the mute button working.
 
 ## Shipping changes
 

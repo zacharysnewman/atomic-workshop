@@ -1,6 +1,6 @@
 // Checks which sound effects play. The app records sound names when window.__sfxLog exists.
 import { expect, test, type Page } from '@playwright/test';
-import { closeCelebration, open, press, tapAtom, placedAtoms } from './helpers';
+import { open, press, tapAtom, placedAtoms } from './helpers';
 
 const log = (page: Page) => page.evaluate(() => (window as unknown as { __sfxLog: string[] }).__sfxLog.splice(0));
 
@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('every part of the game makes sound, and mute silences it', async ({ page }) => {
-  const errors = await open(page, { particles: { p: 1, n: 0, e: 2 }, own: ['O'] });
+  const errors = await open(page, { particles: { p: 1, n: 0, e: 2 }, own: ['H', 'O'], atoms: { H: 1, O: 1 } });
 
   await press(page, 'play');
   await expect.poll(async () => (await page.evaluate(() => (window as unknown as { __sfxLog: string[] }).__sfxLog.join(' ')))).toMatch(/start.*shoot/);
@@ -21,14 +21,16 @@ test('every part of the game makes sound, and mute silences it', async ({ page }
   await press(page, 'tabA');
   await press(page, 'more-p');
   await press(page, 'more-n');
-  expect(await log(page)).toEqual(['add-p', 'deny']);
+  expect(await log(page)).toEqual(['tap', 'add-p', 'deny']);
   await press(page, 'more-e');
   expect(await log(page)).toEqual(['ready']);
   await press(page, 'collect');
-  expect(await log(page)).toEqual(['discover']);
-  await closeCelebration(page, 'Hydrogen');
+  expect(await log(page)).toEqual(['craft']);
 
+  // Buttons without their own sound use the shared tap.
   await press(page, 'tabM');
+  expect(await log(page)).toEqual(['tap']);
+
   await press(page, 'add-H');
   await press(page, 'add-O');
   await press(page, 'add-H');
@@ -37,10 +39,10 @@ test('every part of the game makes sound, and mute silences it', async ({ page }
   await tapAtom(page, o);
   await tapAtom(page, h2);
   await tapAtom(page, o);
-  expect(await log(page)).toEqual(['place', 'place', 'place', 'bond', 'molecule']);
+  expect(await log(page)).toEqual(['place', 'place', 'place', 'tap', 'bond', 'tap', 'molecule']);
   await tapAtom(page, h1);
   await tapAtom(page, h2);
-  expect(await log(page)).toEqual(['deny']);
+  expect(await log(page)).toEqual(['tap', 'deny']);
 
   // Mute is remembered after a reload.
   await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true');
@@ -53,4 +55,16 @@ test('every part of the game makes sound, and mute silences it', async ({ page }
   await press(page, 'sound');
   expect(await log(page)).toEqual(['toggle']);
   expect(errors).toEqual([]);
+});
+
+test('discovering an element plays a fanfare', async ({ page }) => {
+  await open(page, { particles: { p: 1, n: 0, e: 1 } });
+  await press(page, 'tabA');
+  await press(page, 'more-p');
+  await press(page, 'more-e');
+  await log(page);
+  await press(page, 'collect');
+  expect(await log(page)).toEqual(['discover']);
+  await press(page, 'celebrate-close');
+  expect(await log(page)).toEqual(['tap']);
 });

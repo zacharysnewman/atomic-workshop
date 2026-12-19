@@ -1,4 +1,4 @@
-// Saved progress: collected particles, unlocked atoms and found molecules.
+// Saved progress: particles, atoms and molecules in the inventory, and what has been discovered.
 import { BY_SYMBOL, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS, MOLECULES, MOLECULE_BY_ID, moleculeId } from './data';
 import type { Particle } from './collector/game';
 
@@ -9,11 +9,37 @@ export interface Progress {
   particles: Record<Particle, number>;
   /** Particles in the atom on the Atom Builder bench. They come back to the inventory on "Start over". */
   bench: Record<Particle, number>;
+  /** Atoms in the inventory, by symbol. Crafting adds one; placing one in the Molecule Builder uses it. */
+  atoms: Record<string, number>;
+  /** Elements discovered so far. Their names are shown from then on. */
   own: string[];
+  /** Molecules in the inventory, by id. */
+  molecules: Record<string, number>;
+  /** Molecules discovered so far, by id. */
   found: string[];
+  /** Atoms sitting in the Molecule Builder. A reload gives them back to the inventory. */
+  placed: string[];
 }
 
-export const freshProgress = (): Progress => ({ particles: { p: 0, n: 0, e: 0 }, bench: { p: 0, n: 0, e: 0 }, own: [], found: [] });
+export const freshProgress = (): Progress => ({
+  particles: { p: 0, n: 0, e: 0 },
+  bench: { p: 0, n: 0, e: 0 },
+  atoms: {},
+  own: [],
+  molecules: {},
+  found: [],
+  placed: [],
+});
+
+/** Atoms given for each element discovered in a save from before atoms were counted. */
+export const MIGRATED_ATOMS = 2;
+
+function counts(v: unknown, valid: (k: string) => boolean): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) if (valid(k) && count(n)) out[k] = count(n);
+  return out;
+}
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
@@ -41,6 +67,19 @@ export function parseProgress(raw: string | null): Progress {
       });
       progress.found = [...new Set(ids.filter((s): s is string => !!s))];
     }
+    if (o.atoms === undefined) {
+      // Older saves unlocked atoms for good. Give a few of each instead.
+      for (const s of progress.own) progress.atoms[s] = MIGRATED_ATOMS;
+    } else {
+      progress.atoms = counts(o.atoms, (k) => BY_SYMBOL.has(k));
+    }
+    progress.molecules = counts(o.molecules, (k) => MOLECULE_BY_ID.has(k));
+    if (Array.isArray(o.placed)) {
+      for (const s of o.placed) if (typeof s === 'string' && BY_SYMBOL.has(s)) progress.atoms[s] = (progress.atoms[s] ?? 0) + 1;
+    }
+    // Anything in the inventory counts as discovered.
+    for (const s of Object.keys(progress.atoms)) if (!progress.own.includes(s)) progress.own.push(s);
+    for (const id of Object.keys(progress.molecules)) if (!progress.found.includes(id)) progress.found.push(id);
   } catch {
     // A broken save starts fresh.
   }

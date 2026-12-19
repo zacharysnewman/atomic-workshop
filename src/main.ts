@@ -44,7 +44,14 @@ function quest(): void {
   } else if (!own.includes('O')) {
     text = '<b>Goal 3:</b> craft the element with 8 protons. Its nucleus also has neutrons to hold it together.';
   } else if (!found.includes('water')) {
-    text = t === 'M' ? '<b>Goal 4:</b> make water from two hydrogens and one oxygen.' : '<b>Goal 4:</b> open the Molecule Builder and make water.';
+    // Atoms on the workspace count too.
+    const has = (s: string) => (ctx.progress.atoms[s] ?? 0) + ctx.progress.placed.filter((x) => x === s).length;
+    text =
+      has('H') < 2 || has('O') < 1
+        ? `<b>Goal 4:</b> water takes two hydrogen atoms and one oxygen. Build ${has('H') < 2 ? 'another hydrogen' : 'another oxygen'} in the Atom Builder.`
+        : t === 'M'
+          ? '<b>Goal 4:</b> make water from two hydrogens and one oxygen.'
+          : '<b>Goal 4:</b> open the Molecule Builder and make water.';
   } else if (own.length < ELEMENTS.length || found.length < MOLECULES.length) {
     text = `<b>Keep going:</b> ${own.length} of ${ELEMENTS.length} atoms and ${found.length} of ${MOLECULES.length} molecules found.`;
   } else {
@@ -56,11 +63,13 @@ function quest(): void {
 function craftHint(symbol: string): string {
   const el = BY_SYMBOL.get(symbol)!;
   const p = el.protons;
-  return `Craft element ${p} first: ${p} proton${p > 1 ? 's' : ''} and the same number of electrons${p > 1 ? ', plus enough neutrons to hold the nucleus together' : ''}.`;
+  const start = ctx.progress.own.includes(symbol) ? `You have no ${el.name.toLowerCase()} atoms left. Build another` : `Craft element ${p} first`;
+  return `${start}: ${p} proton${p > 1 ? 's' : ''} and the same number of electrons${p > 1 ? ', plus enough neutrons to hold the nucleus together' : ''}.`;
 }
 
 function shelf(): void {
-  const { own, found, particles } = ctx.progress;
+  const { own, found, particles, atoms, molecules: made } = ctx.progress;
+  const keep = document.activeElement?.id;
   $('parts').innerHTML = PARTICLES.map((k) => {
     const l = PARTICLE_LOOK[k];
     return `<div class="pslot"><span class="dot big" style="background:${l.color}">${l.sign}</span><span><b id="have-${k}">${particles[k]}</b><small>${l.name}</small></span></div>`;
@@ -68,25 +77,29 @@ function shelf(): void {
   $('atoms').innerHTML = ELEMENTS.map((e) => {
     const on = own.includes(e.symbol);
     const k = ELEMENT_LOOK[e.symbol];
-    return `<button class="slot el${on ? '' : ' off'}" id="get-${e.symbol}" aria-label="${on ? `${e.name}. Add to the Molecule Builder` : `Element ${e.protons}, not crafted yet`}"><i style="${on ? `background:${k.fill};color:${k.ink}` : 'border:2px dashed'}">${on ? e.symbol : e.protons}</i><small>${on ? e.name : 'Not crafted'}</small></button>`;
+    const n = atoms[e.symbol] ?? 0;
+    return `<button class="slot el${on ? '' : ' off'}${on && !n ? ' empty' : ''}" id="get-${e.symbol}" aria-label="${on ? `${e.name}, ${n} in your inventory` : `Element ${e.protons}, not crafted yet`}"><i style="${on ? `background:${k.fill};color:${k.ink}` : 'border:2px dashed'}">${on ? e.symbol : e.protons}</i>${on ? `<em class="qty" id="qty-${e.symbol}">×${n}</em>` : ''}<small>${on ? e.name : 'Not crafted'}</small></button>`;
   }).join('');
   $('mols').innerHTML = MOLECULES.map((m) => {
-    const on = found.includes(moleculeId(m));
-    return `<div class="slot${on ? '' : ' off'}"><span>${on ? `<b>${sub(m.formula)}</b><small>${m.name}</small>` : '<b>?</b><small>Not found</small>'}</span></div>`;
+    const id = moleculeId(m);
+    const on = found.includes(id);
+    const n = made[id] ?? 0;
+    return `<div class="slot${on ? '' : ' off'}" id="mol-${id}"><span>${on ? `<b>${sub(m.formula)} <em class="qty" id="mqty-${id}">×${n}</em></b><small>${m.name}</small>` : '<b>?</b><small>Not found</small>'}</span></div>`;
   }).join('');
   const bonding = ELEMENTS.filter((e) => e.connectionPoints && own.includes(e.symbol));
   $('palette').innerHTML = bonding.length
     ? bonding
         .map((e) => {
           const k = ELEMENT_LOOK[e.symbol];
-          return `<button id="add-${e.symbol}" style="background:${k.fill};color:${k.ink}" aria-label="Add ${e.name.toLowerCase()}">${e.symbol}</button>`;
+          const n = atoms[e.symbol] ?? 0;
+          return `<button id="add-${e.symbol}" class="${n ? '' : 'empty'}" style="background:${k.fill};color:${k.ink}" aria-label="Add ${e.name.toLowerCase()}, ${n} left">${e.symbol}<em class="qty">${n}</em></button>`;
         })
         .join('')
     : '<p>Atoms you craft appear here.</p>';
   for (const e of bonding) $(`add-${e.symbol}`).addEventListener('click', () => molecules.addAtom(e.symbol));
   for (const e of ELEMENTS) {
     $(`get-${e.symbol}`).addEventListener('click', () => {
-      if (!ctx.progress.own.includes(e.symbol)) {
+      if (!ctx.progress.own.includes(e.symbol) || !(ctx.progress.atoms[e.symbol] ?? 0)) {
         showTab('A');
         atomBuilder.say(craftHint(e.symbol));
         return;
@@ -96,6 +109,8 @@ function shelf(): void {
       document.getElementById(`get-${e.symbol}`)?.focus({ preventScroll: true });
     });
   }
+  // Rebuilding the inventory would drop keyboard focus, so put it back.
+  if (keep && keep !== document.activeElement?.id) document.getElementById(keep)?.focus({ preventScroll: true });
 }
 
 function showTab(t: Tab): void {

@@ -30,7 +30,7 @@ test('collect particles in the Particle Collector', async ({ page }) => {
 });
 
 test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
-  const errors = await open(page, { particles: { p: 9, n: 8, e: 9 } });
+  const errors = await open(page, { particles: { p: 10, n: 8, e: 10 } });
   await press(page, 'tabA');
   await expectText(page, 'quest', 'craft your first atom');
   await press(page, 'more-p');
@@ -39,6 +39,13 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await press(page, 'more-e');
   await press(page, 'collect');
   await closeCelebration(page, 'Hydrogen');
+  // Hydrogen can be built again straight away. Only the first one is celebrated.
+  await press(page, 'again');
+  await expectText(page, 'msgA', 'Collect it to add another hydrogen atom');
+  await press(page, 'collect');
+  await expect(page.locator('#celebrate')).toBeHidden();
+  await expectText(page, 'msgA', 'Another hydrogen atom. You now have 2');
+  await expect(page.locator('#qty-H')).toHaveText('×2');
   await press(page, 'more-p', 8);
   await expectText(page, 'msgA', 'wobbling');
   await press(page, 'more-n', 9);
@@ -77,27 +84,16 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await expectText(page, 'msgM', 'not finished');
   await drag(h2, o);
   await expectText(page, 'win', 'Water');
-  await press(page, 'undo');
-  await expect(page.locator('#sm .bond')).toHaveCount(1);
-
-  // Tapping a bond between two atoms with free points makes it double.
-  await press(page, 'clear');
-  await press(page, 'add-O');
-  await press(page, 'add-O');
-  await page.waitForTimeout(800);
-  const [a, b] = await placedAtoms(page);
-  await page.mouse.click(...(await centre(a)));
-  await page.mouse.click(...(await centre(b)));
-  await page.waitForTimeout(600);
-  const [x, y] = await centre(a);
-  const [u, v] = await centre(b);
-  await page.mouse.click((x + u) / 2, (y + v) / 2);
-  await expectText(page, 'win', 'Oxygen');
+  await expect(page.locator('#mqty-water')).toHaveText('×1');
+  await expect(page.locator('#qty-H')).toHaveText('×0');
+  await expect(page.locator('#qty-O')).toHaveText('×0');
+  // A finished molecule can't be undone: it is already in the inventory.
+  await expect(page.locator('#undo')).toBeDisabled();
 
   // Progress survives a reload, and nothing overflows a narrow phone.
   await page.reload();
   await expect(page.locator('#get-O')).not.toHaveClass(/off/);
-  await expect(page.locator('#mols')).toContainText('Water');
+  await expect(page.locator('#mqty-water')).toHaveText('×1');
   await page.setViewportSize({ width: 360, height: 700 });
   for (const tab of ['tabC', 'tabA', 'tabM']) {
     await press(page, tab);
