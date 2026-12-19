@@ -88,3 +88,131 @@ fn the_collector_plays_the_same_for_a_seed() {
     assert!(a.0 > 0, "sweeping the collector collects particles");
     assert_eq!(a, run());
 }
+
+#[test]
+fn notes_ions_and_unstable_nuclei_once() {
+    use atomic_core::bench::note_tried;
+    let mut p = atomic_core::progress::Progress::default();
+    p.bench = atomic_core::progress::Counts { p: 1, n: 0, e: 1 };
+    assert!(!note_tried(&mut p), "neutral hydrogen is neither");
+    p.bench = atomic_core::progress::Counts { p: 2, n: 2, e: 1 };
+    assert!(note_tried(&mut p));
+    assert_eq!(p.flags, ["ion"]);
+    assert!(!note_tried(&mut p), "noted only once");
+    p.bench = atomic_core::progress::Counts { p: 1, n: 5, e: 1 };
+    assert!(note_tried(&mut p));
+    assert_eq!(p.flags, ["ion", "unstable"]);
+}
+
+mod workspace {
+    use atomic_core::progress::Progress;
+    use atomic_core::workspace::{Action, Workspace};
+
+    fn with_atoms(list: &[(&str, u64)]) -> Progress {
+        let mut p = Progress::default();
+        for (s, n) in list {
+            p.atoms.insert(s.to_string(), *n);
+            p.own.push(s.to_string());
+        }
+        p
+    }
+
+    #[test]
+    fn every_text_key_it_uses_exists() {
+        let src = include_str!("../src/workspace.rs");
+        let text: serde_json::Value = serde_json::from_str(include_str!("../../data/text.json")).unwrap();
+        let mut n = 0;
+        for part in src.split("\"molecule.").skip(1) {
+            let key = &part[..part.find('"').unwrap()];
+            assert!(text["molecule"].get(key).is_some(), "molecule.{key} is missing from data/text.json");
+            n += 1;
+        }
+        assert!(n > 20);
+    }
+
+    #[test]
+    fn builds_and_collects_water() {
+        let mut p = with_atoms(&[("H", 4), ("O", 3)]);
+        let mut ws = Workspace::default();
+        let r = ws.act(&mut p, Action::Add { el: "O".into() });
+        assert_eq!(r.feel.as_deref(), Some("place"));
+        assert_eq!(r.say.unwrap(), "Oxygen has two connection points. Add another atom to connect it to.");
+        ws.act(&mut p, Action::Add { el: "H".into() });
+        ws.act(&mut p, Action::Add { el: "H".into() });
+        assert_eq!(p.placed, ["O", "H", "H"]);
+        assert_eq!(p.atoms["H"], 2);
+        let r = ws.act(&mut p, Action::Join { a: 1, b: 2 });
+        assert_eq!(r.feel.as_deref(), Some("bond"));
+        assert!(r.say.unwrap().starts_with("Joined, but not finished. Oxygen still has one free connection point."));
+        let r = ws.act(&mut p, Action::TapAtom { id: 3 });
+        assert_eq!(ws.sel, Some(3));
+        assert_eq!(r.say.unwrap(), "Hydrogen selected. Tap another atom to join them.");
+        let r = ws.act(&mut p, Action::TapAtom { id: 1 });
+        assert_eq!(r.feel.as_deref(), Some("ready"));
+        assert!(r.reset_count);
+        assert_eq!(ws.view(&p).max, 2, "the one built plus one from the inventory");
+        let r = ws.act(&mut p, Action::Collect { count: 2 });
+        assert_eq!(r.discovered.as_deref(), Some("water"));
+        assert_eq!(p.molecules["water"], 2);
+        assert_eq!(p.atoms["H"], 0);
+        assert!(p.placed.is_empty());
+        assert!(ws.won.is_some());
+        // The next atom clears the finished molecule away.
+        ws.act(&mut p, Action::Add { el: "O".into() });
+        assert_eq!(ws.atoms.len(), 1);
+        assert!(ws.won.is_none());
+    }
+
+    #[test]
+    fn refusals_say_why_and_undo_gives_atoms_back() {
+        let mut p = with_atoms(&[("H", 3), ("He", 1)]);
+        let mut ws = Workspace::default();
+        let r = ws.act(&mut p, Action::Add { el: "He".into() });
+        assert_eq!(r.feel.as_deref(), Some("deny"));
+        assert!(r.say.unwrap().contains("almost never forms bonds"));
+        let r = ws.act(&mut p, Action::Collect { count: 1 });
+        assert_eq!(r.feel.as_deref(), Some("deny"));
+        assert_eq!(r.say.unwrap(), "Nothing to collect yet. Place atoms and join them into a molecule first.");
+        for _ in 0..3 {
+            ws.act(&mut p, Action::Add { el: "H".into() });
+        }
+        let r = ws.act(&mut p, Action::Add { el: "H".into() });
+        assert_eq!(r.say.unwrap(), "You have no hydrogen atoms left. Build more in the Atom Builder.");
+        ws.act(&mut p, Action::Join { a: 1, b: 2 });
+        let r = ws.act(&mut p, Action::Join { a: 3, b: 1 });
+        assert_eq!(r.shake, Some(1));
+        assert!(r.say.unwrap().starts_with("Hydrogen has one connection point, and it is already used."));
+        let r = ws.act(&mut p, Action::TapBond { index: 0 });
+        assert_eq!(r.feel.as_deref(), Some("break"));
+        assert!(ws.bonds.is_empty());
+        ws.act(&mut p, Action::Undo);
+        assert_eq!(ws.bonds.len(), 1);
+        ws.act(&mut p, Action::Clear);
+        assert_eq!(p.atoms["H"], 3);
+        assert!(ws.atoms.is_empty());
+    }
+
+    #[test]
+    fn layout_keeps_atoms_inside_and_bonds_near_their_length() {
+        let mut p = with_atoms(&[("C", 1), ("H", 4)]);
+        let mut ws = Workspace::default();
+        ws.act(&mut p, Action::Add { el: "C".into() });
+        for i in 0..4 {
+            ws.act(&mut p, Action::Add { el: "H".into() });
+            ws.act(&mut p, Action::Join { a: 1, b: i + 2 });
+        }
+        for _ in 0..200 {
+            ws.step(None);
+        }
+        for a in &ws.atoms {
+            assert!(a.x > 0.0 && a.x < ws.w && a.y > 0.0 && a.y < ws.h);
+        }
+        let c = ws.at(1).unwrap().clone();
+        for a in ws.atoms.iter().skip(1) {
+            let d = (a.x - c.x).hypot(a.y - c.y);
+            assert!((d - 90.0).abs() < 25.0, "C-H distance {d}");
+        }
+        assert!(ws.knobs(1).is_empty());
+        assert_eq!(ws.view(&p).ready.unwrap().molecule, "methane");
+    }
+}

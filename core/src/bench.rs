@@ -25,6 +25,28 @@ pub fn verdict(progress: &Progress) -> AtomVerdict {
     judge_atom(progress.bench.p as i64, progress.bench.n as i64, progress.bench.e as i64, &owned)
 }
 
+/// Records what the player has tried with the atom on the bench, for the level goals: an unstable nucleus
+/// ("unstable") and a stable atom with a charge ("ion"). Returns true if a new flag was added.
+pub fn note_tried(progress: &mut Progress) -> bool {
+    let v = verdict(progress);
+    let b = progress.bench;
+    let mut tried = vec![];
+    if b.p > 0 && !v.stable && v.element.is_some() {
+        tried.push("unstable");
+    }
+    if b.p > 0 && b.e > 0 && v.stable && v.charge != 0 {
+        tried.push("ion");
+    }
+    let mut added = false;
+    for f in tried {
+        if !progress.flags.iter().any(|x| x == f) {
+            progress.flags.push(f.to_string());
+            added = true;
+        }
+    }
+    added
+}
+
 /// Adds (`add` true) or removes one particle. Returns a message saying what went wrong, or None if it worked.
 pub fn move_particle(progress: &mut Progress, k: Particle, add: bool) -> Option<String> {
     let d = data();

@@ -237,7 +237,8 @@ $('reset').addEventListener('click', () => {
 function loop(time: number): void {
   if (ctx.tab === 'A') atomBuilder.draw(time);
   else if (ctx.tab === 'M') {
-    for (let i = 0; i < (ctx.reducedMotion ? 30 : 1); i++) molecules.step();
+    // Under reduced motion the layout settles at once (step runs it many times).
+    molecules.step();
     molecules.draw();
   }
   requestAnimationFrame(loop);

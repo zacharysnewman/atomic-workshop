@@ -1,6 +1,6 @@
 // The Atom Builder tab: drawing and controls. The rules live in bench.ts and chem.ts.
 import { $, svgEl, type Ctx } from './app';
-import { buildAgain, collectAtom, emptyBench, maxCollect, moveParticle, verdict } from './bench';
+import { buildAgain, collectAtom, emptyBench, maxCollect, moveParticle, noteTried, verdict } from './bench';
 import type { Particle } from './collector/game';
 import { discovery } from './celebrate';
 import { holdRepeat } from './hold';
@@ -108,14 +108,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     $('sym').textContent = known ? v.element!.symbol : '?';
     $('nam').textContent = known ? v.element!.name : v.element ? t('atom.element', { protons: v.element.protons }) : t('atom.noElement');
     // Remember what the player has tried, for the level goals.
-    const flag = (f: string) => {
-      if (!ctx.progress.flags.includes(f)) {
-        ctx.progress.flags.push(f);
-        ctx.save();
-      }
-    };
-    if (bench.p && !v.stable && v.element) flag('unstable');
-    if (bench.p && bench.e && v.stable && v.charge) flag('ion');
+    if (noteTried(ctx.progress)) ctx.save();
     const q = v.charge;
     $('facts').innerHTML = `${t('atom.mass', { mass: v.massNumber })}<br>${t('atom.charge', { charge: q > 0 ? '+' + q : q < 0 ? '−' + -q : 0 })}<br>${!bench.p ? t('atom.noNucleus') : v.stable ? (v.radioactive ? t('atom.radioactive') : t('atom.stable')) : t('atom.unstable')}`;
     say(v.message);

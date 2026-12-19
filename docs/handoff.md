@@ -98,7 +98,7 @@ Native port (see `docs/native-port.md`):
 
 1. ~~Shared Rust core.~~ Done: every rule is in `core/`.
 2. ~~The web game uses the Rust core through WebAssembly.~~ Done: the TypeScript rule modules are wrappers, and the unit tests run against Rust.
-3. A Flutter + Flame app in `app/` on the Rust core. It calls the same JSON commands through `dart:ffi` (`core/src/ffi.rs`) instead of `flutter_rust_bridge`, so the web and the app share one small interface and no generated code.
+3. A Flutter + Flame app in `app/` on the Rust core. It calls the same JSON commands through `dart:ffi` (`app/rust/src/lib.rs`) instead of `flutter_rust_bridge`, so the web and the app share one small interface and no generated code.
 
 ## Done when
 

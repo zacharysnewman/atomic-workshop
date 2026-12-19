@@ -5,3 +5,4 @@ playwright-report/
 __pycache__/
 core/target/
 src/core-pkg/
+app/rust/target/

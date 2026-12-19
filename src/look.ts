@@ -2,7 +2,7 @@
 import type { Particle } from './collector/game';
 import textFile from '../data/text.json' with { type: 'json' };
 import { ELEMENTS } from './data';
-import { t } from './text';
+import { call } from './core';
 
 // Particle colours come from the theme (src/theme.ts).
 /** Particle names and signs, from data/text.json. */
@@ -28,7 +28,5 @@ export const ELEMENT_LOOK: Record<string, ElementLook> = Object.fromEntries(
   ELEMENTS.map((e) => [e.symbol, { fill: e.color, ink: lum(e.color) < 0.5 ? WHITE : DARK, r: e.radius ?? 40 }]),
 );
 
-export function noBondReason(symbol: string, name: string): string {
-  const kind = ELEMENTS.find((e) => e.symbol === symbol)?.kind;
-  return t(kind === 'noble gas' ? 'molecule.nobleGas' : kind === 'metal' ? 'molecule.metal' : 'molecule.otherRule', { name });
-}
+/** Why an element makes no molecules here. The wording is in the shared Rust core (core/src/workspace.rs). */
+export const noBondReason = (symbol: string, _name?: string): string => call('noBondReason', { el: symbol });

@@ -1,4 +1,5 @@
-//! C functions for the Flutter app (dart:ffi). Strings are UTF-8 and NUL-terminated.
+//! C functions for the Flutter app (dart:ffi, see lib/core.dart). They pass JSON commands to the shared
+//! game rules (core/src/api.rs). Strings are UTF-8 and NUL-terminated.
 use std::ffi::{c_char, CStr, CString};
 
 /// Runs a command (see `api::run`). Free the answer with `atomic_free`.
@@ -14,7 +15,7 @@ pub unsafe extern "C" fn atomic_call(command: *const c_char, args_json: *const c
             CStr::from_ptr(p).to_string_lossy().into_owned()
         }
     };
-    let answer = crate::api::call(&read(command), &read(args_json));
+    let answer = atomic_core::api::call(&read(command), &read(args_json));
     CString::new(answer).unwrap_or_default().into_raw()
 }
 

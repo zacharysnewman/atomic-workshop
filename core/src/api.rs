@@ -1,9 +1,9 @@
 //! One entry point for every other language: a command name and JSON arguments in, JSON out.
-//! The web game calls it through WebAssembly (`wasm.rs`) and the Flutter app through a C function (`ffi.rs`).
+//! The web game calls it through WebAssembly (`wasm.rs`) and the Flutter app through C functions (`app/rust/src/lib.rs`).
 //! The JSON uses the same field names as the TypeScript (`camelCase`), so saves and game states pass straight through.
 //! The answer is `{"ok": value}`, or `{"error": message}` for a bad command or bad arguments.
 use crate::progress::{Counts, Particle, Progress};
-use crate::{bench, chem, collector, craft, data, geometry, levels, progress, text};
+use crate::{bench, chem, collector, craft, data, geometry, levels, progress, text, workspace};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -56,6 +56,11 @@ pub fn run(command: &str, args: &Value) -> Result<Value, String> {
             let mut p = progress_arg()?;
             bench::empty_bench(&mut p);
             changed(Value::Null, &p)
+        }
+        "noteTried" => {
+            let mut p = progress_arg()?;
+            let added = bench::note_tried(&mut p);
+            changed(json!(added), &p)
         }
         "maxCollect" => json!(bench::max_collect(&progress_arg()?)),
         "collectAtom" => {
@@ -113,12 +118,53 @@ pub fn run(command: &str, args: &Value) -> Result<Value, String> {
             json!({ "game": g, "events": events })
         }
         "slot" => json!(collector::slot(&arg(args, "game")?, arg(args, "hx")?, arg(args, "hy")?)),
+        "workspaceNew" => json!(workspace::Workspace::default()),
+        "workspaceAct" => {
+            let mut ws: workspace::Workspace = arg(args, "ws")?;
+            let mut p = progress_arg()?;
+            let reply = ws.act(&mut p, arg(args, "action")?);
+            json!({ "ws": ws, "progress": p, "reply": reply })
+        }
+        "workspaceView" => json!(arg::<workspace::Workspace>(args, "ws")?.view(&progress_arg()?)),
+        "workspaceStep" => {
+            let mut ws: workspace::Workspace = arg(args, "ws")?;
+            for _ in 0..arg::<Option<u32>>(args, "times")?.unwrap_or(1) {
+                ws.step(arg(args, "hold")?);
+            }
+            json!(ws)
+        }
+        "workspaceDrag" => {
+            let mut ws: workspace::Workspace = arg(args, "ws")?;
+            let id: u32 = arg(args, "id")?;
+            ws.drag(id, arg(args, "x")?, arg(args, "y")?);
+            let near = ws.nearest(id);
+            json!({ "ws": ws, "nearest": near })
+        }
+        "workspaceResize" => {
+            let mut ws: workspace::Workspace = arg(args, "ws")?;
+            ws.resize(arg(args, "w")?, arg(args, "h")?);
+            json!(ws)
+        }
+        "noBondReason" => json!(workspace::no_bond_reason(&arg::<String>(args, "el")?)),
+        #[cfg(not(target_arch = "wasm32"))]
+        "sharedData" => crate::shared::all(),
+        #[cfg(not(target_arch = "wasm32"))]
+        "soundWav" => json!(crate::synth::sound_wav(&arg::<String>(args, "name")?, arg::<Option<f64>>(args, "pitch")?.unwrap_or(1.0))?),
         _ => return Err(format!("unknown command \"{command}\"")),
     })
 }
 
 /// Every command `run` knows, for documentation and tests.
 pub const COMMANDS: &[&str] = &[
+    "workspaceNew",
+    "workspaceAct",
+    "workspaceView",
+    "workspaceStep",
+    "workspaceDrag",
+    "workspaceResize",
+    "noBondReason",
+    "sharedData",
+    "soundWav",
     "limits",
     "halfLifeText",
     "judgeAtom",
@@ -130,6 +176,7 @@ pub const COMMANDS: &[&str] = &[
     "freePoints",
     "moveParticle",
     "emptyBench",
+    "noteTried",
     "maxCollect",
     "collectAtom",
     "buildAgain",
