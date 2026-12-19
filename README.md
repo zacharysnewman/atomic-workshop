@@ -58,7 +58,9 @@ python tests/check_iaea.py                  # checks element data against IAEA (
 | `src/craft.ts` | Collecting molecules, with copies made from inventory atoms |
 | `src/stepper.ts`, `src/celebrate.ts`, `src/sound.ts`, `src/feel.ts` | Shared systems: count controls, celebrations, sound, and game feel (haptics and screen effects) |
 | `src/store.ts` | Saved progress in `localStorage` |
-| `core/` | All game rules, as a Rust library. The web game runs it as WebAssembly (`src/core.ts`), and the native app will call it too |
+| `core/` | All game rules, as a Rust library. The web game runs it as WebAssembly (`src/core.ts`), and the app through `app/rust` |
+| `app/` | The Flutter + Flame app for iOS and Android, on the same core and data. See `app/README.md` |
+| `data/themes.json`, `data/sounds.json`, `data/feedback.json`, `data/text.json` | Themes, sound recipes, feedback and all on-screen text, shared by both apps |
 | `data/levels.json` | The five levels and their goals |
 | `tests/unit/` | Vitest unit tests |
 | `tests/e2e/` | Playwright browser tests |

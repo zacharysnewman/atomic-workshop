@@ -1,0 +1,79 @@
+# Tests the Flutter app (app/) and builds it for Android and iOS. The game rules come from the shared Rust core
+# (core/), which the app's build hook (app/hook/build.dart) compiles for each platform with the toolchain pinned in
+# app/rust/rust-toolchain.toml. The Android build is kept as a download, to install on a phone for testing.
+name: App
+
+on:
+  push:
+    branches: ['**']
+    paths: ['app/**', 'core/**', 'data/**', '.github/workflows/app.yml']
+  pull_request:
+    paths: ['app/**', 'core/**', 'data/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.3
+
+jobs:
+  app-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - name: Widget tests (they run the real Rust core)
+        run: flutter test
+
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: atomic-sailor-android
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Unsigned: signing for TestFlight or the App Store needs the owner's Apple developer account.
+      - run: flutter build ios --release --no-codesign

@@ -98,7 +98,8 @@ Native port (see `docs/native-port.md`):
 
 1. ~~Shared Rust core.~~ Done: every rule is in `core/`.
 2. ~~The web game uses the Rust core through WebAssembly.~~ Done: the TypeScript rule modules are wrappers, and the unit tests run against Rust.
-3. A Flutter + Flame app in `app/` on the Rust core. It calls the same JSON commands through `dart:ffi` (`app/rust/src/lib.rs`) instead of `flutter_rust_bridge`, so the web and the app share one small interface and no generated code.
+3. ~~A Flutter + Flame app in `app/` on the Rust core.~~ Done: all four screens, levels, celebrations, the 3D viewer, themes, sound, haptics and settings. It calls the same JSON commands through `dart:ffi` (`app/rust/src/lib.rs`) instead of `flutter_rust_bridge`, so the web and the app share one small interface and no generated code. Sounds are rendered to WAV by the core (`core/src/synth.rs`).
+4. Next for the app: try it on real phones (the APK is a download on each run of the App workflow), then signing and store listings, which need the owner's Apple and Google developer accounts.
 
 ## Done when
 
