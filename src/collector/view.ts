@@ -1,0 +1,297 @@
+// Draws the Particle Collector on a canvas and wires up touch, mouse and keyboard.
+import { $, type Ctx } from '../app';
+import { PARTICLE_LOOK, particleWord } from '../look';
+import {
+  HEIGHT,
+  PARTICLES,
+  RADIUS,
+  SHIELDS,
+  SHIP_RADIUS,
+  SHIP_Y,
+  WIDTH,
+  createGame,
+  start,
+  step,
+  type Game,
+  type Input,
+  type Particle,
+} from './game';
+
+interface Popup {
+  text: string;
+  color: string;
+  x: number;
+  y: number;
+  age: number;
+}
+
+export interface Collector {
+  /** Called when the tab is shown or hidden. */
+  setActive(active: boolean): void;
+  readonly game: Game;
+}
+
+export function initCollector(ctx: Ctx): Collector {
+  const canvas = $<HTMLCanvasElement>('arena');
+  const card = $('arcadeCard');
+  const play = $<HTMLButtonElement>('play');
+  const pause = $<HTMLButtonElement>('pause');
+  const msg = $('msgC');
+  const g = canvas.getContext('2d');
+  if (!g) throw new Error('Canvas is not supported');
+
+  const game = createGame(Date.now(), ctx.reducedMotion);
+  const input: Input = { dir: 0, targetX: null };
+  const keys = new Set<string>();
+  let popups: Popup[] = [];
+  let scale = 1;
+  let active = false;
+  let frame = 0;
+  let last = 0;
+
+  const stars = Array.from({ length: 46 }, (_, i) => ({
+    x: (i * 97.3) % WIDTH,
+    y: (i * 53.7) % HEIGHT,
+    r: i % 5 === 0 ? 1.6 : 0.9,
+    v: 12 + (i % 4) * 9,
+  }));
+
+  function resize(): void {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    scale = rect.width / WIDTH;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    g!.setTransform(dpr * scale, 0, 0, dpr * (rect.height / HEIGHT), 0, 0);
+    draw();
+  }
+  new ResizeObserver(resize).observe(canvas);
+
+  function hud(): void {
+    for (const k of PARTICLES) $(`run-${k}`).textContent = String(game.run[k]);
+    $('shields').textContent = '◆'.repeat(Math.max(0, game.shields)) + '◇'.repeat(SHIELDS - Math.max(0, game.shields));
+    $('shields').setAttribute('aria-label', `${game.shields} of ${SHIELDS} shields left`);
+    $('wave').textContent = game.wave ? `Wave ${game.wave}` : '';
+    pause.textContent = game.status === 'paused' ? 'Resume' : 'Pause';
+    pause.disabled = game.status !== 'playing' && game.status !== 'paused';
+    card.hidden = game.status === 'playing';
+  }
+
+  function showCard(title: string, body: string, button: string): void {
+    card.querySelector('b')!.textContent = title;
+    card.querySelector('p')!.textContent = body;
+    play.textContent = button;
+  }
+
+  function runSummary(): string {
+    const got = PARTICLES.filter((k) => game.run[k]).map((k) => particleWord(k, game.run[k]));
+    if (!got.length) return 'You collected nothing this time. Keep the collector under a particle: it fires by itself.';
+    const list = got.length > 1 ? `${got.slice(0, -1).join(', ')} and ${got[got.length - 1]}` : got[0];
+    return `You collected ${list}. They're in your inventory, ready for the Atom Builder.`;
+  }
+
+  function begin(): void {
+    start(game);
+    popups = [];
+    msg.textContent = 'Move the collector under a particle. It fires by itself. Diving particles knock out a shield.';
+    hud();
+    canvas.focus({ preventScroll: true });
+    loop();
+  }
+
+  function togglePause(): void {
+    if (game.status === 'playing') {
+      game.status = 'paused';
+      showCard('Paused', 'Your particles so far are already in your inventory.', 'Resume');
+      msg.textContent = 'Paused.';
+    } else if (game.status === 'paused') {
+      game.status = 'playing';
+      msg.textContent = 'Back in the game.';
+      canvas.focus({ preventScroll: true });
+      loop();
+    }
+    hud();
+  }
+
+  play.addEventListener('click', () => (game.status === 'paused' ? togglePause() : begin()));
+  pause.addEventListener('click', togglePause);
+
+  function handle(events: ReturnType<typeof step>): void {
+    let changed = false;
+    for (const ev of events) {
+      if (ev.kind === 'collect') {
+        ctx.progress.particles[ev.particle]++;
+        changed = true;
+        popups.push({ text: `+1 ${PARTICLE_LOOK[ev.particle].one}`, color: PARTICLE_LOOK[ev.particle].color, x: ev.x, y: ev.y, age: 0 });
+      } else if (ev.kind === 'hit') {
+        msg.textContent = ev.shields
+          ? `A diving particle knocked out a shield. ${ev.shields} left. Move out of the way of particles heading down.`
+          : 'Out of shields.';
+      } else if (ev.kind === 'wave') {
+        msg.textContent = `Wave ${ev.wave}. These particles dive more often.`;
+      } else if (ev.kind === 'over') {
+        showCard('Run over', runSummary(), 'Play again');
+        msg.textContent = runSummary();
+      }
+    }
+    if (changed) {
+      ctx.save();
+      ctx.refresh();
+    }
+    if (events.length) hud();
+  }
+
+  function loop(): void {
+    cancelAnimationFrame(frame);
+    last = performance.now();
+    const tick = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      input.dir = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+      if (input.dir) input.targetX = null;
+      handle(step(game, dt, input));
+      for (const p of popups) p.age += dt;
+      popups = popups.filter((p) => p.age < 0.9);
+      draw();
+      if (active && (game.status === 'playing' || popups.length)) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  }
+
+  // ---------- drawing ----------
+  function particle(type: Particle, x: number, y: number): void {
+    const r = RADIUS[type];
+    const look = PARTICLE_LOOK[type];
+    g!.beginPath();
+    g!.arc(x, y, r, 0, Math.PI * 2);
+    g!.fillStyle = look.color;
+    g!.fill();
+    const shine = g!.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, r);
+    shine.addColorStop(0, 'rgba(255,255,255,.65)');
+    shine.addColorStop(0.5, 'rgba(255,255,255,0)');
+    shine.addColorStop(1, 'rgba(23,50,58,.4)');
+    g!.fillStyle = shine;
+    g!.fill();
+    if (look.sign) {
+      g!.fillStyle = '#17323a';
+      g!.font = `600 ${type === 'e' ? 13 : 17}px Fredoka, "Trebuchet MS", sans-serif`;
+      g!.textAlign = 'center';
+      g!.textBaseline = 'middle';
+      g!.fillText(look.sign, x, y + 1);
+    }
+  }
+
+  function draw(): void {
+    g!.clearRect(0, 0, WIDTH, HEIGHT);
+    g!.fillStyle = 'rgba(255,255,255,.55)';
+    for (const s of stars) {
+      const y = game.calm ? s.y : (s.y + game.time * s.v) % HEIGHT;
+      g!.beginPath();
+      g!.arc(s.x, y, s.r, 0, Math.PI * 2);
+      g!.fill();
+    }
+    for (const e of game.enemies) if (e.mode !== 'wait') particle(e.type, e.x, e.y);
+    g!.strokeStyle = '#ffd84a';
+    g!.lineWidth = 4;
+    g!.lineCap = 'round';
+    for (const s of game.shots) {
+      g!.beginPath();
+      g!.moveTo(s.x, s.y);
+      g!.lineTo(s.x, s.y + 12);
+      g!.stroke();
+    }
+    // The collector: a rounded dish with a glowing core.
+    const blink = game.invulnerable > 0 && !game.calm && Math.floor(game.time * 10) % 2 === 0;
+    if (game.status !== 'over' && !blink) {
+      const x = game.shipX;
+      const y = SHIP_Y;
+      g!.globalAlpha = game.invulnerable > 0 ? 0.6 : 1;
+      g!.fillStyle = '#fff7e6';
+      g!.beginPath();
+      g!.moveTo(x, y - SHIP_RADIUS - 4);
+      g!.lineTo(x + SHIP_RADIUS + 6, y + SHIP_RADIUS - 2);
+      g!.quadraticCurveTo(x, y + 4, x - SHIP_RADIUS - 6, y + SHIP_RADIUS - 2);
+      g!.closePath();
+      g!.fill();
+      g!.fillStyle = '#ffd84a';
+      g!.beginPath();
+      g!.arc(x, y + 1, 5, 0, Math.PI * 2);
+      g!.fill();
+      g!.globalAlpha = 1;
+    }
+    g!.textAlign = 'center';
+    g!.textBaseline = 'middle';
+    g!.font = '600 14px Fredoka, "Trebuchet MS", sans-serif';
+    for (const p of popups) {
+      g!.globalAlpha = 1 - p.age / 0.9;
+      g!.fillStyle = p.color;
+      g!.fillText(p.text, p.x, p.y - (game.calm ? 0 : p.age * 30));
+    }
+    g!.globalAlpha = 1;
+    if (game.status === 'playing' && game.wavePause > 0) {
+      g!.fillStyle = '#fff';
+      g!.font = '600 22px Fredoka, "Trebuchet MS", sans-serif';
+      g!.fillText(`Wave ${game.wave + 1}`, WIDTH / 2, HEIGHT * 0.4);
+    }
+  }
+
+  // ---------- input ----------
+  const toGame = (e: PointerEvent) => (e.clientX - canvas.getBoundingClientRect().left) / scale;
+  canvas.addEventListener('pointerdown', (e) => {
+    input.targetX = toGame(e);
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Not every pointer can be captured.
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' || e.buttons) input.targetX = toGame(e);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
+    canvas.addEventListener(type, (e) => {
+      if (e.pointerType !== 'mouse' || type === 'pointerleave') input.targetX = null;
+    });
+  }
+  const keyName = (k: string) => (k === 'ArrowLeft' || k === 'a' || k === 'A' ? 'left' : k === 'ArrowRight' || k === 'd' || k === 'D' ? 'right' : null);
+  canvas.addEventListener('keydown', (e) => {
+    const k = keyName(e.key);
+    if (k) {
+      keys.add(k);
+      e.preventDefault();
+    } else if (e.key === ' ' || e.key === 'Enter' || e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+      e.preventDefault();
+      if (game.status === 'ready' || game.status === 'over') {
+        if (e.key === ' ' || e.key === 'Enter') begin();
+      } else togglePause();
+    }
+  });
+  canvas.addEventListener('keyup', (e) => {
+    const k = keyName(e.key);
+    if (k) keys.delete(k);
+  });
+  canvas.addEventListener('blur', () => keys.clear());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && game.status === 'playing') togglePause();
+  });
+
+  showCard(
+    'Particle Collector',
+    'Every atom is made of protons, neutrons and electrons. Collect them here, then build atoms from them in the Atom Builder.',
+    'Start',
+  );
+  hud();
+
+  return {
+    game,
+    setActive(on: boolean) {
+      active = on;
+      if (!on && game.status === 'playing') togglePause();
+      if (on) {
+        resize();
+        if (!msg.textContent) msg.textContent = 'Drag, or use the arrow keys, to move. The collector fires by itself.';
+      }
+    },
+  };
+}

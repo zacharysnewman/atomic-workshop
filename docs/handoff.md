@@ -2,12 +2,18 @@
 
 ## Where things stand
 
-The prototype in `index.html` covers the core loop: craft hydrogen and oxygen, collect them, and join them into H₂, O₂, H₂O and H₂O₂. Players can build any element up to neon, but can only collect those two.
+The app is written in TypeScript and built with Vite. It has three tabs:
 
-It has passed an automated run in a phone-sized Chromium window. It has not been tested on a real phone or with players.
+1. **Particle Collector.** A shooter-style game. Particles fly into a formation and swoop at the player's collector, which fires by itself. Every hit adds a proton, neutron or electron to the inventory. Diving particles knock out one of three shields.
+2. **Atom Builder.** Adding a particle to the atom takes it from the inventory, and "Start over" gives it back. Collecting an atom unlocks it for good and uses up its particles. All 20 elements can be crafted and collected. An element's name and symbol stay hidden ("Element 8") until it is crafted, in the tile, the messages and the goals. Crafting a new element opens a celebration overlay (`src/celebrate.ts`) that reveals it.
+3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart.
+
+Unit tests cover every element and every molecule. Browser tests craft every element and build every molecule through the interface on a phone-sized screen. It has not been tested on a real phone or with players.
 
 ## Decisions made
 
+- **Tech stack (owner, December 2026):** TypeScript, built with Vite, tested with Vitest and Playwright, deployed to GitHub Pages by GitHub Actions.
+- **Particle Collector (owner, December 2026):** a shooter-style game in the first tab fills the particle inventory. The app is mobile first.
 - **Audience:** anyone curious about chemistry. Children are not the primary audience.
 - **Purpose:** equal parts game and teaching tool.
 - **V1 is about simple molecules.** Shells and valence electrons come in v2.
@@ -17,7 +23,7 @@ It has passed an automated run in a phone-sized Chromium window. It has not been
 ## Assumptions the owner has not confirmed
 
 - Progress is saved on the device, with no accounts in v1.
-- The prototype is extended, not rebuilt in a framework.
+- Collecting an atom uses up its particles. Crafting all 20 elements once takes about 650 particles. If that feels like a grind in playtests, make collecting free and keep the particles in the atom.
 
 ## V1 scope
 
@@ -40,49 +46,46 @@ The first 20 elements, 25 molecules and five levels:
 
 If playtesters ask early why oxygen makes two bonds, consider an optional "why?" panel before v2.
 
-## Known limits in the prototype
+## Known limits
 
 | Limit | Where | Change needed |
 | --- | --- | --- |
-| Molecules are identified by formula, so ethanol and dimethyl ether would look identical | `check()`, `MOL` | Compare how the atoms are connected |
-| Stability is a lowest and highest neutron count, but chlorine is stable with 18 or 20 neutrons and not 19 | `EL`, `judge()` | Use the `stableNeutrons` lists in `data/elements.json` |
-| Angles and connection points only cover hydrogen and oxygen | `step()`, `knobs()`, `LEN` | Define geometry per atom and per bond order |
-| Collectable atoms are hard-coded | `KIT` | Generate from element data |
-| Only single and double bonds can be drawn | `drawMol()` | Add triple bonds for N₂ and ethyne |
-| The workspace holds at most 10 atoms | `addAtom()` | Ethanol uses 9, so raise it for comfort |
-| Particle counts stop at 10 protons, 14 neutrons and 12 electrons | `PART` | Raise for elements up to calcium |
-| The workspace is flat, so tetrahedral shapes cannot be shown properly | `drawMol()` | Add a 3D view of finished molecules |
+| Bond angles are a flat approximation: 104.5° for oxygen and sulfur, straight for a triple bond or two double bonds, otherwise spread evenly | `step()` in `src/moleculeBuilder.ts` | Add a 3D view of finished molecules |
+| Elements without connection points (noble gases, metals and boron) can be collected but not placed in the Molecule Builder | `noBondReason()` in `src/look.ts` | Salt lattices are planned for v3 |
+| The Particle Collector has no sound, high score or difficulty setting | `src/collector/` | Add after playtesting |
+| Element data is still unverified against IAEA | `data/elements.json` | See "Done when" |
 
 ## How the code works
 
-- All state lives in `S`. `fresh()` shows its shape.
-- Atoms in the workspace are `{id, el, x, y}`. Bonds are `{a, b, o}`, where `o` is the bond order.
-- `step()` runs every frame. It keeps bond lengths and the oxygen angle, and pushes loose atoms apart.
-- `showMol()` rebuilds the SVG after a change. `drawMol()` only moves existing shapes.
-- Collected atoms and found molecules are saved in `localStorage` under `atom-workshop-v1`.
-- `window.claude.hot` lets the hosted prototype keep its state on reload. It does nothing elsewhere and can be removed.
+- Rules with no DOM live in `src/chem.ts`, `src/bench.ts` and `src/collector/game.ts`, so they can be unit tested.
+- `src/main.ts` creates a shared `Ctx` (see `src/app.ts`) and passes it to each tab.
+- Saved progress is `{particles, bench, own, found}` in `localStorage` under `atom-workshop-v1`. Found molecules are saved by id (the name, lowercased with dashes). Old saves that used formulas are converted.
+- In the Molecule Builder, atoms are `{id, el, x, y}` and bonds `{a, b, o}`, where `o` is the bond order. `step()` runs every frame to keep bond lengths and angles and push loose atoms apart. `show()` rebuilds the SVG after a change, and `draw()` only moves existing shapes.
+- The Particle Collector simulates in fixed game units (360 × 480) with a seeded random number generator, and `view.ts` scales it to the canvas. With reduced motion, the formation stops swaying, the stars stop moving and dives slow down.
+- The JSON data is imported at build time, so no local server is needed for data.
 
 ## Build order
 
-1. Load the data files, then replace the stability and molecule-matching logic. Loading JSON with `fetch` needs a local web server, so either document one or embed the data.
-2. Add carbon and nitrogen, with methane, ammonia and carbon dioxide.
-3. Add the remaining elements and starter molecules.
+1. ~~Load the data files, then replace the stability and molecule-matching logic.~~ Done.
+2. ~~Add carbon and nitrogen, with methane, ammonia and carbon dioxide.~~ Done.
+3. ~~Add the remaining elements and starter molecules.~~ Done, with the Particle Collector.
 4. Build the five levels.
 5. Add the 3D view.
 
 ## Done when
 
-- [ ] All 20 elements can be crafted and collected.
-- [ ] All 25 starter molecules can be built and are named correctly.
-- [ ] Ethanol and dimethyl ether are recognised as different molecules.
-- [ ] Every failed join says which atom caused it and why.
-- [ ] The app works by touch, mouse and keyboard, down to a 360 px wide screen.
-- [ ] Progress survives closing and reopening the browser.
+- [x] All 20 elements can be crafted and collected.
+- [x] All 25 starter molecules can be built and are named correctly.
+- [x] Ethanol and dimethyl ether are recognised as different molecules.
+- [x] Every failed join says which atom caused it and why.
+- [ ] The app works by touch, mouse and keyboard, down to a 360 px wide screen. Automated checks pass. Try it on a real phone.
+- [x] Progress survives closing and reopening the browser.
 - [ ] Element data matches the IAEA download, and its terms of use are confirmed.
 - [ ] No text says that atoms "want" or "need" electrons.
 
 ## Open questions
 
-- [ ] Are the two assumptions above right?
+- [ ] Are the assumptions above right?
+- [ ] Should the game go past calcium? Krypton (36) ends the fourth row. Elements above 83 have no stable form, so they need radioactive decay first.
 - [ ] Does a first-time player finish water without help? Test this before adding many more molecules.
 - [ ] Which licence should this repository use?

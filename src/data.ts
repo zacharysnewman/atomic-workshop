@@ -1,0 +1,41 @@
+import elementsFile from '../data/elements.json' with { type: 'json' };
+import moleculesFile from '../data/molecules.json' with { type: 'json' };
+
+export interface ElementData {
+  protons: number;
+  symbol: string;
+  name: string;
+  /** Every neutron count that gives a stable nucleus. */
+  stableNeutrons: number[];
+  /** Neutron count of the most common stable isotope. */
+  commonNeutrons: number;
+  /** Electrons per shell. For v2, not shown in v1. */
+  shells: number[];
+  /** How many bonds the atom makes in the Molecule Builder, or null if it joins none of the starter molecules. */
+  connectionPoints: number | null;
+}
+
+export interface MoleculeData {
+  formula: string;
+  name: string;
+  smiles: string;
+  fact: string;
+}
+
+export const ELEMENTS: readonly ElementData[] = elementsFile.elements;
+export const MOLECULES: readonly MoleculeData[] = moleculesFile.molecules;
+
+export const BY_SYMBOL: ReadonlyMap<string, ElementData> = new Map(ELEMENTS.map((e) => [e.symbol, e]));
+export const BY_PROTONS: ReadonlyMap<number, ElementData> = new Map(ELEMENTS.map((e) => [e.protons, e]));
+
+export const MAX_PROTONS = Math.max(...ELEMENTS.map((e) => e.protons));
+export const MAX_NEUTRONS = Math.max(...ELEMENTS.flatMap((e) => e.stableNeutrons)) + 2;
+export const MAX_ELECTRONS = MAX_PROTONS + 2;
+
+/** A stable id for a molecule, used in saves. Formulas are not unique, so use the name. */
+export const moleculeId = (m: MoleculeData): string => m.name.toLowerCase().replace(/\s+/g, '-');
+export const MOLECULE_BY_ID: ReadonlyMap<string, MoleculeData> = new Map(MOLECULES.map((m) => [moleculeId(m), m]));
+
+export function points(symbol: string): number {
+  return BY_SYMBOL.get(symbol)?.connectionPoints ?? 0;
+}
