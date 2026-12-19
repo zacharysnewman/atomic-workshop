@@ -45,3 +45,14 @@ export async function tapAtom(page: Page, id: string): Promise<void> {
 export async function placedAtoms(page: Page): Promise<string[]> {
   return page.locator('#sm .atom').evaluateAll((els) => els.map((e) => e.id));
 }
+
+/** Checks the discovery celebration for an element, then closes it. */
+export async function closeCelebration(page: Page, name?: string): Promise<void> {
+  const overlay = page.locator('#celebrate');
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toContainText('You discovered a new Atomic Element');
+  if (name) await expect(page.locator('#c-name')).toHaveText(name);
+  await expect(page.locator('#celebrate-close')).toBeFocused();
+  await page.click('#celebrate-close');
+  await expect(overlay).toBeHidden();
+}

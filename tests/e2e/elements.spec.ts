@@ -1,7 +1,7 @@
 // Crafts and collects every element through the interface, one test per element.
 import { expect, test } from '@playwright/test';
 import elements from '../../data/elements.json' with { type: 'json' };
-import { expectText, open, press } from './helpers';
+import { closeCelebration, expectText, open, press } from './helpers';
 
 for (const el of elements.elements) {
   test(`craft and collect ${el.name} (${el.symbol})`, async ({ page }) => {
@@ -14,17 +14,23 @@ for (const el of elements.elements) {
     await press(page, 'more-p', p);
     await press(page, 'more-n', n);
     await press(page, 'more-e', p);
-    await expect(page.locator('#sym')).toHaveText(el.symbol);
-    await expect(page.locator('#nam')).toHaveText(el.name);
+    // The element stays a mystery until it is crafted.
+    await expect(page.locator('#sym')).toHaveText('?');
+    await expect(page.locator('#nam')).toHaveText(`Element ${p}`);
     await expectText(page, 'facts', `Mass number ${p + n}`);
-    await expectText(page, 'msgA', `${el.name.toLowerCase()}-${p + n}, stable and neutral`);
+    await expectText(page, 'msgA', `stable, neutral atom with ${p} proton`);
+    await expect(page.locator('#viewA')).not.toContainText(el.name);
 
     // Every particle is now on the bench, so adding one more says where to get more.
     await press(page, 'more-e');
     await expectText(page, 'msgA', 'Particle Collector');
 
     await press(page, 'collect');
+    await expectText(page, 'c-count', `1 of ${elements.elements.length} elements discovered`);
+    await closeCelebration(page, el.name);
+    await expect(page.locator('#more-p')).toBeFocused();
     await expectText(page, 'msgA', `${el.name} is in your inventory for good`);
+    await expect(page.locator('#sym')).toHaveText('?');
     await expect(page.locator(`#get-${el.symbol}`)).not.toHaveClass(/off/);
     for (const k of ['p', 'n', 'e']) await expect(page.locator(`#have-${k}`)).toHaveText('0');
 
@@ -34,7 +40,7 @@ for (const el of elements.elements) {
       await expect(page.locator(`#sm .atom[data-el="${el.symbol}"]`)).toHaveCount(1);
     } else {
       await expect(page.locator('#sm .atom')).toHaveCount(0);
-      await expectText(page, 'msgM', /Try hydrogen/);
+      await expectText(page, 'msgM', /Try one of the other atoms/);
     }
     expect(errors).toEqual([]);
   });

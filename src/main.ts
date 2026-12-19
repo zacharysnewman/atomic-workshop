@@ -38,10 +38,10 @@ function quest(): void {
         ? '<b>Goal 1:</b> start a run and collect at least one proton and one electron.'
         : '<b>Goal 1:</b> collect protons and electrons in the Particle Collector.'
       : t === 'A'
-        ? '<b>Goal 2:</b> craft hydrogen, the simplest atom: one proton and one electron.'
-        : '<b>Goal 2:</b> open the Atom Builder and craft hydrogen.';
+        ? '<b>Goal 2:</b> craft your first atom, the simplest there is: one proton and one electron.'
+        : '<b>Goal 2:</b> open the Atom Builder and craft your first atom.';
   } else if (!own.includes('O')) {
-    text = '<b>Goal 3:</b> craft oxygen. It has 8 protons, plus neutrons to hold its nucleus together.';
+    text = '<b>Goal 3:</b> craft the element with 8 protons. Its nucleus also has neutrons to hold it together.';
   } else if (!found.includes('water')) {
     text = t === 'M' ? '<b>Goal 4:</b> make water from two hydrogens and one oxygen.' : '<b>Goal 4:</b> open the Molecule Builder and make water.';
   } else if (own.length < ELEMENTS.length || found.length < MOLECULES.length) {
@@ -55,7 +55,7 @@ function quest(): void {
 function craftHint(symbol: string): string {
   const el = BY_SYMBOL.get(symbol)!;
   const p = el.protons;
-  return `Craft ${el.name.toLowerCase()} first: ${p} proton${p > 1 ? 's' : ''} and the same number of electrons${p > 1 ? ', plus enough neutrons to hold the nucleus together' : ''}.`;
+  return `Craft element ${p} first: ${p} proton${p > 1 ? 's' : ''} and the same number of electrons${p > 1 ? ', plus enough neutrons to hold the nucleus together' : ''}.`;
 }
 
 function shelf(): void {
@@ -67,7 +67,7 @@ function shelf(): void {
   $('atoms').innerHTML = ELEMENTS.map((e) => {
     const on = own.includes(e.symbol);
     const k = ELEMENT_LOOK[e.symbol];
-    return `<button class="slot el${on ? '' : ' off'}" id="get-${e.symbol}" aria-label="${on ? `${e.name}. Add to the Molecule Builder` : `${e.name}, not crafted yet`}"><i style="${on ? `background:${k.fill};color:${k.ink}` : 'border:2px dashed'}">${on ? e.symbol : e.protons}</i><small>${on ? e.name : 'Not crafted'}</small></button>`;
+    return `<button class="slot el${on ? '' : ' off'}" id="get-${e.symbol}" aria-label="${on ? `${e.name}. Add to the Molecule Builder` : `Element ${e.protons}, not crafted yet`}"><i style="${on ? `background:${k.fill};color:${k.ink}` : 'border:2px dashed'}">${on ? e.symbol : e.protons}</i><small>${on ? e.name : 'Not crafted'}</small></button>`;
   }).join('');
   $('mols').innerHTML = MOLECULES.map((m) => {
     const on = found.includes(moleculeId(m));
@@ -113,7 +113,7 @@ function showTab(t: Tab): void {
       molecules.say(
         ctx.progress.own.length
           ? 'Tap an atom below to place it. Yellow knobs are connection points. A molecule is finished when none are left free.'
-          : 'You need atoms first. Craft hydrogen in the Atom Builder.',
+          : 'You need atoms first. Craft one in the Atom Builder.',
       );
     }
   }

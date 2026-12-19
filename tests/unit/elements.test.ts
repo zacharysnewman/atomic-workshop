@@ -25,7 +25,8 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
     expect(v.collect).toBe(el.symbol);
     expect(v.massNumber).toBe(p + el.commonNeutrons);
     expect(v.charge).toBe(0);
-    expect(v.message).toContain(`${el.name.toLowerCase()}-${p + el.commonNeutrons}, stable and neutral`);
+    expect(v.message).toContain(`stable, neutral atom with ${p} proton`);
+    expect(v.message).toContain(`mass number ${p + el.commonNeutrons}`);
   });
 
   it.each(el.stableNeutrons)('is stable with %i neutrons', (n) => {
@@ -53,6 +54,18 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
     const negative = judgeAtom(p, el.commonNeutrons, p + 1, none);
     expect(negative.charge).toBe(-1);
     expect(negative.message).toContain('Take some away');
+  });
+
+  it('keeps its name secret until it has been crafted', () => {
+    const known = new Set([el.symbol]);
+    const cases: [number, number][] = [[lo - 1, p], [hi + 1, p], [el.commonNeutrons, p - 1], [el.commonNeutrons, p + 1], [el.commonNeutrons, p]];
+    for (const [n, e] of cases) {
+      if (n < 0) continue;
+      const secret = judgeAtom(p, n, e, none).message;
+      expect(secret, secret).not.toMatch(new RegExp(`\\b${el.name}\\b`, 'i'));
+      expect(secret).not.toMatch(new RegExp(`\\b${el.symbol}\\b`));
+    }
+    expect(judgeAtom(p, lo - 1, p, known).message).toContain(el.name);
   });
 
   it('is not collected twice', () => {
@@ -88,6 +101,7 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
       const reason = noBondReason(el.symbol, el.name);
       expect(reason).toContain(el.name);
       expect(reason).toMatch(/Try /);
+      expect(reason).not.toMatch(/hydrogen|carbon|nitrogen|oxygen/i);
     }
   });
 });

@@ -1,6 +1,6 @@
 // Plays the whole loop on a phone-sized screen: collect particles, build atoms, make molecules.
 import { expect, test } from '@playwright/test';
-import { expectText, open, placedAtoms, press } from './helpers';
+import { closeCelebration, expectText, open, placedAtoms, press } from './helpers';
 
 test('collect particles in the Particle Collector', async ({ page }) => {
   const errors = await open(page);
@@ -32,18 +32,25 @@ test('collect particles in the Particle Collector', async ({ page }) => {
 test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   const errors = await open(page, { particles: { p: 9, n: 8, e: 9 } });
   await press(page, 'tabA');
-  await expectText(page, 'quest', 'craft hydrogen');
+  await expectText(page, 'quest', 'craft your first atom');
   await press(page, 'more-p');
-  await expectText(page, 'msgA', 'Add electrons to make it neutral');
+  await expectText(page, 'msgA', 'This atom has 1 more proton than electrons. Add electrons to make it neutral');
+  await expect(page.locator('#nam')).toHaveText('Element 1');
   await press(page, 'more-e');
   await press(page, 'collect');
+  await closeCelebration(page, 'Hydrogen');
   await press(page, 'more-p', 8);
   await expectText(page, 'msgA', 'wobbling');
   await press(page, 'more-n', 9);
   await expectText(page, 'msgA', 'You have no neutrons left');
   await press(page, 'more-e', 8);
-  await expectText(page, 'msgA', 'oxygen-16, stable and neutral');
+  await expectText(page, 'msgA', 'stable, neutral atom with 8 protons and mass number 16');
   await press(page, 'collect');
+  // Escape also closes the celebration.
+  await expectText(page, 'c-name', 'Oxygen');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#celebrate')).toBeHidden();
+  await expect(page.locator('#sym')).toHaveText('?');
   await expectText(page, 'quest', 'make water');
 
   // Drag atoms together with a mouse.
@@ -109,6 +116,8 @@ test('reduced motion still plays', async ({ browser }) => {
   await press(page, 'more-p');
   await press(page, 'more-e');
   await press(page, 'collect');
+  await closeCelebration(page, 'Hydrogen');
+  await expect(page.locator('#confetti span')).toHaveCount(0);
   await expect(page.locator('#get-H')).not.toHaveClass(/off/);
   expect(errors).toEqual([]);
   await context.close();

@@ -51,7 +51,9 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
           : 'Add a proton to start an atom. The number of protons decides the element.',
     };
   }
-  const name = element.name;
+  // Until the player has crafted an element, its name stays a surprise.
+  const known = owned.has(element.symbol);
+  const label = known ? element.name.toLowerCase() : `element ${protons}`;
   const stableCounts = element.stableNeutrons;
   const lo = Math.min(...stableCounts);
   const hi = Math.max(...stableCounts);
@@ -60,7 +62,7 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
       ...base,
       status: 'too-few-neutrons',
       stable: false,
-      message: `${name}'s nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together.`,
+      message: `${known ? `${element.name}'s` : 'This'} nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together.`,
     };
   }
   if (neutrons > hi) {
@@ -68,7 +70,7 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
       ...base,
       status: 'too-many-neutrons',
       stable: false,
-      message: `Too many neutrons. This ${name.toLowerCase()} nucleus is unstable, so take some away.`,
+      message: `Too many neutrons. This ${known ? `${label} ` : ''}nucleus is unstable, so take some away.`,
     };
   }
   if (!isStable(element, neutrons)) {
@@ -76,27 +78,27 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
       ...base,
       status: 'unstable-gap',
       stable: false,
-      message: `${isotopeName(element, neutrons)} is unstable, even though ${name.toLowerCase()} has stable forms on either side. Stable ${name.toLowerCase()} has ${listOr(stableCounts)} neutrons, so add or take away one.`,
+      message: `${known ? isotopeName(element, neutrons) : 'This nucleus'} is unstable, even though ${label} has stable forms on either side. Stable ${label} has ${listOr(stableCounts)} neutrons, so add or take away one.`,
     };
   }
   if (charge) {
+    const start = known ? `This is ${label}, but it has` : 'This atom has';
     return {
       ...base,
       status: 'charged',
       stable: true,
       message:
         charge > 0
-          ? `This is ${name.toLowerCase()}, but it has ${plural(charge, 'more proton')} than electrons. Add electrons to make it neutral.`
-          : `This is ${name.toLowerCase()}, but it has ${plural(-charge, 'extra electron')}. Take some away to make it neutral.`,
+          ? `${start} ${plural(charge, 'more proton')} than electrons. Add electrons to make it neutral.`
+          : `${start} ${plural(-charge, 'extra electron')}. Take some away to make it neutral.`,
     };
   }
-  const iso = isotopeName(element, neutrons);
-  if (owned.has(element.symbol)) {
+  if (known) {
     return {
       ...base,
       status: 'owned',
       stable: true,
-      message: `That's ${iso}. ${name} is already in your inventory, with as many as you need. Add a proton to try the next element.`,
+      message: `That's ${isotopeName(element, neutrons)}. ${element.name} is already in your inventory, with as many as you need. Add a proton to try the next element.`,
     };
   }
   return {
@@ -104,7 +106,7 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
     status: 'ready',
     stable: true,
     collect: element.symbol,
-    message: `You made ${iso}, stable and neutral. Collect it to unlock ${name.toLowerCase()} for good.`,
+    message: `You made a stable, neutral atom with ${plural(protons, 'proton')} and mass number ${massNumber}. Collect it to discover which element it is.`,
   };
 }
 

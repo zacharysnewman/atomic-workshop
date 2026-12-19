@@ -2,6 +2,8 @@
 import { $, svgEl, type Ctx } from './app';
 import { collectAtom, emptyBench, moveParticle, verdict } from './bench';
 import type { Particle } from './collector/game';
+import { initCelebration } from './celebrate';
+import { ELEMENTS } from './data';
 import { PARTICLE_LOOK } from './look';
 
 interface Drawn {
@@ -20,6 +22,7 @@ export interface AtomBuilder {
 
 export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   const KINDS = ['p', 'n', 'e'] as const;
+  const celebrate = initCelebration(ctx.reducedMotion);
   const msg = $('msgA');
   const say = (text: string) => {
     if (msg.textContent !== text) msg.textContent = text;
@@ -85,8 +88,10 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   function show(): void {
     const { bench, particles } = ctx.progress;
     const v = verdict(ctx.progress);
-    $('sym').textContent = v.element?.symbol ?? '?';
-    $('nam').textContent = v.element?.name ?? 'No element';
+    // The name stays hidden until the element has been crafted.
+    const known = !!v.element && ctx.progress.own.includes(v.element.symbol);
+    $('sym').textContent = known ? v.element!.symbol : '?';
+    $('nam').textContent = known ? v.element!.name : v.element ? `Element ${v.element.protons}` : 'No element';
     const q = v.charge;
     $('facts').innerHTML = `Mass number ${v.massNumber}<br>Charge ${q > 0 ? '+' + q : q < 0 ? '−' + -q : 0}<br>${!bench.p ? 'No nucleus yet' : v.stable ? 'Stable' : 'Unstable'}`;
     say(v.message);
@@ -160,12 +165,18 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   }
 
   $('collect').addEventListener('click', () => {
+    const v = verdict(ctx.progress);
+    const neutrons = ctx.progress.bench.n;
     const text = collectAtom(ctx.progress);
-    if (!text) return;
+    if (!text || !v.element) return;
     ctx.save();
     show();
     ctx.refresh();
     say(text);
+    celebrate(
+      { element: v.element, neutrons, count: ctx.progress.own.length, total: ELEMENTS.length },
+      () => $('more-p').focus({ preventScroll: true }),
+    );
   });
   $('empty').addEventListener('click', () => {
     emptyBench(ctx.progress);

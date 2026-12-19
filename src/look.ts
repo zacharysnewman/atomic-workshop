@@ -47,8 +47,8 @@ const METALS = new Set(['Li', 'Be', 'Na', 'Mg', 'Al', 'K', 'Ca']);
 
 /** Why an element cannot go in the Molecule Builder, and what to try instead. */
 export function noBondReason(symbol: string, name: string): string {
-  if (NOBLE.has(symbol)) return `${name} almost never forms bonds, so it makes no molecules here. Try hydrogen, carbon, nitrogen or oxygen.`;
+  if (NOBLE.has(symbol)) return `${name} almost never forms bonds, so it makes no molecules here. Try one of the other atoms you've crafted.`;
   if (METALS.has(symbol))
-    return `${name} is a metal. It forms metals and salts rather than small molecules, and those come in a later version. Try hydrogen, carbon, nitrogen or oxygen.`;
-  return `${name} makes molecules that don't follow the simple connection-point rule used here, so it can't join yet. Try hydrogen, carbon, nitrogen or oxygen.`;
+    return `${name} is a metal. It forms metals and salts rather than small molecules, and those come in a later version. Try one of the other atoms you've crafted.`;
+  return `${name} makes molecules that don't follow the simple connection-point rule used here, so it can't join yet. Try one of the other atoms you've crafted.`;
 }
