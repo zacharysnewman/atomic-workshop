@@ -370,7 +370,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     $<HTMLButtonElement>('clear').disabled = !atoms.length;
     $('win').hidden = !won;
     msg.hidden = !!won;
-    if (won) $('win').innerHTML = `<b>${won.molecule.name}, ${sub(won.molecule.formula)}</b><p>${won.molecule.fact}</p><p class="have">You have ${ctx.progress.molecules[moleculeId(won.molecule)] ?? 0}.</p>`;
+    if (won) $('win').innerHTML = `<b>${won.molecule.name}, ${sub(won.molecule.formula)}</b><p>${won.molecule.fact}</p><p class="have">You have ${ctx.progress.molecules[moleculeId(won.molecule)] ?? 0}.</p><button id="view3d" class="go">See it in 3D</button>`;
     if (keep && /^[ab]\d+$/.test(keep) && document.getElementById(keep)) document.getElementById(keep)!.focus();
     draw();
   }
@@ -505,6 +505,9 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     if (a || b) e.preventDefault();
     if (a) tapAtom(Number(a.dataset.a));
     else if (b) tapBond(bonds[Number(b.dataset.b)]);
+  });
+  $('win').addEventListener('click', (e) => {
+    if (won && (e.target as Element).closest('#view3d')) ctx.openViewer(won.molecule, () => document.getElementById('view3d')?.focus({ preventScroll: true }));
   });
   $('undo').addEventListener('click', () => {
     const last = hist.pop();

@@ -79,6 +79,16 @@
     <button class="go" id="celebrate-close">Continue</button>
   </div>
 </div>
+<div id="viewer" class="celebrate viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" aria-describedby="viewer-shape" hidden>
+  <div class="vcard">
+    <h2 id="viewer-title"></h2>
+    <svg id="v3d" tabindex="0" role="img" aria-label="3D model of the molecule. Drag, or use the arrow keys, to turn it."><defs><radialGradient id="vshade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#17323a" stop-opacity=".45"/></radialGradient></defs><g id="vscene"></g></svg>
+    <p id="viewer-shape" class="vshape"></p>
+    <p id="viewer-fact" class="vfact"></p>
+    <p class="vhint">Drag, or use the arrow keys, to turn it. Sizes are not to scale.</p>
+    <button class="go" id="viewer-close">Close</button>
+  </div>
+</div>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

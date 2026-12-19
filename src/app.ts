@@ -1,5 +1,6 @@
 import type { Celebrate } from './celebrate';
 import type { Progress } from './store';
+import type { OpenViewer } from './viewer';
 
 export type Tab = 'C' | 'A' | 'M';
 
@@ -14,6 +15,8 @@ export interface Ctx {
   showTab(tab: Tab): void;
   /** Shows a celebration, after any already showing. */
   celebrate: Celebrate;
+  /** Opens the 3D view of a molecule. */
+  openViewer: OpenViewer;
 }
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {

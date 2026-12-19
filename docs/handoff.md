@@ -10,9 +10,11 @@ The app is written in TypeScript and built with Vite. It has three tabs:
 
 **Levels.** A panel at the top shows the current level of five, its explanation, a checklist of goals and the next thing to do, with a button that opens the right tab. It opens when a new level starts and folds to one line on phones. Goals are hints only and never lock anything. Finishing a level shows a celebration with what it taught, queued after any element discovery. After level 5 the panel shows free play. Level 1 counts particles collected over all runs, and levels 1 and 2 also check things the player has tried: making an ion, seeing an unstable nucleus and collecting two isotopes of one element.
 
+**3D view.** A finished molecule's card and its shelf slot open a 3D view. Atoms are placed with ideal bond angles from the electron-domain model (`src/geometry.ts`), drawn as shaded spheres in SVG and sorted by depth. The view turns by itself unless reduced motion is on, and the player can turn it by dragging or with the arrow keys. It names the shape, such as tetrahedral or bent, and adds a short fact from `data/molecules.json`. Lone pairs shape the angles but are not drawn, since valence electrons come in v2.
+
 Sound effects are synthesised with the Web Audio API in `src/sound.ts`, so there are no audio files. Each sound is a short recipe of tones and noise. A speaker button in the header mutes them, and the choice is saved under `atom-workshop-sound`. Audio starts on the first tap or key press, as browsers require.
 
-Unit tests cover every element and every molecule. Browser tests craft every element and build every molecule through the interface on a phone-sized screen. It has not been tested on a real phone or with players.
+Unit tests cover every element and every molecule. Browser tests craft every element and build every molecule through the interface on a phone-sized screen. The owner has tried it on a real phone. It has not been tested with players.
 
 ## Decisions made
 
@@ -56,7 +58,7 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 
 | Limit | Where | Change needed |
 | --- | --- | --- |
-| Bond angles are a flat approximation: 104.5° for oxygen and sulfur, straight for a triple bond or two double bonds, otherwise spread evenly | `step()` in `src/moleculeBuilder.ts` | Add a 3D view of finished molecules |
+| Bond angles are a flat approximation: 104.5° for oxygen and sulfur, straight for a triple bond or two double bonds, otherwise spread evenly | `step()` in `src/moleculeBuilder.ts` | The 3D view shows the real shape; the flat builder stays simple on purpose |
 | Elements without connection points (noble gases, metals and boron) can be collected but not placed in the Molecule Builder | `noBondReason()` in `src/look.ts` | Salt lattices are planned for v3 |
 | The Particle Collector has no music, high score or difficulty setting | `src/collector/` | Add after playtesting |
 | Element data is still unverified against IAEA | `data/elements.json` | See "Done when" |
@@ -76,7 +78,7 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 2. ~~Add carbon and nitrogen, with methane, ammonia and carbon dioxide.~~ Done.
 3. ~~Add the remaining elements and starter molecules.~~ Done, with the Particle Collector.
 4. ~~Build the five levels.~~ Done: `src/levels.ts`.
-5. Add the 3D view.
+5. ~~Add the 3D view.~~ Done: `src/geometry.ts` and `src/viewer.ts`.
 
 ## Done when
 

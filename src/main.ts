@@ -9,6 +9,7 @@ import { ELEMENT_LOOK, PARTICLE_LOOK } from './look';
 import { initCelebration } from './celebrate';
 import { LEVELS, currentLevel, levelsComplete, nextGoal, type Where } from './levels';
 import { initMoleculeBuilder } from './moleculeBuilder';
+import { initViewer } from './viewer';
 import { initSoundToggle } from './sound';
 import { freshProgress, loadProgress, saveProgress } from './store';
 
@@ -27,6 +28,7 @@ const ctx: Ctx = {
   },
   showTab: (t) => showTab(t),
   celebrate: initCelebration(matchMedia('(prefers-reduced-motion: reduce)').matches),
+  openViewer: initViewer(matchMedia('(prefers-reduced-motion: reduce)').matches),
 };
 
 const collector = initCollector(ctx);
@@ -125,7 +127,9 @@ function shelf(): void {
     const id = moleculeId(m);
     const on = found.includes(id);
     const n = made[id] ?? 0;
-    return `<div class="slot${on ? '' : ' off'}" id="mol-${id}"><span>${on ? `<b>${sub(m.formula)} <em class="qty" id="mqty-${id}">×${n}</em></b><small>${m.name}</small>` : '<b>?</b><small>Not found</small>'}</span></div>`;
+    return on
+      ? `<button class="slot" id="mol-${id}" aria-label="${m.name}, ${n} in your inventory. See it in 3D"><span><b>${sub(m.formula)} <em class="qty" id="mqty-${id}">×${n}</em></b><small>${m.name}</small></span></button>`
+      : `<div class="slot off" id="mol-${id}"><span><b>?</b><small>Not found</small></span></div>`;
   }).join('');
   const bonding = ELEMENTS.filter((e) => e.connectionPoints && own.includes(e.symbol));
   $('palette').innerHTML = bonding.length
@@ -137,6 +141,11 @@ function shelf(): void {
         })
         .join('')
     : '<p>Atoms you craft appear here.</p>';
+  for (const m of MOLECULES) {
+    const id = moleculeId(m);
+    if (!found.includes(id)) continue;
+    $(`mol-${id}`).addEventListener('click', () => ctx.openViewer(m, () => document.getElementById(`mol-${id}`)?.focus({ preventScroll: true })));
+  }
   for (const e of bonding) $(`add-${e.symbol}`).addEventListener('click', () => molecules.addAtom(e.symbol));
   for (const e of ELEMENTS) {
     $(`get-${e.symbol}`).addEventListener('click', () => {
