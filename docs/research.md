@@ -135,6 +135,6 @@ V1 can ship all its data as static files.
 
 | Need | Source | Notes |
 | --- | --- | --- |
-| Isotopes, half-lives, decay modes, abundance | [IAEA LiveChart API](https://nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html) | CSV. No licence stated on the page, so confirm terms and cite its sources |
+| Isotopes, half-lives, decay modes, abundance | [IAEA LiveChart API](https://nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html) | CSV. The [IAEA terms of use](https://nucleus.iaea.org/Pages/Others/Terms-Of-Use.aspx) allow use in free and commercial products with credit to the IAEA, as long as no IAEA endorsement is implied |
 | Molecule names, formulas, structures | [PubChem](https://pubchem.ncbi.nlm.nih.gov/docs/programmatic-access) | Limit of 5 requests per second. Fetch once and store |
 | Structure matching and 2D drawings | [RDKit.js](https://github.com/rdkit/rdkit-js) | BSD 3-Clause. Optional for 25 molecules |

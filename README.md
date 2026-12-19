@@ -29,6 +29,7 @@ npx playwright install chromium             # once
 npm run e2e                                 # browser tests on a phone-sized screen
 pip install -r tests/requirements.txt
 python tests/check_data.py                  # checks the molecule data with RDKit
+python tests/check_iaea.py                  # checks element data against IAEA (needs nds.iaea.org; not run in CI)
 ```
 
 ## What's here
@@ -46,6 +47,7 @@ python tests/check_data.py                  # checks the molecule data with RDKi
 | `tests/unit/` | Vitest unit tests |
 | `tests/e2e/` | Playwright browser tests |
 | `tests/check_data.py` | Data checks with RDKit |
+| `tests/check_iaea.py` | Element data check against the IAEA LiveChart of Nuclides |
 | `docs/handoff.md` | Scope, known limits, build order and definition of done. **Start here to continue the work** |
 | `docs/research.md` | Chemistry, teaching evidence, similar apps and sources |
 | `AGENTS.md` | Instructions for coding agents |

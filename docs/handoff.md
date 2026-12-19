@@ -61,7 +61,6 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 | Bond angles are a flat approximation: 104.5° for oxygen and sulfur, straight for a triple bond or two double bonds, otherwise spread evenly | `step()` in `src/moleculeBuilder.ts` | The 3D view shows the real shape; the flat builder stays simple on purpose |
 | Elements without connection points (noble gases, metals and boron) can be collected but not placed in the Molecule Builder | `noBondReason()` in `src/look.ts` | Salt lattices are planned for v3 |
 | The Particle Collector has no music, high score or difficulty setting | `src/collector/` | Add after playtesting |
-| Element data is still unverified against IAEA | `data/elements.json` | See "Done when" |
 
 ## How the code works
 
@@ -88,7 +87,7 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 - [x] Every failed join says which atom caused it and why.
 - [ ] The app works by touch, mouse and keyboard, down to a 360 px wide screen. Automated checks pass. Try it on a real phone.
 - [x] Progress survives closing and reopening the browser.
-- [ ] Element data matches the IAEA download, and its terms of use are confirmed.
+- [x] Element data matches the IAEA download, and its terms of use are confirmed. Checked on 2026-12-19 with `tests/check_iaea.py`. The IAEA terms allow use in free and commercial products if the IAEA is credited and no endorsement is implied, so the footer credits it.
 - [ ] No text says that atoms "want" or "need" electrons.
 
 ## Open questions
