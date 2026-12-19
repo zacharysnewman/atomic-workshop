@@ -13,7 +13,8 @@ const SHIP_SPEED_KEYS = 300;
 const SHIP_SPEED_POINTER = 520;
 const SHOT_SPEED = 560;
 const SHOT_INTERVAL = 0.24;
-const MAX_SHOTS = 3;
+/** The collector holds fire while this many shots are on screen. */
+export const MAX_SHOTS = 4;
 const INVULNERABLE = 1.5;
 const WAVE_PAUSE = 1.4;
 

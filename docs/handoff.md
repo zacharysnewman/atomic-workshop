@@ -4,7 +4,7 @@
 
 The app is written in TypeScript and built with Vite. It has three tabs:
 
-1. **Particle Collector.** A shooter-style game. Particles fly into a formation and swoop at the player's collector, which fires by itself. Every hit adds a proton, neutron or electron to the inventory. Diving particles knock out one of three shields.
+1. **Particle Collector.** A shooter-style game. Particles fly into a formation and swoop at the player's collector, which fires by itself. At most 4 shots can be on screen; it holds fire until one hits or leaves the top. Every hit adds a proton, neutron or electron to the inventory. Diving particles knock out one of three shields.
 2. **Atom Builder.** Adding a particle to the atom takes it from the inventory, and "Start over" gives it back. Collecting an atom adds one to the inventory and uses up its particles. "Build another" rebuilds the last atom from the inventory in one tap. All 20 elements can be crafted and collected. An element's name and symbol stay hidden ("Element 8") until it is crafted, in the tile, the messages and the goals. Crafting a new element opens a celebration overlay (`src/celebrate.ts`) that reveals it.
 3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart.
 

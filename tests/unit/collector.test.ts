@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, HEIGHT, SHIELDS, SHIP_Y, WIDTH, createGame, start, step, type Game, type GameEvent, type Input } from '../../src/collector/game';
+import { COLS, HEIGHT, MAX_SHOTS, SHIELDS, SHIP_Y, WIDTH, createGame, start, step, type Game, type GameEvent, type Input } from '../../src/collector/game';
 
 const still: Input = { dir: 0, targetX: null };
 
@@ -25,6 +25,27 @@ describe('Particle Collector', () => {
     start(game);
     const shots = run(game, 1).filter((e) => e.kind === 'shoot');
     expect(shots.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('allows 4 shots on screen at most, and holds fire until one is gone', () => {
+    expect(MAX_SHOTS).toBe(4);
+    const game = createGame(4);
+    start(game);
+    run(game, 2);
+    // Fill the screen with shots below the formation, then take a tiny step.
+    game.fireTimer = 0;
+    game.shots = Array.from({ length: MAX_SHOTS }, () => ({ x: game.shipX, y: SHIP_Y - 60 }));
+    expect(step(game, 0.001, still).some((e) => e.kind === 'shoot')).toBe(false);
+    expect(game.shots).toHaveLength(MAX_SHOTS);
+    // Once a shot is gone, it fires again.
+    game.shots.pop();
+    expect(step(game, 0.001, still).some((e) => e.kind === 'shoot')).toBe(true);
+    expect(game.shots).toHaveLength(MAX_SHOTS);
+    // Over a long run the limit always holds.
+    for (let t = 0; t < 20; t += 1 / 60) {
+      step(game, 1 / 60, still);
+      expect(game.shots.length).toBeLessThanOrEqual(MAX_SHOTS);
+    }
   });
 
   it('does nothing before it starts', () => {
