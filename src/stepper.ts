@@ -2,7 +2,7 @@
 // Each use passes data (an id, how to find the maximum, what to say at either end); this module does the rest.
 import { $ } from './app';
 import { holdRepeat } from './hold';
-import { sound } from './sound';
+import { feel } from './feel';
 
 export type StepHow = 'min' | 'less' | 'more' | 'max';
 
@@ -60,14 +60,14 @@ export function createStepper(o: StepperOptions): Stepper {
     if (!max) return false;
     const next = nextCount(count, max, how);
     if ('refused' in next) {
-      sound.play('deny');
+      feel('deny');
       o.say(next.refused === 'fewest' ? o.fewest : o.most(max));
       return false;
     }
     count = next.count;
-    if (how === 'less') sound.play('remove');
-    else if (how === 'more') sound.play('tap', 1 + Math.min(count, 20) * 0.03);
-    else sound.play('toggle');
+    if (how === 'less') feel('remove');
+    else if (how === 'more') feel('tap', { pitch: 1 + Math.min(count, 20) * 0.03 });
+    else feel('toggle');
     sync();
     o.onChange();
     return true;

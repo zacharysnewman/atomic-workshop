@@ -6,7 +6,7 @@ import { noBondReason } from './look';
 import { ball, shadeGradient } from './sprite';
 import { elementLook } from './theme';
 import { moleculeDiscovery } from './celebrate';
-import { sound } from './sound';
+import { feel } from './feel';
 
 export const MAX_ATOMS = 12;
 
@@ -119,24 +119,24 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
 
   function addAtom(el: string): void {
     if (!points(el)) {
-      sound.play('deny');
+      feel('deny');
       say(noBondReason(el, nameOf(el)));
       return;
     }
     if ((ctx.progress.atoms[el] ?? 0) < 1) {
-      sound.play('deny');
+      feel('deny');
       say(`You have no ${nameOf(el).toLowerCase()} atoms left. Build more in the Atom Builder.`);
       return;
     }
     sweepDone();
     if (atoms.length >= MAX_ATOMS) {
-      sound.play('deny');
+      feel('deny');
       say(`The workspace holds ${MAX_ATOMS} atoms. Clear it or remove an atom first.`);
       return;
     }
     push();
     ctx.progress.atoms[el]--;
-    sound.play('place', 1 + (atoms.length % 4) * 0.06);
+    feel('place', { pitch: 1 + (atoms.length % 4) * 0.06, el: `a${nextId}` });
     const n = atoms.length;
     const a = n * 2.4;
     atoms.push({ id: nextId++, el, x: W / 2 + Math.cos(a) * (n ? W * 0.26 : 0), y: H * 0.42 + Math.sin(a) * (n ? H * 0.24 : 0) });
@@ -150,7 +150,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
   }
 
   function deny(a: Atom, text: string): void {
-    sound.play('deny');
+    feel('deny');
     shake = a.id;
     say(text);
     show();
@@ -188,7 +188,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     push();
     if (old) old.o++;
     else bonds.push({ a: i, b: k, o: 1 });
-    if (!check(i)) sound.play('bond', old ? 1 + (old.o - 1) * 0.25 : 1);
+    if (!check(i)) feel('bond', { pitch: old ? 1 + (old.o - 1) * 0.25 : 1, el: `a${k}` });
     show();
   }
 
@@ -205,7 +205,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     }
     push();
     bonds = bonds.filter((x) => x !== b);
-    sound.play('break');
+    feel('break');
     say(`Bond between ${nameOf(a.el).toLowerCase()} and ${nameOf(c.el).toLowerCase()} broken. Breaking a bond always takes energy.`);
     show();
   }
@@ -252,7 +252,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
       ctx.celebrate(
         moleculeDiscovery(m, ctx.progress.found.length, MOLECULES.length, () => document.getElementById('view3d')?.focus({ preventScroll: true })),
       );
-    } else sound.play('molecule', 0.9);
+    } else feel('molecule', { pitch: 0.9, el: $('sm') });
     return true;
   }
 
@@ -456,7 +456,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
       join(s, id);
     } else {
       sel = sel === id ? null : id;
-      sound.play('tap', sel === null ? 0.85 : 1);
+      feel('tap', { pitch: sel === null ? 0.85 : 1 });
       if (sel !== null) say(`${nameOf(at(id)!.el)} selected. Tap another atom to join them.`);
       show();
     }
@@ -528,7 +528,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     atoms = restored;
     bonds = restoredBonds;
     won = null;
-    sound.play('remove');
+    feel('remove');
     say('Undone.');
     syncPlaced();
     show();
@@ -537,7 +537,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     if (sel === null) return;
     const picked = at(sel)!;
     sel = null;
-    sound.play('remove');
+    feel('remove');
     if (picked.done) {
       say(`The finished ${picked.done.toLowerCase()} is put away. It stays in your inventory.`);
       sweepDone();
@@ -557,7 +557,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     atoms = [];
     bonds = [];
     won = null;
-    sound.play('remove', 0.8);
+    feel('remove', { pitch: 0.8 });
     say('Workspace cleared. Unfinished atoms are back in your inventory.');
     syncPlaced();
     show();

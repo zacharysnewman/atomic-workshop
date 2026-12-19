@@ -13,6 +13,7 @@
 <main>
 <header>
   <h1>Atom workshop</h1>
+  <button id="settings" class="sound" aria-label="Settings: theme, vibration and screen effects" title="Settings">⚙️</button>
   <button id="sound" class="sound" aria-pressed="true">🔊</button>
 </header>
 <div class="stock" id="parts" role="status" aria-label="Your inventory"></div>
@@ -75,9 +76,12 @@
     <h2>Your atoms</h2><div class="slots els" id="atoms"></div>
     <h2>Your molecules</h2><div class="slots mol" id="mols"></div>
   </div>
-  <div class="shelf">
+  <div class="shelf" id="settings-shelf" aria-labelledby="settings-title">
+    <h2 class="big" id="settings-title" tabindex="-1">Settings</h2>
     <h2 id="theme-title">Theme</h2>
     <div class="theme-list" id="themes" role="group" aria-labelledby="theme-title"></div>
+    <h2 id="feel-title">Feel</h2>
+    <div class="theme-list" id="feelset" role="group" aria-labelledby="feel-title"></div>
   </div>
   <footer><p>Sizes are not to scale, and electrons are shown as a loose cloud. Building atoms takes nuclear reactions, like those in stars. Joining atoms is chemistry. Isotope data: <a href="https://nds.iaea.org/relnsd/vcharthtml/VChartHTML.html">IAEA LiveChart of Nuclides</a>.</p><button id="reset">Reset progress</button></footer>
 </section>

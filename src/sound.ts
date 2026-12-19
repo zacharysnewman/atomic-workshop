@@ -245,13 +245,7 @@ export function initSoundToggle(button: HTMLButtonElement): void {
     sound.setEnabled(!sound.enabled);
     render();
   });
-  // Every control makes a sound. Buttons whose action has no sound of its own get the shared tap.
-  let before = 0;
-  const CONTROL = 'button, [role="button"], [role="tab"]';
-  window.addEventListener('click', () => (before = sound.plays), { capture: true });
-  window.addEventListener('click', (e) => {
-    if (sound.plays === before && (e.target as Element | null)?.closest?.(CONTROL)) sound.play('tap');
-  });
+  // Buttons with no sound of their own get the shared tap from initFeel() in src/feel.ts.
   const unlock = () => sound.unlock();
   for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, unlock, { capture: true, passive: true });
   render();

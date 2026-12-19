@@ -13,13 +13,16 @@ import { initFit } from './fit';
 import { initMakeMore } from './makeMore';
 import { initMoleculeBuilder } from './moleculeBuilder';
 import { initViewer } from './viewer';
-import { initSoundToggle, sound } from './sound';
+import { initSoundToggle } from './sound';
 import { freshProgress, loadProgress, saveProgress } from './store';
+import { bump, feel, feelState, FEEL_SETTINGS, initFeel, setFeel } from './feel';
 
 const TABS: Tab[] = ['C', 'A', 'M', 'I'];
 
 // Apply the saved theme before anything is drawn.
 applyTheme(loadTheme(), false);
+// Feel settings and the spark layer, before any action can play feedback.
+initFeel();
 
 const ctx: Ctx = {
   progress: loadProgress(),
@@ -117,6 +120,7 @@ function shelf(): void {
   const total = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
   const chip = (id: string, n: number, label: string, mark: string) =>
     `<span class="chip"><span>${mark}<b id="${id}">${n}</b></span><small>${label}</small></span>`;
+  const before = new Map([...document.querySelectorAll<HTMLElement>('#parts b')].map((b) => [b.id, Number(b.textContent)]));
   $('parts').innerHTML =
     PARTICLES.map((k) => {
       const l = PARTICLE_LOOK[k];
@@ -124,6 +128,8 @@ function shelf(): void {
     }).join('') +
     chip('have-atoms', total(atoms), 'atoms', '<span class="dot ring" aria-hidden="true"></span>') +
     chip('have-mols', total(made), 'molecules', '<span class="dot ring double" aria-hidden="true"></span>');
+  // Counts that went up bump, so the player sees where things went.
+  for (const b of document.querySelectorAll<HTMLElement>('#parts b')) if (Number(b.textContent) > (before.get(b.id) ?? Infinity)) bump(b.closest('.chip'));
   $('atoms').innerHTML = ELEMENTS.map((e) => {
     const on = own.includes(e.symbol);
     const k = elementLook(e.symbol);
@@ -238,6 +244,30 @@ function loop(time: number): void {
 
 initSoundToggle($<HTMLButtonElement>('sound'));
 
+/** The Feel settings, built from FEEL_SETTINGS. */
+function feelPicker(): void {
+  $('feelset').innerHTML = FEEL_SETTINGS.map((f) => {
+    const on = feelState()[f.id];
+    return `<button id="feel-${f.id}" class="theme setting" aria-pressed="${on}"><b>${f.name}: ${on ? 'on' : 'off'}</b><small>${f.about}</small></button>`;
+  }).join('');
+  for (const f of FEEL_SETTINGS) {
+    $(`feel-${f.id}`).addEventListener('click', () => {
+      setFeel(f.id, !feelState()[f.id]);
+      feelPicker();
+      feel('toggle', { el: $(`feel-${f.id}`) });
+      $(`feel-${f.id}`).focus({ preventScroll: true });
+    });
+  }
+}
+feelPicker();
+// The header's Settings button opens the Collection tab at its Settings section.
+$('settings').addEventListener('click', () => {
+  showTab('I');
+  const heading = $('settings-title');
+  heading.scrollIntoView({ behavior: feelState().reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  heading.focus({ preventScroll: true });
+});
+
 /** The theme picker, built from THEMES. Each button shows a few of its theme's colours. */
 function themePicker(): void {
   $('themes').innerHTML = THEMES.map((t) => {
@@ -248,7 +278,7 @@ function themePicker(): void {
   for (const t of THEMES) {
     $(`theme-${t.id}`).addEventListener('click', () => {
       applyTheme(t);
-      sound.play('toggle');
+      feel('toggle');
       $(`theme-${t.id}`).focus({ preventScroll: true });
     });
   }

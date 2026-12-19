@@ -9,7 +9,7 @@ import { BY_SYMBOL, ELEMENTS } from './data';
 import { PARTICLE_LOOK } from './look';
 import { ball, shadeGradient } from './sprite';
 import { PARTICLE_VAR } from './theme';
-import { sound } from './sound';
+import { feel } from './feel';
 
 interface Drawn {
   g: SVGElement;
@@ -45,13 +45,13 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     const wasReady = !!verdict(ctx.progress).collect;
     const problem = moveParticle(ctx.progress, k, d);
     if (problem) {
-      sound.play('deny');
+      feel('deny');
       say(problem);
       return false;
     }
     const ready = !!verdict(ctx.progress).collect;
-    if (ready && !wasReady) sound.play('ready');
-    else sound.play(d > 0 ? `add-${k}` : 'remove');
+    if (ready && !wasReady) feel('ready', { el: document.querySelector('#viewA .stage') });
+    else feel(d > 0 ? `add-${k}` : 'remove');
     ctx.save();
     show();
     ctx.refresh();
@@ -203,7 +203,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     ctx.refresh();
     say(made.message);
     if (!made.first) {
-      sound.play('craft');
+      feel('craft');
       return;
     }
     ctx.celebrate(
@@ -214,21 +214,21 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     if (!last) return;
     const problem = buildAgain(ctx.progress, last);
     if (problem) {
-      sound.play('deny');
+      feel('deny');
       ctx.save();
       show();
       ctx.refresh();
       say(problem);
       return;
     }
-    sound.play('ready');
+    feel('ready');
     ctx.save();
     show();
     ctx.refresh();
   });
   $('empty').addEventListener('click', () => {
     emptyBench(ctx.progress);
-    sound.play('remove', 0.8);
+    feel('remove', { pitch: 0.8 });
     ctx.save();
     show();
     ctx.refresh();
