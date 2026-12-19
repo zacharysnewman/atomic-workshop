@@ -87,7 +87,7 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
       ...base,
       status: 'too-few-neutrons',
       stable: false,
-      message: `${known ? `${element.name}'s` : 'This'} nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together.${lasting && neutrons >= lo - 3 ? ` ${known ? element.name : 'This element'} has no stable form; its longest-lasting one has ${lo} neutrons.` : ''}`,
+      message: `${known ? `${element.name}'s` : 'This'} nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together. ${lo - neutrons === 1 ? 'One more neutron reaches' : `${lo - neutrons} more neutrons reach`} the lightest ${lasting ? 'longest-lasting' : 'stable'} form.${lasting && neutrons >= lo - 3 ? ` ${known ? element.name : 'This element'} has no stable form; its longest-lasting one has ${lo} neutrons.` : ''}`,
     };
   }
   if (neutrons > hi) {
@@ -95,7 +95,7 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
       ...base,
       status: 'too-many-neutrons',
       stable: false,
-      message: `Too many neutrons. This ${known ? `${label} ` : ''}nucleus is unstable, so take some away.${lasting && neutrons <= hi + 3 ? ` Its longest-lasting form has ${hi} neutrons.` : ''}`,
+      message: `Too many neutrons. This ${known ? `${label} ` : ''}nucleus is unstable, so take some away. ${neutrons - hi === 1 ? 'Taking away one reaches' : `Taking away ${neutrons - hi} reaches`} the heaviest ${lasting ? 'longest-lasting' : 'stable'} form.${lasting && neutrons <= hi + 3 ? ` Its longest-lasting form has ${hi} neutrons.` : ''}`,
     };
   }
   if (!isStable(element, neutrons)) {

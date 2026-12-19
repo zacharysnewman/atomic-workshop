@@ -16,7 +16,9 @@ export function moveParticle(progress: Progress, k: Particle, d: 1 | -1): string
     if (progress.bench[k] >= LIMIT[k]) {
       return k === 'p'
         ? `This game stops at ${MAX_PROTONS} protons, which is ${BY_PROTONS.get(MAX_PROTONS)!.name.toLowerCase()}. Take some away to make a lighter element.`
-        : `That's as many ${name} as this game allows. Take some away.`;
+        : k === 'n'
+          ? `${MAX_NEUTRONS} neutrons is the most this game allows: even the heaviest element, ${BY_PROTONS.get(MAX_PROTONS)!.name.toLowerCase()}, needs only ${MAX_NEUTRONS - 2}. Take some away; the message above says how many.`
+          : `That's as many ${name} as this game allows. Take some away.`;
     }
     if (progress.particles[k] <= 0) {
       return `You have no ${name} left. Collect more in the Particle Collector, or take some off this atom.`;

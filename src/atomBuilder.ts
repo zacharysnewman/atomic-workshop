@@ -55,7 +55,8 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     ctx.save();
     show();
     ctx.refresh();
-    return true;
+    // Holding + or − stops as soon as the atom is ready to collect, so it can't run past a stable form.
+    return !(ready && !wasReady);
   }
 
   for (const k of KINDS) {
