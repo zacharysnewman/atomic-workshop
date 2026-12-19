@@ -8,6 +8,8 @@ The app is written in TypeScript and built with Vite. It has three tabs:
 2. **Atom Builder.** Adding a particle to the atom takes it from the inventory, and "Start over" gives it back. Collecting an atom unlocks it for good and uses up its particles. All 20 elements can be crafted and collected. An element's name and symbol stay hidden ("Element 8") until it is crafted, in the tile, the messages and the goals. Crafting a new element opens a celebration overlay (`src/celebrate.ts`) that reveals it.
 3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart.
 
+Sound effects are synthesised with the Web Audio API in `src/sound.ts`, so there are no audio files. Each sound is a short recipe of tones and noise. A speaker button in the header mutes them, and the choice is saved under `atom-workshop-sound`. Audio starts on the first tap or key press, as browsers require.
+
 Unit tests cover every element and every molecule. Browser tests craft every element and build every molecule through the interface on a phone-sized screen. It has not been tested on a real phone or with players.
 
 ## Decisions made
@@ -52,7 +54,7 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 | --- | --- | --- |
 | Bond angles are a flat approximation: 104.5° for oxygen and sulfur, straight for a triple bond or two double bonds, otherwise spread evenly | `step()` in `src/moleculeBuilder.ts` | Add a 3D view of finished molecules |
 | Elements without connection points (noble gases, metals and boron) can be collected but not placed in the Molecule Builder | `noBondReason()` in `src/look.ts` | Salt lattices are planned for v3 |
-| The Particle Collector has no sound, high score or difficulty setting | `src/collector/` | Add after playtesting |
+| The Particle Collector has no music, high score or difficulty setting | `src/collector/` | Add after playtesting |
 | Element data is still unverified against IAEA | `data/elements.json` | See "Done when" |
 
 ## How the code works

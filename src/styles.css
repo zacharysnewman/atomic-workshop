@@ -26,7 +26,10 @@ button:disabled { opacity: 0.45; cursor: default; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-header { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; }
+header { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; justify-content: space-between; }
+header h1 { flex: 1 1 auto; }
+.sound { width: 44px; padding: 0; font-size: 20px; background: var(--stage); color: #fff; }
+@media (min-width: 760px) { .sound { order: 3; } }
 .tabs { display: flex; background: var(--stage); border-radius: 16px; padding: 4px; gap: 4px; flex: 1 1 320px; max-width: 460px; }
 .tabs button { flex: 1; background: none; color: #fff; padding: 8px 6px; }
 .tabs [aria-selected='true'] { background: var(--card); color: var(--dark); }

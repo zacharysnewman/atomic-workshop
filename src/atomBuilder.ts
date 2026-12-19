@@ -5,6 +5,7 @@ import type { Particle } from './collector/game';
 import { initCelebration } from './celebrate';
 import { ELEMENTS } from './data';
 import { PARTICLE_LOOK } from './look';
+import { sound } from './sound';
 
 interface Drawn {
   g: SVGElement;
@@ -35,11 +36,16 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
 
   /** Returns false when the change was refused, after saying why. */
   function change(k: Particle, d: 1 | -1): boolean {
+    const wasReady = !!verdict(ctx.progress).collect;
     const problem = moveParticle(ctx.progress, k, d);
     if (problem) {
+      sound.play('deny');
       say(problem);
       return false;
     }
+    const ready = !!verdict(ctx.progress).collect;
+    if (ready && !wasReady) sound.play('ready');
+    else sound.play(d > 0 ? `add-${k}` : 'remove');
     ctx.save();
     show();
     ctx.refresh();
@@ -173,6 +179,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     show();
     ctx.refresh();
     say(text);
+    sound.play('discover');
     celebrate(
       { element: v.element, neutrons, count: ctx.progress.own.length, total: ELEMENTS.length },
       () => $('more-p').focus({ preventScroll: true }),
@@ -180,6 +187,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   });
   $('empty').addEventListener('click', () => {
     emptyBench(ctx.progress);
+    sound.play('remove', 0.8);
     ctx.save();
     show();
     ctx.refresh();

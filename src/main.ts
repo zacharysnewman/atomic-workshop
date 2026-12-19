@@ -5,8 +5,9 @@ import { PARTICLES } from './collector/game';
 import { initCollector } from './collector/view';
 import { sub } from './chem';
 import { BY_SYMBOL, ELEMENTS, MOLECULES, moleculeId } from './data';
-import { ELEMENT_LOOK, PARTICLE_LOOK, noBondReason } from './look';
+import { ELEMENT_LOOK, PARTICLE_LOOK } from './look';
 import { initMoleculeBuilder } from './moleculeBuilder';
+import { initSoundToggle } from './sound';
 import { freshProgress, loadProgress, saveProgress } from './store';
 
 const TABS: Tab[] = ['C', 'A', 'M'];
@@ -91,8 +92,7 @@ function shelf(): void {
         return;
       }
       if (ctx.tab !== 'M') showTab('M');
-      if (!e.connectionPoints) molecules.say(noBondReason(e.symbol, e.name));
-      else molecules.addAtom(e.symbol);
+      molecules.addAtom(e.symbol);
       document.getElementById(`get-${e.symbol}`)?.focus({ preventScroll: true });
     });
   }
@@ -163,6 +163,7 @@ function loop(time: number): void {
   requestAnimationFrame(loop);
 }
 
+initSoundToggle($<HTMLButtonElement>('sound'));
 shelf();
 atomBuilder.show();
 showTab('C');

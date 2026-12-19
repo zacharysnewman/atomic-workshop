@@ -1,6 +1,7 @@
 // Draws the Particle Collector on a canvas and wires up touch, mouse and keyboard.
 import { $, type Ctx } from '../app';
 import { PARTICLE_LOOK, particleWord } from '../look';
+import { sound } from '../sound';
 import {
   HEIGHT,
   PARTICLES,
@@ -48,6 +49,9 @@ export function initCollector(ctx: Ctx): Collector {
   let active = false;
   let frame = 0;
   let last = 0;
+  // Quick runs of hits rise in pitch.
+  let streak = 0;
+  let streakUntil = 0;
 
   const stars = Array.from({ length: 46 }, (_, i) => ({
     x: (i * 97.3) % WIDTH,
@@ -93,6 +97,7 @@ export function initCollector(ctx: Ctx): Collector {
 
   function begin(): void {
     start(game);
+    sound.play('start');
     popups = [];
     msg.textContent = 'Move the collector under a particle. It fires by itself. Diving particles knock out a shield.';
     hud();
@@ -120,17 +125,25 @@ export function initCollector(ctx: Ctx): Collector {
   function handle(events: ReturnType<typeof step>): void {
     let changed = false;
     for (const ev of events) {
-      if (ev.kind === 'collect') {
+      if (ev.kind === 'shoot') {
+        sound.play('shoot');
+      } else if (ev.kind === 'collect') {
+        streak = game.time < streakUntil ? Math.min(streak + 1, 12) : 0;
+        streakUntil = game.time + 1.2;
+        sound.play(`collect-${ev.particle}`, 2 ** (streak / 12));
         ctx.progress.particles[ev.particle]++;
         changed = true;
         popups.push({ text: `+1 ${PARTICLE_LOOK[ev.particle].one}`, color: PARTICLE_LOOK[ev.particle].color, x: ev.x, y: ev.y, age: 0 });
       } else if (ev.kind === 'hit') {
+        sound.play('hit');
         msg.textContent = ev.shields
           ? `A diving particle knocked out a shield. ${ev.shields} left. Move out of the way of particles heading down.`
           : 'Out of shields.';
       } else if (ev.kind === 'wave') {
+        sound.play('wave');
         msg.textContent = `Wave ${ev.wave}. These particles dive more often.`;
       } else if (ev.kind === 'over') {
+        sound.play('over');
         showCard('Run over', runSummary(), 'Play again');
         msg.textContent = runSummary();
       }
@@ -139,7 +152,7 @@ export function initCollector(ctx: Ctx): Collector {
       ctx.save();
       ctx.refresh();
     }
-    if (events.length) hud();
+    if (events.some((e) => e.kind !== 'shoot')) hud();
   }
 
   function loop(): void {
