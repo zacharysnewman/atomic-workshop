@@ -34,6 +34,9 @@ npm run typecheck
 npm test          # unit tests: one block per element and per molecule
 npm run e2e       # browser tests in a phone-sized Chromium
 pip install -r tests/requirements.txt && python tests/check_data.py
+cargo test --manifest-path core/Cargo.toml   # the Rust core matches the TypeScript
 ```
+
+The game rules exist twice while the native port is under way: in TypeScript (`src/chem.ts`, `src/bench.ts`, `src/craft.ts`) and in Rust (`core/`). Change both together. After changing a rule or a message, run `npm run parity` to rewrite the fixtures, then make `cargo test` pass.
 
 Locally, `npm run e2e` uses the Chromium that matches the pinned `@playwright/test`. Run `npx playwright install chromium` if it is missing.

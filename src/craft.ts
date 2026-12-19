@@ -47,7 +47,7 @@ export function collectMolecules(progress: Progress, m: MoleculeData, count: num
       message: `You are ${and(short.map(([s, n]) => atomWord(s, n)))} short of ${extra} more ${name} molecule${extra === 1 ? '' : 's'}. Collect fewer, or build more atoms in the Atom Builder.`,
     };
   }
-  for (const [s, n] of recipe(m)) progress.atoms[s] -= n * extra;
+  if (extra) for (const [s, n] of recipe(m)) progress.atoms[s] -= n * extra;
   const first = !progress.found.includes(id);
   if (first) progress.found.push(id);
   const have = (progress.molecules[id] ?? 0) + want;
