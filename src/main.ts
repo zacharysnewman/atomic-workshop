@@ -15,8 +15,13 @@ import { initViewer } from './viewer';
 import { initSoundToggle } from './sound';
 import { freshProgress, loadProgress, saveProgress } from './store';
 import { bump, feel, feelState, FEEL_SETTINGS, initFeel, setFeel } from './feel';
+import { applyText, t } from './text';
 
 const TABS: Tab[] = ['C', 'A', 'M', 'I'];
+
+// The page's fixed text, from data/text.json.
+applyText();
+$<HTMLAnchorElement>('credit-link').href = t('collection.creditUrl');
 
 // Apply the saved theme before anything is drawn.
 applyTheme(loadTheme(), false);
@@ -50,28 +55,28 @@ function quest(): void {
   const p = ctx.progress;
   const level = currentLevel(p);
   if (!level) {
-    $('levelTitle').textContent = 'Free play';
+    $('levelTitle').textContent = t('level.freePlay');
     $('levelCount').textContent = `${p.own.length}/${ELEMENTS.length} · ${p.found.length}/${MOLECULES.length}`;
-    $('levelIntro').textContent = 'All five levels are complete. Keep exploring: craft every element and make every molecule.';
+    $('levelIntro').textContent = t('level.freePlayIntro');
     $('levelGoals').innerHTML = '';
     $('quest').innerHTML =
       p.own.length >= ELEMENTS.length && p.found.length >= MOLECULES.length
-        ? `<b>All done.</b> You crafted all ${ELEMENTS.length} elements and found all ${MOLECULES.length} molecules.`
-        : `<b>Free play:</b> ${p.own.length} of ${ELEMENTS.length} elements and ${p.found.length} of ${MOLECULES.length} molecules found.`;
+        ? `<b>${t('level.allDone')}</b> ${t('level.allDoneText', { elements: ELEMENTS.length, molecules: MOLECULES.length })}`
+        : `<b>${t('level.freePlay')}:</b> ${t('level.freePlayText', { own: p.own.length, elements: ELEMENTS.length, found: p.found.length, molecules: MOLECULES.length })}`;
     return;
   }
   const doneCount = level.goals.filter((g) => g.done(p)).length;
-  $('levelTitle').textContent = `Level ${level.number} of ${LEVELS.length}: ${level.title}`;
+  $('levelTitle').textContent = t('level.title', { number: level.number, total: LEVELS.length, title: level.title });
   $('levelCount').textContent = `${doneCount}/${level.goals.length}`;
   $('levelIntro').textContent = level.intro;
   $('levelGoals').innerHTML = level.goals
     .map((g) => {
       const done = g.done(p);
-      return `<li class="${done ? 'done' : ''}"><span aria-hidden="true">${done ? '✓' : '○'}</span>${g.label(p)}<span class="sr">${done ? ', done' : ''}</span></li>`;
+      return `<li class="${done ? 'done' : ''}"><span aria-hidden="true">${done ? '✓' : '○'}</span>${g.label(p)}<span class="sr">${done ? t('level.done') : ''}</span></li>`;
     })
     .join('');
   const goal = nextGoal(level, p)!;
-  $('quest').innerHTML = `<b>Next:</b> ${goal.hint(p)}`;
+  $('quest').innerHTML = `<b>${t('level.next')}</b> ${goal.hint(p)}`;
   // Open the panel when a new level starts, so its explanation is read. On load, open it only if the level is untouched.
   if (shownLevel !== level.number) {
     setExpanded(shownLevel !== -1 || doneCount === 0);
@@ -93,11 +98,11 @@ function checkLevels(): void {
     p.levelsShown++;
     const next = LEVELS[p.levelsShown];
     ctx.celebrate({
-      kicker: `Level ${level.number} complete`,
+      kicker: t('level.complete', { number: level.number }),
       title: level.title,
-      tile: { big: String(level.number), small: 'Level', fill: 'var(--go)', ink: 'var(--go-ink)' },
-      lines: [level.learned, next ? `Next: level ${next.number}, ${next.title.toLowerCase()}.` : 'That was the last level. Keep exploring in free play.'],
-      button: next ? 'Next level' : 'Keep playing',
+      tile: { big: String(level.number), small: t('level.tileSmall'), fill: 'var(--go)', ink: 'var(--go-ink)' },
+      lines: [level.learned, next ? t('level.nextLevel', { number: next.number, title: next.title.toLowerCase() }) : t('level.lastLevel')],
+      button: next ? t('level.nextButton') : t('level.keepPlaying'),
       sfx: 'level',
     });
   }
@@ -107,8 +112,8 @@ function checkLevels(): void {
 function craftHint(symbol: string): string {
   const el = BY_SYMBOL.get(symbol)!;
   const p = el.protons;
-  const start = ctx.progress.own.includes(symbol) ? `You have no ${el.name.toLowerCase()} atoms left. Build another` : `Craft element ${p} first`;
-  return `${start}: ${p} proton${p > 1 ? 's' : ''} and the same number of electrons${p > 1 ? ', plus enough neutrons to hold the nucleus together' : ''}.`;
+  const start = ctx.progress.own.includes(symbol) ? t('atom.craftHintKnown', { name: el.name.toLowerCase() }) : t('atom.craftHintNew', { protons: p });
+  return t('atom.craftHint', { start, protons: p, s: p > 1 ? 's' : '', more: p > 1 ? t('atom.craftHintMore') : '' });
 }
 
 function shelf(): void {
@@ -124,23 +129,23 @@ function shelf(): void {
       const l = PARTICLE_LOOK[k];
       return chip(`have-${k}`, particles[k], l.name.toLowerCase(), `<span class="dot" style="background:var(${PARTICLE_VAR[k]})" aria-hidden="true"></span>`);
     }).join('') +
-    chip('have-atoms', total(atoms), 'atoms', '<span class="dot ring" aria-hidden="true"></span>') +
-    chip('have-mols', total(made), 'molecules', '<span class="dot ring double" aria-hidden="true"></span>');
+    chip('have-atoms', total(atoms), t('app.atoms'), '<span class="dot ring" aria-hidden="true"></span>') +
+    chip('have-mols', total(made), t('app.molecules'), '<span class="dot ring double" aria-hidden="true"></span>');
   // Counts that went up bump, so the player sees where things went.
   for (const b of document.querySelectorAll<HTMLElement>('#parts b')) if (Number(b.textContent) > (before.get(b.id) ?? Infinity)) bump(b.closest('.chip'));
   $('atoms').innerHTML = ELEMENTS.map((e) => {
     const on = own.includes(e.symbol);
     const k = elementLook(e.symbol);
     const n = atoms[e.symbol] ?? 0;
-    return `<button class="slot el${on ? '' : ' off'}${on && !n ? ' empty' : ''}" id="get-${e.symbol}" aria-label="${on ? `${e.name}, ${n} in your inventory` : `Element ${e.protons}, not crafted yet`}"><i style="${on ? `background:${k.fill};color:${k.ink}` : 'border:2px dashed'}">${on ? e.symbol : e.protons}</i>${on ? `<em class="qty" id="qty-${e.symbol}">×${n}</em>` : ''}${on ? `<small>${e.name}</small>` : ''}</button>`;
+    return `<button class="slot el${on ? '' : ' off'}${on && !n ? ' empty' : ''}" id="get-${e.symbol}" aria-label="${on ? t('collection.atomLabel', { name: e.name, count: n }) : t('collection.atomUnknown', { protons: e.protons })}"><i style="${on ? `background:${k.fill};color:${k.ink}` : 'border:2px dashed'}">${on ? e.symbol : e.protons}</i>${on ? `<em class="qty" id="qty-${e.symbol}">×${n}</em>` : ''}${on ? `<small>${e.name}</small>` : ''}</button>`;
   }).join('');
   $('mols').innerHTML = MOLECULES.map((m) => {
     const id = moleculeId(m);
     const on = found.includes(id);
     const n = made[id] ?? 0;
     return on
-      ? `<button class="slot" id="mol-${id}" aria-label="${m.name}, ${n} in your inventory. See it in 3D"><span><b>${sub(m.formula)} <em class="qty" id="mqty-${id}">×${n}</em></b><small>${m.name}</small></span></button>`
-      : `<div class="slot off" id="mol-${id}"><span><b>?</b><small>Not found</small></span></div>`;
+      ? `<button class="slot" id="mol-${id}" aria-label="${t('collection.moleculeLabel', { name: m.name, count: n })}"><span><b>${sub(m.formula)} <em class="qty" id="mqty-${id}">×${n}</em></b><small>${m.name}</small></span></button>`
+      : `<div class="slot off" id="mol-${id}"><span><b>?</b><small>${t('collection.notFound')}</small></span></div>`;
   }).join('');
   const bonding = ELEMENTS.filter((e) => e.connectionPoints && own.includes(e.symbol));
   $('palette').innerHTML = bonding.length
@@ -148,7 +153,7 @@ function shelf(): void {
         .map((e) => {
           const k = elementLook(e.symbol);
           const n = atoms[e.symbol] ?? 0;
-          return `<button id="add-${e.symbol}" class="${n ? '' : 'empty'}" style="background:${k.fill};color:${k.ink}" aria-label="Add ${e.name.toLowerCase()}, ${n} left">${e.symbol}<em class="qty">${n}</em></button>`;
+          return `<button id="add-${e.symbol}" class="${n ? '' : 'empty'}" style="background:${k.fill};color:${k.ink}" aria-label="${t('collection.addLabel', { name: e.name.toLowerCase(), count: n })}">${e.symbol}<em class="qty">${n}</em></button>`;
         })
         .join('')
     : '';
@@ -175,22 +180,20 @@ function shelf(): void {
   if (keep && keep !== document.activeElement?.id) document.getElementById(keep)?.focus({ preventScroll: true });
 }
 
-function showTab(t: Tab): void {
-  ctx.tab = t;
+function showTab(tab: Tab): void {
+  ctx.tab = tab;
   for (const k of TABS) {
-    $(`view${k}`).hidden = k !== t;
-    $(`tab${k}`).setAttribute('aria-selected', String(k === t));
-    $(`tab${k}`).tabIndex = k === t ? 0 : -1;
+    $(`view${k}`).hidden = k !== tab;
+    $(`tab${k}`).setAttribute('aria-selected', String(k === tab));
+    $(`tab${k}`).tabIndex = k === tab ? 0 : -1;
   }
-  collector.setActive(t === 'C');
-  if (t === 'A') atomBuilder.show();
-  if (t === 'M') {
+  collector.setActive(tab === 'C');
+  if (tab === 'A') atomBuilder.show();
+  if (tab === 'M') {
     molecules.show();
     if (!$('msgM').textContent) {
       molecules.say(
-        ctx.progress.own.length
-          ? 'Yellow knobs are connection points. A molecule is finished when none are left free.'
-          : 'You need atoms first. Craft one in the Atom Builder.',
+        ctx.progress.own.length ? t('molecule.first') : t('molecule.noAtoms'),
       );
     }
   }
@@ -215,14 +218,14 @@ $('reset').addEventListener('click', () => {
   if (!armed) {
     armed = window.setTimeout(() => {
       armed = 0;
-      button.textContent = 'Reset progress';
+      button.textContent = t('collection.reset');
     }, 3000);
-    button.textContent = 'Tap again to erase';
+    button.textContent = t('collection.resetConfirm');
     return;
   }
   clearTimeout(armed);
   armed = 0;
-  button.textContent = 'Reset progress';
+  button.textContent = t('collection.reset');
   ctx.progress = freshProgress();
   ctx.save();
   molecules.reset();
@@ -246,7 +249,7 @@ initSoundToggle($<HTMLButtonElement>('sound'));
 function feelPicker(): void {
   $('feelset').innerHTML = FEEL_SETTINGS.map((f) => {
     const on = feelState()[f.id];
-    return `<button id="feel-${f.id}" class="theme setting" aria-pressed="${on}"><b>${f.name}: ${on ? 'on' : 'off'}</b><small>${f.about}</small></button>`;
+    return `<button id="feel-${f.id}" class="theme setting" aria-pressed="${on}"><b>${f.name}: ${on ? t('collection.on') : t('collection.off')}</b><small>${f.about}</small></button>`;
   }).join('');
   for (const f of FEEL_SETTINGS) {
     $(`feel-${f.id}`).addEventListener('click', () => {
@@ -268,16 +271,16 @@ $('settings').addEventListener('click', () => {
 
 /** The theme picker, built from THEMES. Each button shows a few of its theme's colours. */
 function themePicker(): void {
-  $('themes').innerHTML = THEMES.map((t) => {
-    const k = t.tokens;
+  $('themes').innerHTML = THEMES.map((th) => {
+    const k = th.tokens;
     const swatch = [k.pp, k.pn, k.pe].map((c) => `<i style="background:${c}"></i>`).join('');
-    return `<button id="theme-${t.id}" class="theme" aria-pressed="${t.id === theme().id}" style="--tb:${k.bg};--tbi:${k.bgImage};--tg:${k.go};--tgi:${k.goInk};--tf:${k.font}"><span class="tswatch" aria-hidden="true">${swatch}<em>Go</em></span><b>${t.name}</b><small>${t.about}</small></button>`;
+    return `<button id="theme-${th.id}" class="theme" aria-pressed="${th.id === theme().id}" style="--tb:${k.bg};--tbi:${k.bgImage};--tg:${k.go};--tgi:${k.goInk};--tf:${k.font}"><span class="tswatch" aria-hidden="true">${swatch}<em>${t('collection.go')}</em></span><b>${th.name}</b><small>${th.about}</small></button>`;
   }).join('');
-  for (const t of THEMES) {
-    $(`theme-${t.id}`).addEventListener('click', () => {
-      applyTheme(t);
+  for (const th of THEMES) {
+    $(`theme-${th.id}`).addEventListener('click', () => {
+      applyTheme(th);
       feel('toggle');
-      $(`theme-${t.id}`).focus({ preventScroll: true });
+      $(`theme-${th.id}`).focus({ preventScroll: true });
     });
   }
 }

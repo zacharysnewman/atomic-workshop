@@ -1,0 +1,41 @@
+{
+  "note": "How every action feels, read by the web game (src/feel.ts) and the app. feedback has one row per sound effect: its haptic and its screen effects (shake in pixels, flash and hitStop in milliseconds, squash as a fraction, sparks as a count, kick in pixels; bad marks harm). haptics says how each haptic plays: a vibration pattern in milliseconds and the native call. settings are the player's switches.",
+  "feedback": {
+    "start": {"haptic": "medium", "squash": 0.08},
+    "shoot": {"kick": 2},
+    "collect-p": {"haptic": "tick", "flash": 90, "sparks": 8},
+    "collect-n": {"haptic": "tick", "flash": 90, "sparks": 8},
+    "collect-e": {"haptic": "tick", "flash": 90, "sparks": 6},
+    "hit": {"haptic": "heavy", "shake": 7, "flash": 160, "bad": true, "hitStop": 70},
+    "wave": {"haptic": "success", "hitStop": 140, "shake": 3},
+    "over": {"haptic": "error", "shake": 5, "flash": 260, "bad": true},
+    "add-p": {"haptic": "tick", "squash": 0.08},
+    "add-n": {"haptic": "tick", "squash": 0.08},
+    "add-e": {"haptic": "tick", "squash": 0.08},
+    "remove": {"haptic": "tick", "squash": 0.05},
+    "ready": {"haptic": "success", "flash": 220, "squash": 0.1},
+    "discover": {"haptic": "success", "shake": 3, "sparks": 18},
+    "craft": {"haptic": "medium", "squash": 0.12, "sparks": 12},
+    "level": {"haptic": "success", "sparks": 18},
+    "tap": {"haptic": "tick", "squash": 0.05},
+    "place": {"haptic": "light", "squash": 0.14},
+    "bond": {"haptic": "medium", "squash": 0.1, "sparks": 6},
+    "break": {"haptic": "light", "wobble": true},
+    "molecule": {"haptic": "success", "flash": 260, "sparks": 14},
+    "deny": {"haptic": "error", "wobble": true},
+    "toggle": {"haptic": "tick", "squash": 0.06}
+  },
+  "haptics": {
+    "tick": {"pattern": 6, "native": {"selection": true}},
+    "light": {"pattern": 12, "native": {"impact": "LIGHT"}},
+    "medium": {"pattern": 20, "native": {"impact": "MEDIUM"}},
+    "heavy": {"pattern": 38, "native": {"impact": "HEAVY"}},
+    "success": {"pattern": [14, 60, 26], "native": {"notification": "SUCCESS"}},
+    "warning": {"pattern": [26, 60, 26], "native": {"notification": "WARNING"}},
+    "error": {"pattern": [36, 50, 36], "native": {"notification": "ERROR"}}
+  },
+  "settings": [
+    {"id": "vibration", "name": "Vibration", "about": "Buzz on taps, hits and discoveries, where the device can."},
+    {"id": "effects", "name": "Screen effects", "about": "Shakes, flashes, sparks and freeze frames. Off when your device asks for reduced motion."}
+  ]
+}

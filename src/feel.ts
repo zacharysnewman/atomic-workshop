@@ -1,7 +1,8 @@
 // Game feel: one table says how every action feels, and this module plays it.
 // Each sound effect has a row: its haptic and its visual effects (shake, flash, squash, wobble, sparks, freeze frame).
-// To change how something feels, edit its row. The DOM effects play on the control that was pressed, or on the
+// The table is data in data/feedback.json, shared with the app. To change how something feels, edit its row. The DOM effects play on the control that was pressed, or on the
 // element given. The Particle Collector draws its own effects on its canvas from the same row (see collector/view.ts).
+import feedbackFile from '../data/feedback.json' with { type: 'json' };
 import { sound, type Sfx } from './sound';
 
 /** Haptic strengths, from the lightest tick to patterns for success and failure. */
@@ -27,49 +28,18 @@ export interface Feedback {
   kick?: number;
 }
 
-export const FEEDBACK: Record<Sfx, Feedback> = {
-  start: { haptic: 'medium', squash: 0.08 },
-  shoot: { kick: 2 },
-  'collect-p': { haptic: 'tick', flash: 90, sparks: 8 },
-  'collect-n': { haptic: 'tick', flash: 90, sparks: 8 },
-  'collect-e': { haptic: 'tick', flash: 90, sparks: 6 },
-  hit: { haptic: 'heavy', shake: 7, flash: 160, bad: true, hitStop: 70 },
-  wave: { haptic: 'success', hitStop: 140, shake: 3 },
-  over: { haptic: 'error', shake: 5, flash: 260, bad: true },
-  'add-p': { haptic: 'tick', squash: 0.08 },
-  'add-n': { haptic: 'tick', squash: 0.08 },
-  'add-e': { haptic: 'tick', squash: 0.08 },
-  remove: { haptic: 'tick', squash: 0.05 },
-  ready: { haptic: 'success', flash: 220, squash: 0.1 },
-  discover: { haptic: 'success', shake: 3, sparks: 18 },
-  craft: { haptic: 'medium', squash: 0.12, sparks: 12 },
-  level: { haptic: 'success', sparks: 18 },
-  tap: { haptic: 'tick', squash: 0.05 },
-  place: { haptic: 'light', squash: 0.14 },
-  bond: { haptic: 'medium', squash: 0.1, sparks: 6 },
-  break: { haptic: 'light', wobble: true },
-  molecule: { haptic: 'success', flash: 260, sparks: 14 },
-  deny: { haptic: 'error', wobble: true },
-  toggle: { haptic: 'tick', squash: 0.06 },
-};
+/** One row per sound effect, from data/feedback.json (shared with the app). */
+export const FEEDBACK = feedbackFile.feedback as Record<Sfx, Feedback>;
 
 /** How each haptic plays: a vibration pattern in milliseconds, and the matching native call. */
-export const HAPTICS: Record<Haptic, { pattern: number | number[]; native: { impact?: 'LIGHT' | 'MEDIUM' | 'HEAVY'; notification?: 'SUCCESS' | 'WARNING' | 'ERROR'; selection?: true } }> = {
-  tick: { pattern: 6, native: { selection: true } },
-  light: { pattern: 12, native: { impact: 'LIGHT' } },
-  medium: { pattern: 20, native: { impact: 'MEDIUM' } },
-  heavy: { pattern: 38, native: { impact: 'HEAVY' } },
-  success: { pattern: [14, 60, 26], native: { notification: 'SUCCESS' } },
-  warning: { pattern: [26, 60, 26], native: { notification: 'WARNING' } },
-  error: { pattern: [36, 50, 36], native: { notification: 'ERROR' } },
-};
+export const HAPTICS = feedbackFile.haptics as Record<
+  Haptic,
+  { pattern: number | number[]; native: { impact?: 'LIGHT' | 'MEDIUM' | 'HEAVY'; notification?: 'SUCCESS' | 'WARNING' | 'ERROR'; selection?: true } }
+>;
 
 /** Player settings, shown in the Collection tab. */
 export type FeelSetting = 'vibration' | 'effects';
-export const FEEL_SETTINGS: readonly { id: FeelSetting; name: string; about: string }[] = [
-  { id: 'vibration', name: 'Vibration', about: 'Buzz on taps, hits and discoveries, where the device can.' },
-  { id: 'effects', name: 'Screen effects', about: 'Shakes, flashes, sparks and freeze frames. Off when your device asks for reduced motion.' },
-];
+export const FEEL_SETTINGS = feedbackFile.settings as readonly { id: FeelSetting; name: string; about: string }[];
 export const feelKey = (id: FeelSetting): string => `atom-workshop-${id}`;
 
 export interface FeelState {
