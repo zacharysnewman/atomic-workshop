@@ -132,6 +132,7 @@ export function initCollector(ctx: Ctx): Collector {
         streakUntil = game.time + 1.2;
         sound.play(`collect-${ev.particle}`, 2 ** (streak / 12));
         ctx.progress.particles[ev.particle]++;
+        ctx.progress.collected++;
         changed = true;
         popups.push({ text: `+1 ${PARTICLE_LOOK[ev.particle].one}`, color: PARTICLE_LOOK[ev.particle].color, x: ev.x, y: ev.y, age: 0 });
       } else if (ev.kind === 'hit') {

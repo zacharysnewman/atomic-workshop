@@ -8,6 +8,8 @@ The app is written in TypeScript and built with Vite. It has three tabs:
 2. **Atom Builder.** Adding a particle to the atom takes it from the inventory, and "Start over" gives it back. Collecting an atom adds one to the inventory and uses up its particles. "Build another" rebuilds the last atom from the inventory in one tap. All 20 elements can be crafted and collected. An element's name and symbol stay hidden ("Element 8") until it is crafted, in the tile, the messages and the goals. Crafting a new element opens a celebration overlay (`src/celebrate.ts`) that reveals it.
 3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart.
 
+**Levels.** A panel at the top shows the current level of five, its explanation, a checklist of goals and the next thing to do, with a button that opens the right tab. It opens when a new level starts and folds to one line on phones. Goals are hints only and never lock anything. Finishing a level shows a celebration with what it taught, queued after any element discovery. After level 5 the panel shows free play. Level 1 counts particles collected over all runs, and levels 1 and 2 also check things the player has tried: making an ion, seeing an unstable nucleus and collecting two isotopes of one element.
+
 Sound effects are synthesised with the Web Audio API in `src/sound.ts`, so there are no audio files. Each sound is a short recipe of tones and noise. A speaker button in the header mutes them, and the choice is saved under `atom-workshop-sound`. Audio starts on the first tap or key press, as browsers require.
 
 Unit tests cover every element and every molecule. Browser tests craft every element and build every molecule through the interface on a phone-sized screen. It has not been tested on a real phone or with players.
@@ -63,7 +65,7 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 
 - Rules with no DOM live in `src/chem.ts`, `src/bench.ts` and `src/collector/game.ts`, so they can be unit tested.
 - `src/main.ts` creates a shared `Ctx` (see `src/app.ts`) and passes it to each tab.
-- Saved progress is `{particles, bench, atoms, own, molecules, found, placed}`. `atoms` and `molecules` are counts, while `own` and `found` list what has been discovered. `placed` lists the atoms on the Molecule Builder workspace, which a reload gives back. Saves from before atoms were counted get two of each discovered element. The earlier format was `{particles, bench, own, found}` in `localStorage` under `atom-workshop-v1`. Found molecules are saved by id (the name, lowercased with dashes). Old saves that used formulas are converted.
+- Saved progress is `{particles, bench, atoms, own, molecules, found, placed}`. `atoms` and `molecules` are counts, while `own` and `found` list what has been discovered. `placed` lists the atoms on the Molecule Builder workspace, which a reload gives back. `collected`, `flags` and `isotopes` feed the level goals, and `levelsShown` counts levels already celebrated. Saves from before levels existed don't celebrate levels they had already finished. Saves from before atoms were counted get two of each discovered element. The earlier format was `{particles, bench, own, found}` in `localStorage` under `atom-workshop-v1`. Found molecules are saved by id (the name, lowercased with dashes). Old saves that used formulas are converted.
 - In the Molecule Builder, atoms are `{id, el, x, y}` and bonds `{a, b, o}`, where `o` is the bond order. `step()` runs every frame to keep bond lengths and angles and push loose atoms apart. `show()` rebuilds the SVG after a change, and `draw()` only moves existing shapes.
 - The Particle Collector simulates in fixed game units (360 × 480) with a seeded random number generator, and `view.ts` scales it to the canvas. With reduced motion, the formation stops swaying, the stars stop moving and dives slow down.
 - The JSON data is imported at build time, so no local server is needed for data.
@@ -73,7 +75,7 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 1. ~~Load the data files, then replace the stability and molecule-matching logic.~~ Done.
 2. ~~Add carbon and nitrogen, with methane, ammonia and carbon dioxide.~~ Done.
 3. ~~Add the remaining elements and starter molecules.~~ Done, with the Particle Collector.
-4. Build the five levels.
+4. ~~Build the five levels.~~ Done: `src/levels.ts`.
 5. Add the 3D view.
 
 ## Done when

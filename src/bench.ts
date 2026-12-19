@@ -62,6 +62,8 @@ export function collectAtom(progress: Progress): Collected | null {
   const have = (progress.atoms[v.collect] ?? 0) + 1;
   progress.atoms[v.collect] = have;
   const neutrons = progress.bench.n;
+  const iso = `${v.collect}-${el.protons + neutrons}`;
+  if (!progress.isotopes.includes(iso)) progress.isotopes.push(iso);
   progress.bench = { p: 0, n: 0, e: 0 };
   const message = first
     ? `${el.name} is in your inventory. Building it used ${usedText}. Build it again to make more.`

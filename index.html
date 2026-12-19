@@ -20,7 +20,11 @@
     <button role="tab" id="tabM" aria-controls="viewM">Molecules</button>
   </div>
 </header>
-<p id="quest"></p>
+<section class="level" id="level" aria-label="Level">
+  <button id="levelToggle" class="level-head" aria-expanded="false" aria-controls="levelBody"><span id="levelTitle"></span><span id="levelCount"></span></button>
+  <div id="levelBody" class="level-body" hidden><p id="levelIntro"></p><ul id="levelGoals"></ul></div>
+  <div class="level-next"><p id="quest" aria-live="polite"></p><button id="goto" class="goto" hidden></button></div>
+</section>
 
 <section class="view" id="viewC" role="tabpanel" aria-labelledby="tabC">
   <div class="stage arcade">
