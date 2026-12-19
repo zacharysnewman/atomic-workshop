@@ -13,6 +13,10 @@ Read `docs/handoff.md` before changing anything. `docs/research.md` explains the
 - The app is mobile first. Keep touch, mouse and keyboard all working, with no sideways scrolling at 360 px wide.
 - Respect `prefers-reduced-motion`.
 
+## Shipping changes
+
+The owner has given standing approval: when a full change is ready and every check below passes, open a pull request to `main` and merge it once CI passes, without asking first. Merging to `main` publishes the game.
+
 ## Hosting
 
 The game is published to GitHub Pages on the custom domain dropkickarcade.com (https://dropkickarcade.com/atomic-workshop/). Keep asset paths relative (`base: './'` in `vite.config.ts`).
