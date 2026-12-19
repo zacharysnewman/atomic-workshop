@@ -1,0 +1,125 @@
+// One block of tests per element. Adding an element to data/elements.json adds its tests automatically.
+import { describe, expect, it } from 'vitest';
+import { collectAtom, emptyBench, moveParticle, verdict } from '../../src/bench';
+import { judgeAtom } from '../../src/chem';
+import { ELEMENTS, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS } from '../../src/data';
+import { ELEMENT_LOOK, noBondReason } from '../../src/look';
+import { freshProgress } from '../../src/store';
+
+const none = new Set<string>();
+
+it('covers the first 20 elements, in order', () => {
+  expect(ELEMENTS.map((e) => e.protons)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  expect(MAX_PROTONS).toBe(20);
+});
+
+describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s', (_, el) => {
+  const p = el.protons;
+  const lo = Math.min(...el.stableNeutrons);
+  const hi = Math.max(...el.stableNeutrons);
+
+  it('is ready to collect when stable and neutral', () => {
+    const v = judgeAtom(p, el.commonNeutrons, p, none);
+    expect(v.status).toBe('ready');
+    expect(v.element?.symbol).toBe(el.symbol);
+    expect(v.collect).toBe(el.symbol);
+    expect(v.massNumber).toBe(p + el.commonNeutrons);
+    expect(v.charge).toBe(0);
+    expect(v.message).toContain(`${el.name.toLowerCase()}-${p + el.commonNeutrons}, stable and neutral`);
+  });
+
+  it.each(el.stableNeutrons)('is stable with %i neutrons', (n) => {
+    const v = judgeAtom(p, n, p, none);
+    expect(v.stable).toBe(true);
+    expect(v.collect).toBe(el.symbol);
+  });
+
+  it('is unstable with every neutron count that is not listed', () => {
+    for (let n = 0; n <= MAX_NEUTRONS; n++) {
+      if (el.stableNeutrons.includes(n)) continue;
+      const v = judgeAtom(p, n, p, none);
+      expect(v.stable, `${el.name} with ${n} neutrons`).toBe(false);
+      expect(v.collect).toBeNull();
+      expect(v.status).toBe(n < lo ? 'too-few-neutrons' : n > hi ? 'too-many-neutrons' : 'unstable-gap');
+      expect(v.message).toMatch(/add|take/i);
+    }
+  });
+
+  it('says how to fix a charge', () => {
+    const positive = judgeAtom(p, el.commonNeutrons, p - 1, none);
+    expect(positive.status).toBe('charged');
+    expect(positive.charge).toBe(1);
+    expect(positive.message).toContain('Add electrons');
+    const negative = judgeAtom(p, el.commonNeutrons, p + 1, none);
+    expect(negative.charge).toBe(-1);
+    expect(negative.message).toContain('Take some away');
+  });
+
+  it('is not collected twice', () => {
+    const v = judgeAtom(p, el.commonNeutrons, p, new Set([el.symbol]));
+    expect(v.status).toBe('owned');
+    expect(v.collect).toBeNull();
+  });
+
+  it('can be built from collected particles and collected', () => {
+    const progress = freshProgress();
+    progress.particles = { p, n: el.commonNeutrons, e: p };
+    for (let i = 0; i < p; i++) expect(moveParticle(progress, 'p', 1)).toBeNull();
+    for (let i = 0; i < el.commonNeutrons; i++) expect(moveParticle(progress, 'n', 1)).toBeNull();
+    for (let i = 0; i < p; i++) expect(moveParticle(progress, 'e', 1)).toBeNull();
+    expect(verdict(progress).collect).toBe(el.symbol);
+    expect(moveParticle(progress, 'n', 1)).toContain('Particle Collector');
+    const message = collectAtom(progress);
+    expect(message).toContain(`${el.name} is in your inventory`);
+    expect(progress.own).toEqual([el.symbol]);
+    expect(progress.bench).toEqual({ p: 0, n: 0, e: 0 });
+    expect(progress.particles).toEqual({ p: 0, n: 0, e: 0 });
+  });
+
+  it('fits within the particle limits', () => {
+    expect(p).toBeLessThanOrEqual(MAX_PROTONS);
+    expect(hi).toBeLessThanOrEqual(MAX_NEUTRONS);
+    expect(p).toBeLessThanOrEqual(MAX_ELECTRONS);
+  });
+
+  it('has a look, and explains itself if it makes no bonds', () => {
+    expect(ELEMENT_LOOK[el.symbol]).toBeDefined();
+    if (!el.connectionPoints) {
+      const reason = noBondReason(el.symbol, el.name);
+      expect(reason).toContain(el.name);
+      expect(reason).toMatch(/Try /);
+    }
+  });
+});
+
+describe('the bench', () => {
+  it('refuses to take away what is not there, and says why', () => {
+    expect(moveParticle(freshProgress(), 'n', -1)).toContain('no neutrons to take away');
+  });
+  it('stops at calcium', () => {
+    const progress = freshProgress();
+    progress.particles.p = 30;
+    for (let i = 0; i < MAX_PROTONS; i++) moveParticle(progress, 'p', 1);
+    expect(moveParticle(progress, 'p', 1)).toContain('calcium');
+  });
+  it('gives particles back on start over', () => {
+    const progress = freshProgress();
+    progress.particles = { p: 2, n: 2, e: 2 };
+    moveParticle(progress, 'p', 1);
+    moveParticle(progress, 'e', 1);
+    emptyBench(progress);
+    expect(progress.particles).toEqual({ p: 2, n: 2, e: 2 });
+  });
+  it('explains an empty bench', () => {
+    expect(judgeAtom(0, 0, 0, none).message).toContain('Add a proton');
+  });
+});
+
+describe('wording rules', () => {
+  it('never says atoms want or need electrons', () => {
+    const messages = ELEMENTS.flatMap((el) =>
+      [0, el.commonNeutrons, 40].flatMap((n) => [el.protons - 1, el.protons, el.protons + 1].map((e) => judgeAtom(el.protons, n, e, none).message)),
+    );
+    for (const m of messages) expect(m).not.toMatch(/\b(wants?|needs?)\b/i);
+  });
+});

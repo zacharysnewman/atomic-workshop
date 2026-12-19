@@ -10,14 +10,19 @@ Read `docs/handoff.md` before changing anything. `docs/research.md` explains the
 - Do not show electron shells or valence electrons in v1. They are planned for v2.
 - Do not present salt (NaCl) as a molecule.
 - Every failed action must tell the player what went wrong and what to try.
-- Keep touch, mouse and keyboard all working, with no sideways scrolling at 360 px wide.
+- The app is mobile first. Keep touch, mouse and keyboard all working, with no sideways scrolling at 360 px wide.
 - Respect `prefers-reduced-motion`.
 
 ## Checks
 
-Run both before finishing a change, and extend them when you add behaviour:
+Run all of these before finishing a change, and extend them when you add behaviour. CI runs the same steps.
 
 ```sh
-python tests/smoke_test.py
-python tests/check_data.py
+npm ci
+npm run typecheck
+npm test          # unit tests: one block per element and per molecule
+npm run e2e       # browser tests in a phone-sized Chromium
+pip install -r tests/requirements.txt && python tests/check_data.py
 ```
+
+Locally, `npm run e2e` uses the Chromium that matches the pinned `@playwright/test`. Run `npx playwright install chromium` if it is missing.

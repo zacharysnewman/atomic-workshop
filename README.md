@@ -1,30 +1,49 @@
 # Atomic Workshop
 
-A browser game that teaches chemistry by building. Players make atoms from protons, neutrons and electrons, collect them, then join them into molecules.
+A browser game that teaches chemistry by building. Players collect protons, neutrons and electrons in a shooter-style Particle Collector, build atoms from them, then join atoms into molecules.
 
-This is an early prototype. It covers hydrogen and oxygen, which make four molecules: H₂, O₂, H₂O and H₂O₂.
+It covers the first 20 elements, hydrogen to calcium, and 25 starter molecules.
 
-## Run it
+## Play it
 
-Open `index.html` in a browser. There is no build step and nothing to install. The page loads one web font from Google Fonts and falls back to a system font offline.
+Pushes to `main` publish the game to GitHub Pages through `.github/workflows/pages.yml`. The repository's Pages source must be set to **GitHub Actions**.
+
+## Develop
+
+The app is written in TypeScript and built with Vite. It needs Node 22 or later.
+
+```sh
+npm ci
+npm run dev       # local server with live reload
+npm run build     # production build in dist/
+```
 
 ## Test it
 
 ```sh
+npm run typecheck
+npm test                                    # unit tests, one block per element and per molecule
+npx playwright install chromium             # once
+npm run e2e                                 # browser tests on a phone-sized screen
 pip install -r tests/requirements.txt
-playwright install chromium
-python tests/smoke_test.py
-python tests/check_data.py
+python tests/check_data.py                  # checks the molecule data with RDKit
 ```
 
 ## What's here
 
 | Path | Contents |
 | --- | --- |
-| `index.html` | The whole app: markup, styles and script |
-| `data/elements.json` | First 20 elements. Not used by the app yet |
-| `data/molecules.json` | 25 starter molecules. Not used by the app yet |
+| `index.html` | Page markup. Vite's entry point |
+| `src/main.ts` | Tabs, inventory and goals |
+| `src/collector/` | Particle Collector: `game.ts` is the pure simulation, `view.ts` draws it and handles input |
+| `src/atomBuilder.ts`, `src/bench.ts` | Atom Builder screen, and the rules for moving particles between the inventory and the atom |
+| `src/moleculeBuilder.ts` | Molecule Builder workspace |
+| `src/chem.ts` | Pure chemistry rules: stability, charge, SMILES parsing and molecule matching |
+| `src/data.ts`, `data/*.json` | First 20 elements and 25 starter molecules |
+| `src/store.ts` | Saved progress in `localStorage` |
+| `tests/unit/` | Vitest unit tests |
+| `tests/e2e/` | Playwright browser tests |
+| `tests/check_data.py` | Data checks with RDKit |
 | `docs/handoff.md` | Scope, known limits, build order and definition of done. **Start here to continue the work** |
 | `docs/research.md` | Chemistry, teaching evidence, similar apps and sources |
 | `AGENTS.md` | Instructions for coding agents |
-| `tests/` | Browser smoke test and data checks |

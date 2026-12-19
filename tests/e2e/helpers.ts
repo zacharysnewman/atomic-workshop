@@ -1,0 +1,47 @@
+import { expect, type Page } from '@playwright/test';
+
+export const SAVE_KEY = 'atom-workshop-v1';
+
+export interface Seed {
+  particles?: { p: number; n: number; e: number };
+  own?: string[];
+  found?: string[];
+}
+
+/** Opens the app with a saved game. The save is written once, so a reload keeps the player's own progress. */
+export async function open(page: Page, seed?: Seed): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  if (seed) {
+    await page.addInitScript(
+      ([key, value]) => {
+        if (!sessionStorage.getItem('seeded')) {
+          localStorage.setItem(key, value);
+          sessionStorage.setItem('seeded', '1');
+        }
+      },
+      [SAVE_KEY, JSON.stringify({ particles: { p: 0, n: 0, e: 0 }, own: [], found: [], ...seed })],
+    );
+  }
+  await page.goto('./');
+  return errors;
+}
+
+export async function press(page: Page, id: string, times = 1): Promise<void> {
+  for (let i = 0; i < times; i++) await page.click(`#${id}`);
+}
+
+export async function expectText(page: Page, id: string, text: string | RegExp): Promise<void> {
+  await expect(page.locator(`#${id}`)).toContainText(text);
+}
+
+/** Taps an atom in the Molecule Builder with the keyboard, which avoids atoms overlapping mid-layout. */
+export async function tapAtom(page: Page, id: string): Promise<void> {
+  await page.locator(`#${id}`).focus();
+  await page.keyboard.press('Enter');
+}
+
+export async function placedAtoms(page: Page): Promise<string[]> {
+  return page.locator('#sm .atom').evaluateAll((els) => els.map((e) => e.id));
+}

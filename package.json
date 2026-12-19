@@ -1,0 +1,22 @@
+{
+  "name": "atomic-workshop",
+  "private": true,
+  "version": "0.2.0",
+  "description": "A browser game that teaches chemistry by building. Players collect particles, make atoms from them, then join atoms into molecules.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "e2e": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

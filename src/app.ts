@@ -1,0 +1,22 @@
+import type { Progress } from './store';
+
+export type Tab = 'C' | 'A' | 'M';
+
+/** What every part of the app shares. Created in main.ts. */
+export interface Ctx {
+  progress: Progress;
+  readonly reducedMotion: boolean;
+  tab: Tab;
+  save(): void;
+  /** Redraw the inventory and the goal line. */
+  refresh(): void;
+  showTab(tab: Tab): void;
+}
+
+export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Missing #${id}`);
+  return el as T;
+};
+
+export const svgEl = (name: string): SVGElement => document.createElementNS('http://www.w3.org/2000/svg', name);

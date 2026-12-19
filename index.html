@@ -1,282 +1,67 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c7a78">
+<meta name="description" content="A chemistry game. Collect protons, neutrons and electrons, build the first 20 elements from them, then join atoms into molecules.">
 <title>Atom workshop</title>
-<meta name="claude:search" content="A playable chemistry game prototype. Players build hydrogen and oxygen atoms from protons, neutrons and electrons, collect them in an inventory, then snap them together into molecules such as water. Bright teal toy-like stage with draggable atoms. Also: atom builder, molecule builder, edutainment game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#0c7a78,#063c40);--stage:light-dark(#0a6664,#042c30);--glow:light-dark(#17a09a,#0d5f63);--ink:#fff;--soft:light-dark(#d5f3ee,#b5dcd8);--card:light-dark(#fff7e6,#f3e9d2);--dark:#17323a;--sun:#ffd84a;--red:#e8412f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
-main{max-width:1080px;margin:auto;padding:14px 16px 32px;display:grid;gap:12px}
-h1,h2,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:600}h2{font-size:18px;font-weight:600}
-button{font:500 16px/1.2 Fredoka,"Trebuchet MS",sans-serif;min-height:44px;border:0;border-radius:14px;padding:8px 16px;background:var(--card);color:var(--dark);cursor:pointer;touch-action:manipulation}
-button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
-button:disabled{opacity:.45;cursor:default}
-.go{background:var(--sun)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body><main>
-
-<style>
-header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
-.tabs{display:flex;background:var(--stage);border-radius:16px;padding:4px;gap:4px;flex:0 1 340px}
-.tabs button{flex:1;background:none;color:#fff;padding:8px 10px}
-.tabs [aria-selected=true]{background:var(--card);color:var(--dark)}
-#quest{color:var(--soft);font-size:17px}#quest b{color:var(--sun);font-weight:600}
-</style>
-<header><h1>Atom workshop</h1>
-<div class="tabs" role="tablist" aria-label="Builders"><button role="tab" id="tabA" aria-controls="viewA">Atom Builder</button><button role="tab" id="tabM" aria-controls="viewM">Molecule Builder</button></div></header>
+</head>
+<body>
+<main>
+<header>
+  <h1>Atom workshop</h1>
+  <div class="tabs" role="tablist" aria-label="Workshop areas">
+    <button role="tab" id="tabC" aria-controls="viewC">Particles</button>
+    <button role="tab" id="tabA" aria-controls="viewA">Atoms</button>
+    <button role="tab" id="tabM" aria-controls="viewM">Molecules</button>
+  </div>
+</header>
 <p id="quest"></p>
 
-<style>
-.view{display:grid;gap:12px}
-.stage{position:relative;border-radius:26px;overflow:hidden;background:radial-gradient(circle at 50% 45%,var(--glow),var(--stage) 72%);height:clamp(270px,42vh,440px)}
-.stage svg{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
-svg text{font-family:Fredoka,"Trebuchet MS",sans-serif;font-weight:600;pointer-events:none}
-.tile{position:absolute;left:14px;top:12px;background:var(--card);color:var(--dark);border-radius:14px;padding:8px 12px;min-width:86px}
-.tile b{display:block;font-size:38px;line-height:1;font-weight:600}.tile span{display:block;font-size:14px}
-.facts{position:absolute;right:14px;top:12px;text-align:right;font-size:15px;line-height:1.5}
-.msg{min-height:3em;font-size:17px}
-.bins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.bin{background:var(--stage);border-radius:18px;padding:10px 8px;text-align:center}
-.bin strong{display:block;font-weight:500;font-size:15px}.bin output{display:block;font-size:28px;font-weight:600;line-height:1.25}
-.bin div{display:flex;gap:6px}.bin button{flex:1;font-size:24px;padding:0}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px}
-.row{display:flex;flex-wrap:wrap;gap:8px}.row .go{flex:1 1 180px}
-@media(min-width:760px){.view{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;column-gap:22px}.view .stage{height:clamp(340px,54vh,520px)}.side{display:grid;gap:14px}}
-@media(max-width:759px){.side{display:grid;gap:10px}}
-</style>
-<section class="view" id="viewA" role="tabpanel" aria-labelledby="tabA">
-<div class="stage"><svg id="sa" viewBox="-180 -150 360 300" role="img" aria-label="The atom you are building"></svg>
-<div class="tile"><b id="sym"></b><span id="nam"></span></div><div class="facts" id="facts"></div></div>
-<div class="side"><p class="msg" id="msgA" aria-live="polite"></p>
-<div class="bins" id="bins"></div>
-<div class="row"><button class="go" id="collect">Collect atom</button><button id="empty">Start over</button></div></div>
+<section class="view" id="viewC" role="tabpanel" aria-labelledby="tabC">
+  <div class="stage arcade">
+    <div class="hud" aria-live="off">
+      <span><span class="dot" style="background:#ff9a3d"></span><b id="run-p">0</b></span>
+      <span><span class="dot" style="background:#b9c8d4"></span><b id="run-n">0</b></span>
+      <span><span class="dot" style="background:#ffe45c"></span><b id="run-e">0</b></span>
+      <span id="wave"></span>
+      <span id="shields" class="shields" role="img"></span>
+    </div>
+    <canvas id="arena" tabindex="0" aria-label="Particle Collector. Drag or use the arrow keys to move the collector. It fires by itself. Space pauses."></canvas>
+    <div id="arcadeCard" class="card"><b></b><p></p><button class="go" id="play">Start</button></div>
+  </div>
+  <div class="side">
+    <p class="msg" id="msgC" aria-live="polite"></p>
+    <p class="note">Each hit collects one particle. Electrons are small and quick, neutrons slow. Particles you collect stay yours even if the run ends.</p>
+    <div class="row"><button id="pause">Pause</button></div>
+  </div>
 </section>
 
-<style>
-#sm{touch-action:none}#sm g:focus{outline:none}#sm g:focus-visible{outline:3px solid var(--sun);outline-offset:3px}#sm .atom{cursor:grab}#sm .bond{cursor:pointer}
-.free{animation:pulse 1.4s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.45}}
-.no{animation:no .35s}@keyframes no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-#hint{position:absolute;inset:auto 16px 16px;text-align:center;color:var(--soft);pointer-events:none}
-#win{background:var(--card);color:var(--dark);border-radius:18px;padding:12px 16px;animation:up .3s}@keyframes up{from{transform:translateY(12px);opacity:0}}
-#win b{font-size:21px;font-weight:600}#win p{font-size:15px}
-</style>
+<section class="view" id="viewA" role="tabpanel" aria-labelledby="tabA" hidden>
+  <div class="stage"><svg id="sa" viewBox="-180 -150 360 300" role="img" aria-label="The atom you are building"></svg>
+    <div class="tile"><b id="sym"></b><span id="nam"></span></div><div class="facts" id="facts"></div></div>
+  <div class="side"><p class="msg" id="msgA" aria-live="polite"></p>
+    <div class="bins" id="bins"></div>
+    <div class="row"><button class="go" id="collect">Collect atom</button><button id="empty">Start over</button></div></div>
+</section>
+
 <section class="view" id="viewM" role="tabpanel" aria-labelledby="tabM" hidden>
-<div class="stage"><svg id="sm" aria-label="Molecule workspace"></svg><p id="hint">Tap a collected atom below to place it here.</p></div>
-<div class="side"><div id="win" aria-live="polite" hidden></div><p class="msg" id="msgM" aria-live="polite"></p>
-<div class="row"><button id="undo">Undo</button><button id="remove">Remove atom</button><button id="clear">Clear</button></div></div>
+  <div class="stage"><svg id="sm" aria-label="Molecule workspace"></svg><p id="hint">Tap an atom below to place it here.</p></div>
+  <div class="side"><div id="win" aria-live="polite" hidden></div><p class="msg" id="msgM" aria-live="polite"></p>
+    <div class="palette" id="palette" role="group" aria-label="Add an atom"></div>
+    <div class="row"><button id="undo">Undo</button><button id="remove">Remove atom</button><button id="clear">Clear</button></div></div>
 </section>
 
-<style>
-.shelf{background:var(--stage);border-radius:26px;padding:14px;display:grid;gap:10px}
-.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media(min-width:760px){.shelf{grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:22px}.shelf h2{grid-row:1}.mol{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.slot{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;border-radius:16px;min-height:58px;color:var(--dark);background:var(--card)}
-.slot.off{background:none;color:var(--soft);box-shadow:inset 0 0 0 2px var(--glow)}
-.slot i{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:18px}
-.slot small{display:block;font-size:13px;font-weight:400}
-.slot b{font-weight:600;font-size:20px}
-footer{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;color:var(--soft);font-size:14px}footer p{flex:1 1 280px}footer button{background:none;color:#fff;box-shadow:inset 0 0 0 2px var(--glow)}
-</style>
-<section class="shelf" aria-label="Inventory"><h2 id="ha">Your atoms</h2><div class="slots" id="atoms"></div><h2 id="hm">Your molecules</h2><div class="slots mol" id="mols"></div></section>
-<footer><p>Prototype. Sizes are not to scale, and electrons are shown as a loose cloud. Building atoms takes nuclear reactions, like those in stars. Joining atoms is chemistry.</p><button id="reset">Reset progress</button></footer>
+<section class="shelf" aria-label="Inventory">
+  <h2>Your particles</h2><div class="slots parts" id="parts"></div>
+  <h2>Your atoms</h2><div class="slots els" id="atoms"></div>
+  <h2>Your molecules</h2><div class="slots mol" id="mols"></div>
+</section>
+<footer><p>Sizes are not to scale, and electrons are shown as a loose cloud. Building atoms takes nuclear reactions, like those in stars. Joining atoms is chemistry.</p><button id="reset">Reset progress</button></footer>
 </main>
-<script>
-{
-const $=i=>document.getElementById(i),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const sub=n=>String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
-/* ---------- data: add elements here ---------- */
-// name, symbol, fewest and most neutrons that give a stable nucleus
-const EL=[null,['Hydrogen','H',0,1],['Helium','He',1,2],['Lithium','Li',3,4],['Beryllium','Be',5,5],['Boron','B',5,6],['Carbon','C',6,7],['Nitrogen','N',7,8],['Oxygen','O',8,10],['Fluorine','F',10,10],['Neon','Ne',10,12]];
-// atoms that can be collected; points = how many bonds each makes
-const KIT={H:{z:1,name:'Hydrogen',points:1,r:27,fill:'#fff',ink:'#17323a'},O:{z:8,name:'Oxygen',points:2,r:39,fill:'#e8412f',ink:'#fff'}};
-const MOL={H2:['Hydrogen gas','Two hydrogens, one bond. This is the lightest molecule there is.'],H2O:['Water','The molecule is bent, not straight. Its angle is about 104.5°.'],O2:['Oxygen gas','Two oxygens, one double bond. It makes up about a fifth of the air.'],H2O2:['Hydrogen peroxide','One extra oxygen makes a very different substance from water.']};
-const LEN={HH:74,HO:88,OO:100};
-const PART={p:['Protons','#ff9a3d','+',10],n:['Neutrons','#b9c8d4','',14],e:['Electrons','#ffe45c','−',12]};
-const fresh=()=>({tab:'A',parts:['p'],e:0,own:[],found:[],atoms:[],bonds:[],id:1});
-let S=fresh(),hist=[],sel=null,drag=null,cand=null,shake=null,won=null;
-const KEY='atom-workshop-v1';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({own:S.own,found:S.found}))}catch(e){}};
-const cnt=t=>t=='e'?S.e:S.parts.filter(x=>x==t).length;
-
-/* ---------- atom builder ---------- */
-$('bins').innerHTML=Object.entries(PART).map(([k,[n,c]])=>`<div class="bin"><strong><span class="dot" style="background:${c}"></span>${n}</strong><output id="n-${k}"></output><div><button id="less-${k}" aria-label="Remove one of the ${n.toLowerCase()}">−</button><button id="more-${k}" aria-label="Add to the ${n.toLowerCase()}">+</button></div></div>`).join('');
-function change(k,d){
-  if(d>0?cnt(k)>=PART[k][3]:cnt(k)<=0)return;
-  if(k=='e')S.e+=d;else if(d>0)S.parts.push(k);else S.parts.splice(S.parts.lastIndexOf(k),1);
-  showAtom();
-}
-for(const k in PART)for(const [w,d] of [['less',-1],['more',1]]){
-  const b=$(w+'-'+k);let t,held=false;const stop=()=>clearTimeout(t);
-  b.addEventListener('pointerdown',()=>{held=false;stop();const rep=()=>{held=true;change(k,d);if(!b.disabled)t=setTimeout(rep,130)};t=setTimeout(rep,450)});
-  for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,stop);
-  b.addEventListener('click',()=>{stop();if(held)held=false;else change(k,d)});
-}
-function judge(){
-  const p=cnt('p'),n=cnt('n'),e=S.e,q=p-e,el=EL[p];
-  if(!p)return{why:'Add a proton to start an atom. The number of protons decides the element.'};
-  const [name,sym,lo,hi]=el,wob=n<lo||n>hi;
-  if(wob)return{wob,why:n<lo?`${name}'s nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together.`:`Too many neutrons. This nucleus is unstable, so take some away.`};
-  if(q)return{why:q>0?`This is ${name.toLowerCase()}, but it has ${q} more proton${q>1?'s':''} than electrons. Add electrons to make it neutral.`:`This is ${name.toLowerCase()}, but it has ${-q} extra electron${q<-1?'s':''}. Take some away to make it neutral.`};
-  const iso=`${name.toLowerCase()}-${p+n}`;
-  if(!KIT[sym])return{why:`You made ${iso}, stable and neutral. This prototype only collects hydrogen and oxygen, so keep going.`};
-  if(S.own.includes(sym))return{why:`That's ${iso}. ${name} is already in your inventory, with as many as you need.`};
-  return{ok:sym,why:`You made ${iso}, stable and neutral. Collect it to unlock ${name.toLowerCase()} for good.`};
-}
-const ps=new Map();
-function showAtom(){
-  const p=cnt('p'),n=cnt('n'),q=p-S.e,el=EL[p],j=judge();
-  $('sym').textContent=el?el[1]:'?';$('nam').textContent=el?el[0]:'No element';
-  $('facts').innerHTML=`Mass number ${p+n}<br>Charge ${q>0?'+'+q:q<0?'−'+-q:0}<br>${!p?'No nucleus yet':j.wob?'Unstable':'Stable'}`;
-  if($('msgA').textContent!=j.why)$('msgA').textContent=j.why;
-  for(const k in PART){$('n-'+k).textContent=cnt(k);$('less-'+k).disabled=cnt(k)<=0;$('more-'+k).disabled=cnt(k)>=PART[k][3]}
-  $('collect').disabled=!j.ok;
-  // keep one drawn node per particle, so new ones fly in from below
-  const want=[...S.parts.map((t,i)=>['k'+i,t]),...Array.from({length:S.e},(_,i)=>['e'+i,'e'])],keys=new Set(want.map(w=>w[0]));
-  for(const [k,o] of ps)if(!keys.has(k)){o.g.remove();ps.delete(k)}
-  for(const [k,t] of want){
-    let o=ps.get(k);
-    if(o&&o.t!=t){o.g.remove();ps.delete(k);o=null}
-    if(!o){const g=document.createElementNS('http://www.w3.org/2000/svg','g'),r=t=='e'?9:15,c=PART[t];
-      g.innerHTML=`<circle r="${r}" fill="${c[1]}"/><circle r="${r}" fill="url(#shade)"/><text y="${t=='e'?5:6}" text-anchor="middle" font-size="${t=='e'?15:19}" fill="#17323a">${c[2]}</text>`;
-      $(t=='e'?'ge':'gn').append(g);ps.set(k,{g,t,i:+k.slice(1),x:t=='p'?-110:t=='n'?0:110,y:170})}
-  }
-  quest();
-}
-$('sa').innerHTML=`<defs><radialGradient id="shade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#17323a" stop-opacity=".4"/></radialGradient><radialGradient id="cloud"><stop offset=".15" stop-color="#ffe45c" stop-opacity=".5"/><stop offset="1" stop-color="#ffe45c" stop-opacity="0"/></radialGradient></defs><ellipse id="fog" cy="12" rx="150" ry="122" fill="url(#cloud)"/><g id="gn"></g><g id="ge"></g>`;
-function drawAtom(t){
-  const wob=judge().wob&&!RM?2.6:0,N=S.parts.length;
-  $('fog').setAttribute('opacity',Math.min(1,S.e/8));
-  for(const o of ps.values()){let x,y;
-    if(o.t=='e'){const s=o.i*2.399,a=s+(RM?0:t*(.00022+.00005*(o.i%4))*(o.i%2?1:-1)),r=92+22*Math.sin(s*3+(RM?0:t*.0007));x=Math.cos(a)*r*1.18;y=12+Math.sin(a)*r*.92}
-    else{const r=N<2?0:13.5*Math.sqrt(o.i+.6),a=o.i*2.399;x=Math.cos(a)*r+wob*Math.sin(t*.04+o.i*2);y=12+Math.sin(a)*r+wob*Math.cos(t*.05+o.i)}
-    const k=RM?1:.14;o.x+=(x-o.x)*k;o.y+=(y-o.y)*k;o.g.setAttribute('transform',`translate(${o.x.toFixed(1)} ${o.y.toFixed(1)})`)}
-}
-$('collect').onclick=()=>{const s=judge().ok;if(!s)return;S.own.push(s);save();showAtom();shelf();
-  $('msgA').textContent=s=='H'&&!S.own.includes('O')?'Hydrogen is in your inventory. Keep adding to this atom: every new proton makes a new element.':`${KIT[s].name} is in your inventory.`};
-$('empty').onclick=()=>{S.parts=[];S.e=0;showAtom()};
-
-/* ---------- molecule builder ---------- */
-let W=360,H=300;
-const at=i=>S.atoms.find(a=>a.id==i),kit=a=>KIT[a.el];
-const bondsOf=i=>S.bonds.filter(b=>b.a==i||b.b==i),other=(b,i)=>b.a==i?b.b:b.a;
-const free=a=>kit(a).points-bondsOf(a.id).reduce((s,b)=>s+b.o,0);
-const len=b=>LEN[[at(b.a).el,at(b.b).el].sort().join('')]-(b.o-1)*8;
-const push=()=>{hist.push(JSON.stringify([S.atoms,S.bonds]));if(hist.length>60)hist.shift();won=null};
-function comp(i){const seen=new Set([i]),q=[i];while(q.length){const k=q.pop();for(const b of bondsOf(k)){const o=other(b,k);if(!seen.has(o)){seen.add(o);q.push(o)}}}return[...seen]}
-const say=t=>$('msgM').textContent=t;
-function addAtom(el){
-  if(S.atoms.length>=10){say('The workspace is full. Clear it or remove an atom first.');return}
-  push();const n=S.atoms.length,a=n*2.4;
-  S.atoms.push({id:S.id++,el,x:W/2+Math.cos(a)*(n?W*.26:0),y:H*.42+Math.sin(a)*(n?H*.24:0)});
-  say(n?'Drag one atom onto another to join them, or tap one and then the other.':`${KIT[el].name} has ${KIT[el].points==1?'one connection point':'two connection points'}. Add another atom to connect it to.`);
-  showMol();
-}
-function deny(a,t){shake=a.id;say(t);showMol();setTimeout(()=>{shake=null},400)}
-const full=a=>`${kit(a).name} has ${kit(a).points==1?'one connection point, and it is':'two connection points, and both are'} already used.`;
-function join(i,k){
-  const a=at(i),b=at(k);if(!a||!b||i==k)return;
-  for(const x of [a,b])if(free(x)<1){deny(x,full(x));return}
-  push();const old=S.bonds.find(q=>q.a==i&&q.b==k||q.a==k&&q.b==i);
-  if(old)old.o++;else S.bonds.push({a:i,b:k,o:1});
-  check(i);showMol();
-}
-function tapBond(b){
-  if(free(at(b.a))&&free(at(b.b))){join(b.a,b.b);return}
-  push();S.bonds=S.bonds.filter(x=>x!==b);say('Bond broken. Breaking a bond always takes energy.');showMol();
-}
-function check(i){
-  const c=comp(i).map(at),open=c.filter(a=>free(a)>0);
-  if(open.length){
-    const os=open.filter(a=>a.el=='O');
-    const pair=S.bonds.some(b=>free(at(b.a))>0&&free(at(b.b))>0);
-    say(pair?'Joined. Both oxygens still have a free point: add more atoms, or tap the bond to double it.':`Joined, but not finished. ${os.length>1?'Some oxygens still have':'The oxygen still has'} a free connection point.`);return}
-  const h=c.filter(a=>a.el=='H').length,o=c.length-h,key=(h?'H'+(h>1?h:''):'')+(o?'O'+(o>1?o:''):''),m=MOL[key];
-  if(!m){say(h?`Every point is used, but a chain of ${o} oxygens falls apart quickly. Try a shorter one.`:'Every point is used, but a ring made only of oxygen does not last. Try fewer atoms.');return}
-  const isNew=!S.found.includes(key);if(isNew){S.found.push(key);save()}
-  won={ids:c.map(a=>a.id),key,isNew};say(isNew?`New molecule: ${m[0].toLowerCase()}. It's in your inventory.`:`You made ${m[0].toLowerCase()} again.`);shelf();
-}
-// Position-based layout: keeps bond lengths and oxygen's bent angle, and pushes loose atoms apart
-function step(){
-  const A=S.atoms,hold=drag&&drag.moved?drag.id:null,hc=hold?new Set(comp(hold)):null;
-  const fix=(a,b,d,k)=>{let dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy);if(l<.5){dx=.6;dy=.8;l=1}const f=(l-d)/l*k,wa=a.id==hold?0:b.id==hold?1:.5,wb=1-wa;a.x+=dx*f*wa;a.y+=dy*f*wa;b.x-=dx*f*wb;b.y-=dy*f*wb};
-  for(let it=0;it<4;it++){
-    const near=new Set();
-    for(const b of S.bonds){fix(at(b.a),at(b.b),len(b),.35);near.add(b.a+','+b.b).add(b.b+','+b.a)}
-    for(const a of A){const bs=bondsOf(a.id);if(bs.length==2){const [p,q]=bs,l1=len(p),l2=len(q),u=other(p,a.id),v=other(q,a.id);if(near.has(u+','+v))continue;fix(at(u),at(v),Math.sqrt(l1*l1+l2*l2-2*l1*l2*Math.cos(104.5*Math.PI/180)),.3);near.add(u+','+v).add(v+','+u)}}
-    for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(near.has(a.id+','+b.id)||hc&&hc.has(a.id)!=hc.has(b.id))continue;const d=kit(a).r+kit(b).r+30;if(Math.hypot(a.x-b.x,a.y-b.y)<d)fix(a,b,d,.12)}
-    for(const a of A){const r=kit(a).r+8;a.x=Math.max(r,Math.min(W-r,a.x));a.y=Math.max(r,Math.min(H-r,a.y))}
-  }
-}
-function knobs(a){ // directions of unused connection points
-  const f=free(a);if(!f)return[];const bs=bondsOf(a.id);
-  if(!bs.length)return a.el=='O'?[.66,2.48]:[Math.PI/2];
-  const o=at(other(bs[0],a.id));return[Math.atan2(o.y-a.y,o.x-a.x)+1.824];
-}
-function showMol(){
-  const keep=document.activeElement&&document.activeElement.id;
-  if(sel&&!at(sel))sel=null;
-  $('sm').innerHTML=`<line id="link" stroke="#ffd84a" stroke-width="8" stroke-linecap="round" stroke-dasharray="3 13" visibility="hidden"/>`+
-   S.bonds.map((b,i)=>`<g class="bond" id="b${i}" data-b="${i}" tabindex="0" role="button" aria-label="${b.o>1?'Double':'Single'} bond between ${kit(at(b.a)).name} and ${kit(at(b.b)).name}"><line stroke="transparent" stroke-width="44"/>${Array.from({length:b.o},()=>'<line class="v" stroke="#fff7e6" stroke-width="11" stroke-linecap="round"/>').join('')}</g>`).join('')+
-   S.atoms.map(a=>{const k=kit(a),r=k.r,w=won&&won.ids.includes(a.id);return`<g class="atom" id="a${a.id}" data-a="${a.id}" tabindex="0" role="button" aria-pressed="${sel==a.id}" aria-label="${k.name}, ${free(a)} free connection points"><g class="${shake==a.id?'no':''}">${w||sel==a.id?`<circle r="${r+9}" fill="none" stroke="#ffd84a" stroke-width="5"/>`:''}${knobs(a).map(()=>'<g class="kn"><line stroke="#ffd84a" stroke-width="11" stroke-linecap="round"/><circle class="free" r="8" fill="#ffd84a"/></g>').join('')}<circle r="${r}" fill="${k.fill}"/><circle r="${r}" fill="url(#shade)"/><text y="${r*.3}" text-anchor="middle" font-size="${r*.9}" fill="${k.ink}">${a.el}</text></g></g>`}).join('');
-  $('hint').hidden=S.atoms.length>0;$('undo').disabled=!hist.length;$('remove').disabled=!sel;$('clear').disabled=!S.atoms.length;
-  $('win').hidden=!won;$('msgM').hidden=!!won;if(won){const m=MOL[won.key];$('win').innerHTML=`<b>${m[0]}, ${sub(won.key)}</b><p>${m[1]}</p>`}
-  if(keep&&/^[ab]\d+$/.test(keep)&&$(keep))$(keep).focus();
-  drawMol();quest();
-}
-function setLine(l,x1,y1,x2,y2){l.setAttribute('x1',x1.toFixed(1));l.setAttribute('y1',y1.toFixed(1));l.setAttribute('x2',x2.toFixed(1));l.setAttribute('y2',y2.toFixed(1))}
-function drawMol(){
-  S.bonds.forEach((b,i)=>{const g=$('b'+i);if(!g)return;const a=at(b.a),c=at(b.b),l=Math.hypot(c.x-a.x,c.y-a.y)||1,nx=-(c.y-a.y)/l,ny=(c.x-a.x)/l;
-    g.querySelectorAll('line').forEach((ln,j)=>{const o=j&&b.o>1?(j==1?-9:9):0;setLine(ln,a.x+nx*o,a.y+ny*o,c.x+nx*o,c.y+ny*o)})});
-  for(const a of S.atoms){const g=$('a'+a.id);if(!g)continue;g.setAttribute('transform',`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)})`);
-    const ks=knobs(a);g.querySelectorAll('.kn').forEach((e,i)=>{const r=kit(a).r,c=Math.cos(ks[i]),s=Math.sin(ks[i]);setLine(e.firstChild,c*(r-4),s*(r-4),c*(r+9),s*(r+9));e.lastChild.setAttribute('cx',c*(r+10));e.lastChild.setAttribute('cy',s*(r+10))})}
-  const l=$('link');if(l){const a=drag&&at(drag.id),b=cand&&at(cand);l.setAttribute('visibility',a&&b?'visible':'hidden');if(a&&b)setLine(l,a.x,a.y,b.x,b.y)}
-}
-const svg=$('sm'),pos=e=>{const r=svg.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-function nearest(i){const a=at(i),c=new Set(comp(i));let best=null,bd=1e9;for(const b of S.atoms){if(c.has(b.id))continue;const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<kit(a).r+kit(b).r+36&&d<bd){bd=d;best=b.id}}return best}
-function tapAtom(i){if(sel&&sel!=i){const s=sel;sel=null;join(s,i)}else{sel=sel==i?null:i;if(sel)say(`${kit(at(i)).name} selected. Tap another atom to join them.`);showMol()}}
-svg.addEventListener('pointerdown',e=>{if(drag)return;const g=e.target.closest('.atom');if(!g)return;const [x,y]=pos(e),a=at(+g.dataset.a);drag={id:a.id,pid:e.pointerId,dx:a.x-x,dy:a.y-y,x,y,moved:false};try{svg.setPointerCapture(e.pointerId)}catch(_){}});
-svg.addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.pid)return;const [x,y]=pos(e),a=at(drag.id);if(!a)return;if(Math.hypot(x-drag.x,y-drag.y)>7)drag.moved=true;if(drag.moved){const r=kit(a).r+8;a.x=Math.max(r,Math.min(W-r,x+drag.dx));a.y=Math.max(r,Math.min(H-r,y+drag.dy));cand=nearest(drag.id)}});
-const drop=e=>{if(!drag||e.pointerId!=drag.pid)return;const d=drag,c=cand;drag=cand=null;justDragged=true;setTimeout(()=>justDragged=false,0);if(e.type=='pointercancel'||!at(d.id))return;if(!d.moved)tapAtom(d.id);else if(c)join(d.id,c)};
-let justDragged=false;
-svg.addEventListener('pointerup',drop);svg.addEventListener('pointercancel',drop);
-svg.addEventListener('click',e=>{const g=e.target.closest('.bond');if(g&&!justDragged)tapBond(S.bonds[+g.dataset.b])});
-svg.addEventListener('keydown',e=>{if(e.key!='Enter'&&e.key!=' ')return;const a=e.target.closest('.atom'),b=e.target.closest('.bond');if(a||b)e.preventDefault();if(a)tapAtom(+a.dataset.a);else if(b)tapBond(S.bonds[+b.dataset.b])});
-$('undo').onclick=()=>{if(!hist.length)return;[S.atoms,S.bonds]=JSON.parse(hist.pop());won=null;say('Undone.');showMol()};
-$('remove').onclick=()=>{if(!sel)return;push();S.bonds=S.bonds.filter(b=>b.a!=sel&&b.b!=sel);S.atoms=S.atoms.filter(a=>a.id!=sel);sel=null;say('Atom removed.');showMol()};
-$('clear').onclick=()=>{push();S.atoms=[];S.bonds=[];say('Workspace cleared.');showMol()};
-
-/* ---------- shell ---------- */
-function quest(){
-  const o=S.own,f=S.found,left=4-f.length,m=S.tab=='M';
-  $('quest').innerHTML=!o.includes('H')?(m?'<b>First:</b> craft hydrogen in the Atom Builder.':'<b>Goal 1:</b> craft hydrogen, the simplest atom.')
-   :!o.includes('O')?'<b>Goal 2:</b> craft oxygen. It has 8 protons.'
-   :!f.includes('H2O')?(m?'<b>Goal 3:</b> make water from two hydrogens and one oxygen.':'<b>Goal 3:</b> open the Molecule Builder and make water.')
-   :left?`<b>Bonus:</b> ${left} more molecule${left>1?'s':''} can be made from hydrogen and oxygen.`
-   :'<b>All done.</b> You found all four molecules.';
-}
-function shelf(){
-  $('atoms').innerHTML=Object.entries(KIT).map(([s,k])=>{const on=S.own.includes(s);return`<button class="slot${on?'':' off'}" id="get-${s}"><i style="${on?`background:${k.fill};color:${k.ink};box-shadow:0 0 0 2px #17323a22`:'border:2px dashed'}">${on?s:'?'}</i><span>${k.name}<small>${on?'Tap to add':'Not crafted'}</small></span></button>`}).join('');
-  $('mols').innerHTML=Object.entries(MOL).map(([s,m])=>{const on=S.found.includes(s);return`<div class="slot${on?'':' off'}"><span>${on?`<b>${sub(s)}</b><small>${m[0]}</small>`:'<b>?</b><small>Not found</small>'}</span></div>`}).join('');
-  for(const s in KIT)$('get-'+s).onclick=()=>{if(!S.own.includes(s)){tab('A');$('msgA').textContent=`Craft ${KIT[s].name.toLowerCase()} first: ${KIT[s].z} proton${KIT[s].z>1?'s':''} and the same number of electrons${s=='O'?', plus enough neutrons to hold it together':''}.`;return}if(S.tab!='M')tab('M');addAtom(s);$('get-'+s).focus({preventScroll:true})};
-}
-function tab(t){S.tab=t;for(const k of ['A','M']){$('view'+k).hidden=k!=t;$('tab'+k).setAttribute('aria-selected',k==t);$('tab'+k).tabIndex=k==t?0:-1}size();if(t=='A')showAtom();else{showMol();if(!$('msgM').textContent)say(S.own.length?'Yellow knobs are connection points. A molecule is finished when none are left free.':'You need atoms first. Craft hydrogen in the Atom Builder.')}quest()}
-for(const k of ['A','M']){$('tab'+k).onclick=()=>tab(k);$('tab'+k).onkeydown=e=>{if(/Arrow(Left|Right)/.test(e.key)){const n=k=='A'?'M':'A';tab(n);$('tab'+n).focus()}}}
-let armed=0;
-$('reset').onclick=()=>{if(!armed){armed=setTimeout(()=>{armed=0;$('reset').textContent='Reset progress'},3000);$('reset').textContent='Tap again to erase';return}clearTimeout(armed);armed=0;$('reset').textContent='Reset progress';S=fresh();hist=[];sel=won=null;$('msgM').textContent='';save();shelf();showMol();tab('A')};
-function size(){const r=svg.getBoundingClientRect();if(r.width){const fx=r.width/W,fy=r.height/H;if(Math.abs(fx-1)>.01||Math.abs(fy-1)>.01)for(const a of S.atoms){a.x*=fx;a.y*=fy}W=r.width;H=r.height}}
-const ro=new ResizeObserver(size);ro.observe(svg);
-function loop(t){if(S.tab=='A')drawAtom(t);else{for(let i=0;i<(RM?30:1);i++)step();drawMol()}requestAnimationFrame(loop)}
-function start(d){
-  try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){S.own=(o.own||[]).filter(x=>KIT[x]);S.found=(o.found||[]).filter(x=>MOL[x])}}catch(e){}
-  if(d&&d.S){S=Object.assign(fresh(),d.S);if(d.W){W=d.W;H=d.H}}
-  shelf();tab(S.tab);requestAnimationFrame(loop);
-}
-const hot=window.claude&&window.claude.hot;
-if(hot&&hot.snapshot)hot.snapshot(()=>({S,W,H}));
-if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
-}
-</script></body></html>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
