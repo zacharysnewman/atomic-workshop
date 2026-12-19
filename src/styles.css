@@ -72,6 +72,12 @@ svg text { font-family: var(--font); font-weight: 600; pointer-events: none; }
 .bin button { flex: 1; font-size: 24px; padding: 0; }
 .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .dot.big { width: 34px; height: 34px; margin: 0; display: grid; place-items: center; color: var(--dark); font-weight: 600; font-size: 20px; flex: none; }
+.count { display: flex; align-items: center; gap: 6px; background: var(--stage); border-radius: 18px; padding: 6px 8px; }
+.count span { flex: 1 1 auto; font-size: 15px; padding-left: 4px; }
+.count output { min-width: 2.2em; text-align: center; font-size: 24px; font-weight: 600; }
+.count button { padding: 0 10px; min-width: 44px; }
+.count button[id$=less], .count button[id$=more] { font-size: 24px; }
+.count:has(button:disabled) output { opacity: .5; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .row .go { flex: 1 1 180px; }
 .side { display: grid; gap: 10px; }
