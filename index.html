@@ -12,18 +12,18 @@
 <body>
 <main>
 <header>
-  <h1>Atomic Sailor</h1>
-  <button id="settings" class="sound" aria-label="Settings: theme, vibration and screen effects" title="Settings">⚙️</button>
+  <h1 data-text="app.title"></h1>
+  <button id="settings" class="sound" data-aria="app.settingsLabel" data-title="app.settings">⚙️</button>
   <button id="sound" class="sound" aria-pressed="true">🔊</button>
 </header>
-<div class="stock" id="parts" role="status" aria-label="Your inventory"></div>
-<nav class="tabs" role="tablist" aria-label="Workshop areas">
-  <button role="tab" id="tabC" aria-controls="viewC">Particles</button>
-  <button role="tab" id="tabA" aria-controls="viewA">Atoms</button>
-  <button role="tab" id="tabM" aria-controls="viewM">Molecules</button>
-  <button role="tab" id="tabI" aria-controls="viewI">Collection</button>
+<div class="stock" id="parts" role="status" data-aria="app.inventory"></div>
+<nav class="tabs" role="tablist" data-aria="app.tabs">
+  <button role="tab" id="tabC" aria-controls="viewC" data-text="app.tabC"></button>
+  <button role="tab" id="tabA" aria-controls="viewA" data-text="app.tabA"></button>
+  <button role="tab" id="tabM" aria-controls="viewM" data-text="app.tabM"></button>
+  <button role="tab" id="tabI" aria-controls="viewI" data-text="app.tabI"></button>
 </nav>
-<section class="level" id="level" aria-label="Level">
+<section class="level" id="level" data-aria="level.label">
   <button id="levelToggle" class="level-head" aria-expanded="false" aria-controls="levelBody"><span id="levelTitle"></span><span id="levelCount"></span></button>
   <div id="levelBody" class="level-body" hidden><p id="levelIntro"></p><ul id="levelGoals"></ul></div>
   <p id="quest" class="level-next" aria-live="polite"></p>
@@ -38,70 +38,70 @@
       <span id="wave"></span>
       <span id="shields" class="shields" role="img"></span>
     </div>
-    <canvas id="arena" tabindex="0" aria-label="Particle Collector. Drag or use the arrow keys to move the collector. It fires by itself. Space pauses."></canvas>
-    <div id="arcadeCard" class="card"><b></b><p></p><button class="go" id="play">Start</button></div>
+    <canvas id="arena" tabindex="0" data-aria="collector.arena"></canvas>
+    <div id="arcadeCard" class="card"><b></b><p></p><button class="go" id="play" data-text="collector.start"></button></div>
   </div>
   <div class="side">
     <p class="msg" id="msgC" aria-live="polite"></p>
-    <p class="note">Particles you collect are kept, even if the run ends.</p>
-    <div class="row"><button id="pause">Pause</button></div>
+    <p class="note" data-text="collector.kept"></p>
+    <div class="row"><button id="pause" data-text="collector.pause"></button></div>
   </div>
 </section>
 
 <section class="view" id="viewA" role="tabpanel" aria-labelledby="tabA" hidden>
-  <div class="stage"><svg id="sa" viewBox="-180 -150 360 300" role="img" aria-label="The atom you are building"></svg>
+  <div class="stage"><svg id="sa" viewBox="-180 -150 360 300" role="img" data-aria="atom.stage"></svg>
     <div class="tile"><b id="sym"></b><span id="nam"></span></div><div class="facts" id="facts"></div></div>
   <div class="side"><p class="msg" id="msgA" aria-live="polite"></p>
     <div class="bins" id="bins"></div>
     <div class="count" id="count-box"></div>
-    <div class="row"><button class="go" id="collect">Collect atom</button><button id="again">Build again</button><button id="empty">Start over</button></div></div>
+    <div class="row"><button class="go" id="collect" data-text="atom.collect"></button><button id="again" data-text="atom.again"></button><button id="empty" data-text="atom.empty"></button></div></div>
 </section>
 
 <section class="view" id="viewM" role="tabpanel" aria-labelledby="tabM" hidden>
-  <div class="stage"><svg id="sm" aria-label="Molecule workspace"></svg><p id="hint">Tap an atom below to place it here.</p></div>
+  <div class="stage"><svg id="sm" data-aria="molecule.workspace"></svg><p id="hint" data-text="molecule.placeHint"></p></div>
   <div class="side"><div id="win" aria-live="polite" hidden></div><p class="msg" id="msgM" aria-live="polite"></p>
-    <div class="palette" id="palette" role="group" aria-label="Add an atom"></div>
+    <div class="palette" id="palette" role="group" data-aria="molecule.palette"></div>
     <div class="count" id="mcount-box"></div>
-    <div class="row"><button class="go" id="collectM">Collect molecule</button></div>
-    <div class="row"><button id="undo">Undo</button><button id="remove">Remove atom</button><button id="clear">Clear</button></div>
+    <div class="row"><button class="go" id="collectM" data-text="molecule.collect"></button></div>
+    <div class="row"><button id="undo" data-text="molecule.undo"></button><button id="remove" data-text="molecule.remove"></button><button id="clear" data-text="molecule.clear"></button></div>
 </div>
 </section>
 
 <section class="view" id="viewI" role="tabpanel" aria-labelledby="tabI" hidden>
-  <div class="shelf" aria-label="Your collection">
-    <h2>Your atoms</h2><div class="slots els" id="atoms"></div>
-    <h2>Your molecules</h2><div class="slots mol" id="mols"></div>
+  <div class="shelf" data-aria="collection.label">
+    <h2 data-text="collection.atoms"></h2><div class="slots els" id="atoms"></div>
+    <h2 data-text="collection.molecules"></h2><div class="slots mol" id="mols"></div>
   </div>
   <div class="shelf" id="settings-shelf" aria-labelledby="settings-title">
-    <h2 class="big" id="settings-title" tabindex="-1">Settings</h2>
-    <h2 id="theme-title">Theme</h2>
+    <h2 class="big" id="settings-title" tabindex="-1" data-text="app.settings"></h2>
+    <h2 id="theme-title" data-text="collection.theme"></h2>
     <div class="theme-list" id="themes" role="group" aria-labelledby="theme-title"></div>
-    <h2 id="feel-title">Feel</h2>
+    <h2 id="feel-title" data-text="collection.feel"></h2>
     <div class="theme-list" id="feelset" role="group" aria-labelledby="feel-title"></div>
   </div>
-  <footer><p>Sizes are not to scale, and electrons are shown as a loose cloud. Building atoms takes nuclear reactions, like those in stars. Joining atoms is chemistry. Isotope data: <a href="https://nds.iaea.org/relnsd/vcharthtml/VChartHTML.html">IAEA LiveChart of Nuclides</a>.</p><button id="reset">Reset progress</button></footer>
+  <footer><p><span data-text="collection.credit"></span> <a id="credit-link" data-text="collection.creditLink"></a>.</p><button id="reset" data-text="collection.reset"></button></footer>
 </section>
 </main>
 <div id="celebrate" class="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrate-title c-name" aria-describedby="c-iso c-count" hidden>
   <div class="rays" aria-hidden="true"></div>
   <div class="confetti" id="confetti" aria-hidden="true"></div>
   <div class="ccard">
-    <p class="kicker" id="celebrate-title">You discovered a new Atomic Element</p>
+    <p class="kicker" id="celebrate-title"></p>
     <h2 id="c-name"></h2>
     <div class="ctile" id="c-tile" aria-hidden="true"><small id="c-z"></small><b id="c-sym"></b></div>
     <p id="c-iso"></p>
     <p id="c-count" class="ccount"></p>
-    <button class="go" id="celebrate-close">Continue</button>
+    <button class="go" id="celebrate-close" data-text="celebrate.continue"></button>
   </div>
 </div>
 <div id="viewer" class="celebrate viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" aria-describedby="viewer-shape" hidden>
   <div class="vcard">
     <h2 id="viewer-title"></h2>
-    <svg id="v3d" tabindex="0" role="img" aria-label="3D model of the molecule. Drag, or use the arrow keys, to turn it."><defs><radialGradient id="vshade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#17323a" stop-opacity=".45"/></radialGradient></defs><g id="vscene"></g></svg>
+    <svg id="v3d" tabindex="0" role="img" data-aria="viewer.model"><defs><radialGradient id="vshade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#17323a" stop-opacity=".45"/></radialGradient></defs><g id="vscene"></g></svg>
     <p id="viewer-shape" class="vshape"></p>
     <p id="viewer-fact" class="vfact"></p>
-    <p class="vhint">Drag, or use the arrow keys, to turn it. Sizes are not to scale.</p>
-    <button class="go" id="viewer-close">Close</button>
+    <p class="vhint" data-text="viewer.hint"></p>
+    <button class="go" id="viewer-close" data-text="viewer.close"></button>
   </div>
 </div>
 <script type="module" src="./src/boot.ts"></script>

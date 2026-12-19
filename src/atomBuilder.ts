@@ -10,6 +10,7 @@ import { PARTICLE_LOOK } from './look';
 import { ball, shadeGradient } from './sprite';
 import { PARTICLE_VAR } from './theme';
 import { feel } from './feel';
+import { t } from './text';
 
 interface Drawn {
   g: SVGElement;
@@ -37,7 +38,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
 
   $('bins').innerHTML = KINDS.map((k) => {
     const { name } = PARTICLE_LOOK[k];
-    return `<div class="bin"><strong><span class="dot" style="background:var(${PARTICLE_VAR[k]})"></span>${name}</strong><div><button id="less-${k}" aria-label="Take away one of the ${name.toLowerCase()}">−</button><output id="n-${k}"></output><button id="more-${k}" aria-label="Add one of the ${name.toLowerCase()}">+</button></div></div>`;
+    return `<div class="bin"><strong><span class="dot" style="background:var(${PARTICLE_VAR[k]})"></span>${name}</strong><div><button id="less-${k}" aria-label="${t('atom.less', { name: name.toLowerCase() })}">−</button><output id="n-${k}"></output><button id="more-${k}" aria-label="${t('atom.more', { name: name.toLowerCase() })}">+</button></div></div>`;
   }).join('');
 
   /** Returns false when the change was refused, after saying why. */
@@ -67,15 +68,15 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   // How many copies of the atom on the bench to collect at once.
   const benchName = () => {
     const v = verdict(ctx.progress);
-    return v.element && ctx.progress.own.includes(v.element.symbol) ? `${v.element.name.toLowerCase()} atoms` : 'of this atom';
+    return v.element && ctx.progress.own.includes(v.element.symbol) ? t('atom.whatKnown', { name: v.element.name.toLowerCase() }) : t('atom.whatUnknown');
   };
   const count = createStepper({
     id: 'count',
-    maxLabel: 'Make as many as your particles allow',
+    maxLabel: t('atom.countMax'),
     max: () => maxCollect(ctx.progress),
     say,
-    fewest: 'You are already making 1, the fewest you can collect. Tap + or Max to make more at once.',
-    most: (max) => `${max} is the most you can make right now: you have particles for ${max} ${benchName()}. Collect more in the Particle Collector to make more.`,
+    fewest: t('atom.fewest'),
+    most: (max) => t('atom.most', { max, what: benchName() }),
     onChange: () => show(),
   });
 
@@ -105,7 +106,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     // The name stays hidden until the element has been crafted.
     const known = !!v.element && ctx.progress.own.includes(v.element.symbol);
     $('sym').textContent = known ? v.element!.symbol : '?';
-    $('nam').textContent = known ? v.element!.name : v.element ? `Element ${v.element.protons}` : 'No element';
+    $('nam').textContent = known ? v.element!.name : v.element ? t('atom.element', { protons: v.element.protons }) : t('atom.noElement');
     // Remember what the player has tried, for the level goals.
     const flag = (f: string) => {
       if (!ctx.progress.flags.includes(f)) {
@@ -116,18 +117,18 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     if (bench.p && !v.stable && v.element) flag('unstable');
     if (bench.p && bench.e && v.stable && v.charge) flag('ion');
     const q = v.charge;
-    $('facts').innerHTML = `Mass number ${v.massNumber}<br>Charge ${q > 0 ? '+' + q : q < 0 ? '−' + -q : 0}<br>${!bench.p ? 'No nucleus yet' : v.stable ? (v.radioactive ? 'Radioactive' : 'Stable') : 'Unstable'}`;
+    $('facts').innerHTML = `${t('atom.mass', { mass: v.massNumber })}<br>${t('atom.charge', { charge: q > 0 ? '+' + q : q < 0 ? '−' + -q : 0 })}<br>${!bench.p ? t('atom.noNucleus') : v.stable ? (v.radioactive ? t('atom.radioactive') : t('atom.stable')) : t('atom.unstable')}`;
     say(v.message);
     for (const k of KINDS) {
       $(`n-${k}`).textContent = String(bench[k]);
     }
     $<HTMLButtonElement>('collect').disabled = !v.collect;
     count.sync();
-    $('collect').textContent = count.value > 1 && v.collect ? `Collect ${count.value} atoms` : 'Collect atom';
+    $('collect').textContent = count.value > 1 && v.collect ? t('atom.collectMany', { count: count.value }) : t('atom.collect');
     $<HTMLButtonElement>('empty').disabled = !bench.p && !bench.n && !bench.e;
     const again = $<HTMLButtonElement>('again');
     again.hidden = !last;
-    if (last) again.textContent = `Build another ${BY_SYMBOL.get(lastSymbol)!.name.toLowerCase()}`;
+    if (last) again.textContent = t('atom.buildAnother', { name: BY_SYMBOL.get(lastSymbol)!.name.toLowerCase() });
 
     // Keep one drawn node per particle, so new ones fly in from below.
     const want: [string, Particle][] = [
@@ -233,7 +234,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     ctx.save();
     show();
     ctx.refresh();
-    say('The particles are back in your inventory. Add a proton to start again.');
+    say(t('atom.emptied'));
   });
 
   return { show, draw, say };

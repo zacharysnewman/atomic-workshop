@@ -1,14 +1,12 @@
 // How things look and are described. Colours roughly follow the usual chemistry model-kit colours.
 import type { Particle } from './collector/game';
+import textFile from '../data/text.json' with { type: 'json' };
 import { ELEMENTS } from './data';
+import { t } from './text';
 
 // Particle colours come from the theme (src/theme.ts).
-export const PARTICLE_LOOK: Record<Particle, { name: string; one: string; sign: string }> = {
-  p: { name: 'Protons', one: 'proton', sign: '+' },
-  n: { name: 'Neutrons', one: 'neutron', sign: '' },
-  e: { name: 'Electrons', one: 'electron', sign: '−' },
-};
-
+/** Particle names and signs, from data/text.json. */
+export const PARTICLE_LOOK = textFile.particles as Record<Particle, { name: string; one: string; sign: string }>;
 export const particleWord = (k: Particle, n: number): string => `${n} ${n === 1 ? PARTICLE_LOOK[k].one : PARTICLE_LOOK[k].name.toLowerCase()}`;
 
 export interface ElementLook {
@@ -32,8 +30,5 @@ export const ELEMENT_LOOK: Record<string, ElementLook> = Object.fromEntries(
 
 export function noBondReason(symbol: string, name: string): string {
   const kind = ELEMENTS.find((e) => e.symbol === symbol)?.kind;
-  if (kind === 'noble gas') return `${name} almost never forms bonds, so it makes no molecules here. Try one of the other atoms you've crafted.`;
-  if (kind === 'metal')
-    return `${name} is a metal. It forms metals and salts rather than small molecules, and those come in a later version. Try one of the other atoms you've crafted.`;
-  return `${name} makes molecules that don't follow the simple connection-point rule used here, so it can't join yet. Try one of the other atoms you've crafted.`;
+  return t(kind === 'noble gas' ? 'molecule.nobleGas' : kind === 'metal' ? 'molecule.metal' : 'molecule.otherRule', { name });
 }

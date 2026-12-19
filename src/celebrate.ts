@@ -6,6 +6,7 @@ import type { ElementData, MoleculeData } from './data';
 import { elementLook } from './theme';
 import { type Sfx } from './sound';
 import { feel } from './feel';
+import { t } from './text';
 
 export interface Celebration {
   kicker: string;
@@ -22,14 +23,20 @@ const word = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 export function discovery(element: ElementData, neutrons: number, count: number, total: number, onClose?: () => void): Celebration {
   const look = elementLook(element.symbol);
   return {
-    kicker: 'You discovered a new Atomic Element',
+    kicker: t('celebrate.element'),
     title: element.name,
     tile: { big: element.symbol, small: String(element.protons), fill: look.fill, ink: look.ink },
     lines: [
-      `${element.name}-${element.protons + neutrons}: ${word(element.protons, 'proton')}, ${word(neutrons, 'neutron')} and ${word(element.protons, 'electron')}.`,
-      count >= total ? `That's all ${total} elements in the workshop.` : `${count} of ${total} elements discovered.`,
+      t('celebrate.isotope', {
+        name: element.name,
+        mass: element.protons + neutrons,
+        protons: word(element.protons, 'proton'),
+        neutrons: word(neutrons, 'neutron'),
+        electrons: word(element.protons, 'electron'),
+      }),
+      count >= total ? t('celebrate.allElements', { total }) : t('celebrate.elementsFound', { count, total }),
     ],
-    button: 'Continue',
+    button: t('celebrate.continue'),
     sfx: 'discover',
     onClose,
   };
@@ -38,11 +45,11 @@ export function discovery(element: ElementData, neutrons: number, count: number,
 /** The celebration for a molecule built for the first time. */
 export function moleculeDiscovery(m: MoleculeData, count: number, total: number, onClose?: () => void): Celebration {
   return {
-    kicker: 'You discovered a new Molecule',
+    kicker: t('celebrate.molecule'),
     title: m.name,
     tile: { big: sub(m.formula), small: '', fill: 'var(--glow)', ink: 'var(--ink)' },
-    lines: [m.fact, count >= total ? `That's all ${total} molecules in the workshop.` : `${count} of ${total} molecules discovered.`],
-    button: 'Continue',
+    lines: [m.fact, count >= total ? t('celebrate.allMolecules', { total }) : t('celebrate.moleculesFound', { count, total })],
+    button: t('celebrate.continue'),
     sfx: 'discover',
     onClose,
   };

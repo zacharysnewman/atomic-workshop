@@ -1,6 +1,9 @@
 // Sound effects, synthesised with the Web Audio API so there are no audio files to load or license.
 // Every sound is a short recipe of tones and noise. Audio starts on the first tap or key press,
-// because browsers block sound before the player interacts with the page.
+// because browsers block sound before the player interacts with the page. The recipes are data in data/sounds.json,
+// shared with the app.
+import soundsFile from '../data/sounds.json' with { type: 'json' };
+import { t } from './text';
 
 export type Sfx =
   | 'start'
@@ -48,89 +51,8 @@ interface Noise {
 }
 type Part = Tone | Noise;
 
-const C5 = 523.25;
-const E5 = 659.25;
-const G5 = 783.99;
-const C6 = 1046.5;
-
-/** `pitch` scales every frequency, so repeated sounds can rise. */
-export const RECIPES: Record<Sfx, Part[]> = {
-  start: [
-    { freq: 392, dur: 0.09, type: 'square', vol: 0.12 },
-    { freq: 523, dur: 0.09, type: 'square', vol: 0.12, delay: 0.08 },
-    { freq: 784, dur: 0.16, type: 'square', vol: 0.12, delay: 0.16 },
-  ],
-  shoot: [{ freq: 1400, to: 700, dur: 0.06, type: 'square', vol: 0.025 }],
-  'collect-p': [{ freq: 660, to: 990, dur: 0.1, type: 'triangle', vol: 0.22 }],
-  'collect-n': [{ freq: 440, to: 520, dur: 0.12, type: 'sine', vol: 0.28 }],
-  'collect-e': [{ freq: 1320, to: 1980, dur: 0.07, type: 'triangle', vol: 0.18 }],
-  hit: [
-    { noise: true, dur: 0.3, cutoff: 900, vol: 0.5 },
-    { freq: 160, to: 60, dur: 0.3, type: 'sawtooth', vol: 0.18 },
-  ],
-  wave: [
-    { freq: C5, dur: 0.08, type: 'square', vol: 0.1 },
-    { freq: E5, dur: 0.08, type: 'square', vol: 0.1, delay: 0.08 },
-    { freq: G5, dur: 0.08, type: 'square', vol: 0.1, delay: 0.16 },
-    { freq: C6, dur: 0.18, type: 'square', vol: 0.1, delay: 0.24 },
-  ],
-  over: [
-    { freq: 523, to: 494, dur: 0.18, type: 'triangle', vol: 0.22 },
-    { freq: 440, to: 415, dur: 0.18, type: 'triangle', vol: 0.22, delay: 0.2 },
-    { freq: 349, to: 262, dur: 0.45, type: 'triangle', vol: 0.22, delay: 0.4 },
-  ],
-  'add-p': [{ freq: 520, to: 700, dur: 0.07, type: 'triangle', vol: 0.22 }],
-  'add-n': [{ freq: 330, to: 380, dur: 0.08, type: 'sine', vol: 0.3 }],
-  'add-e': [{ freq: 1100, to: 1500, dur: 0.05, type: 'triangle', vol: 0.16 }],
-  remove: [{ freq: 600, to: 300, dur: 0.08, type: 'triangle', vol: 0.18 }],
-  ready: [
-    { freq: E5, dur: 0.08, type: 'sine', vol: 0.2 },
-    { freq: C6, dur: 0.16, type: 'sine', vol: 0.18, delay: 0.07 },
-  ],
-  discover: [
-    { freq: C5, dur: 0.14, type: 'triangle', vol: 0.24 },
-    { freq: E5, dur: 0.14, type: 'triangle', vol: 0.24, delay: 0.12 },
-    { freq: G5, dur: 0.14, type: 'triangle', vol: 0.24, delay: 0.24 },
-    { freq: C6, dur: 0.6, type: 'triangle', vol: 0.26, delay: 0.36 },
-    { freq: E5, dur: 0.6, type: 'sine', vol: 0.12, delay: 0.36 },
-    { freq: G5, dur: 0.6, type: 'sine', vol: 0.12, delay: 0.36 },
-    { freq: 2093, to: 3136, dur: 0.25, type: 'sine', vol: 0.06, delay: 0.5 },
-    { freq: 2637, to: 3951, dur: 0.25, type: 'sine', vol: 0.05, delay: 0.62 },
-  ],
-  level: [
-    { freq: 392, dur: 0.12, type: 'square', vol: 0.09 },
-    { freq: C5, dur: 0.12, type: 'square', vol: 0.09, delay: 0.12 },
-    { freq: E5, dur: 0.12, type: 'square', vol: 0.09, delay: 0.24 },
-    { freq: G5, dur: 0.12, type: 'square', vol: 0.09, delay: 0.36 },
-    { freq: E5, dur: 0.1, type: 'square', vol: 0.09, delay: 0.5 },
-    { freq: G5, dur: 0.5, type: 'triangle', vol: 0.22, delay: 0.62 },
-    { freq: C6, dur: 0.5, type: 'triangle', vol: 0.2, delay: 0.62 },
-  ],
-  craft: [
-    { freq: G5, dur: 0.07, type: 'triangle', vol: 0.2 },
-    { freq: C6, dur: 0.14, type: 'triangle', vol: 0.2, delay: 0.06 },
-  ],
-  tap: [{ freq: 740, to: 620, dur: 0.035, type: 'sine', vol: 0.14 }],
-  place: [{ freq: 300, to: 420, dur: 0.07, type: 'sine', vol: 0.3 }],
-  bond: [
-    { noise: true, dur: 0.03, cutoff: 3000, vol: 0.25 },
-    { freq: 620, to: 880, dur: 0.09, type: 'triangle', vol: 0.22 },
-  ],
-  break: [
-    { noise: true, dur: 0.08, cutoff: 1800, vol: 0.3 },
-    { freq: 500, to: 220, dur: 0.12, type: 'triangle', vol: 0.2 },
-  ],
-  molecule: [
-    { freq: G5, dur: 0.1, type: 'triangle', vol: 0.22 },
-    { freq: C6, dur: 0.1, type: 'triangle', vol: 0.22, delay: 0.09 },
-    { freq: 1318.5, dur: 0.35, type: 'triangle', vol: 0.22, delay: 0.18 },
-  ],
-  deny: [
-    { freq: 180, dur: 0.09, type: 'square', vol: 0.12 },
-    { freq: 150, dur: 0.12, type: 'square', vol: 0.12, delay: 0.1 },
-  ],
-  toggle: [{ freq: 880, dur: 0.06, type: 'sine', vol: 0.2 }],
-};
+/** The recipes, from data/sounds.json. `pitch` scales every frequency, so repeated sounds can rise. */
+export const RECIPES = soundsFile.sounds as Record<Sfx, Part[]>;
 
 type AudioCtor = typeof AudioContext;
 
@@ -238,8 +160,8 @@ export function initSoundToggle(button: HTMLButtonElement): void {
   const render = () => {
     button.setAttribute('aria-pressed', String(sound.enabled));
     button.textContent = sound.enabled ? '🔊' : '🔇';
-    button.setAttribute('aria-label', sound.enabled ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on');
-    button.title = sound.enabled ? 'Turn sound off' : 'Turn sound on';
+    button.setAttribute('aria-label', t(sound.enabled ? 'app.soundOn' : 'app.soundOff'));
+    button.title = t(sound.enabled ? 'app.soundOnTitle' : 'app.soundOffTitle');
   };
   button.addEventListener('click', () => {
     sound.setEnabled(!sound.enabled);

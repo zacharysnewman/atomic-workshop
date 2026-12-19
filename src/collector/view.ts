@@ -18,6 +18,7 @@ import {
   type Particle,
 } from './game';
 import { feel, type Feedback } from '../feel';
+import { t } from '../text';
 
 interface Popup {
   text: string;
@@ -114,9 +115,9 @@ export function initCollector(ctx: Ctx): Collector {
   function hud(): void {
     for (const k of PARTICLES) $(`run-${k}`).textContent = String(game.run[k]);
     $('shields').textContent = '◆'.repeat(Math.max(0, game.shields)) + '◇'.repeat(SHIELDS - Math.max(0, game.shields));
-    $('shields').setAttribute('aria-label', `${game.shields} of ${SHIELDS} shields left`);
-    $('wave').textContent = game.wave ? `Wave ${game.wave}` : '';
-    pause.textContent = game.status === 'paused' ? 'Resume' : 'Pause';
+    $('shields').setAttribute('aria-label', t('collector.shields', { shields: game.shields, total: SHIELDS }));
+    $('wave').textContent = game.wave ? t('collector.wave', { wave: game.wave }) : '';
+    pause.textContent = game.status === 'paused' ? t('collector.resume') : t('collector.pause');
     pause.disabled = game.status !== 'playing' && game.status !== 'paused';
     card.hidden = game.status === 'playing';
   }
@@ -129,9 +130,9 @@ export function initCollector(ctx: Ctx): Collector {
 
   function runSummary(): string {
     const got = PARTICLES.filter((k) => game.run[k]).map((k) => particleWord(k, game.run[k]));
-    if (!got.length) return 'You collected nothing this time. Keep the collector under a particle: it fires by itself.';
+    if (!got.length) return t('collector.nothing');
     const list = got.length > 1 ? `${got.slice(0, -1).join(', ')} and ${got[got.length - 1]}` : got[0];
-    return `You collected ${list}. They're in your inventory, ready for the Atom Builder.`;
+    return t('collector.summary', { list });
   }
 
   function begin(): void {
@@ -139,7 +140,7 @@ export function initCollector(ctx: Ctx): Collector {
     fx(feel('start', { drawn: true }));
     popups = [];
     sparks = [];
-    msg.textContent = 'Move the collector under a particle. It fires by itself. Diving particles knock out a shield.';
+    msg.textContent = t('collector.begin');
     hud();
     canvas.focus({ preventScroll: true });
     loop();
@@ -148,11 +149,11 @@ export function initCollector(ctx: Ctx): Collector {
   function togglePause(): void {
     if (game.status === 'playing') {
       game.status = 'paused';
-      showCard('Paused', 'Your particles so far are already in your inventory.', 'Resume');
-      msg.textContent = 'Paused.';
+      showCard(t('collector.pausedTitle'), t('collector.pausedText'), t('collector.resume'));
+      msg.textContent = t('collector.paused');
     } else if (game.status === 'paused') {
       game.status = 'playing';
-      msg.textContent = 'Back in the game.';
+      msg.textContent = t('collector.back');
       canvas.focus({ preventScroll: true });
       loop();
     }
@@ -174,18 +175,18 @@ export function initCollector(ctx: Ctx): Collector {
         ctx.progress.particles[ev.particle]++;
         ctx.progress.collected++;
         changed = true;
-        popups.push({ text: `+1 ${PARTICLE_LOOK[ev.particle].one}`, color: particleColor(ev.particle), x: ev.x, y: ev.y, age: 0 });
+        popups.push({ text: t('collector.popup', { one: PARTICLE_LOOK[ev.particle].one }), color: particleColor(ev.particle), x: ev.x, y: ev.y, age: 0 });
       } else if (ev.kind === 'hit') {
         fx(feel('hit', { drawn: true }));
         msg.textContent = ev.shields
-          ? `A diving particle knocked out a shield. ${ev.shields} left. Move out of the way of particles heading down.`
-          : 'Out of shields.';
+          ? t('collector.hit', { shields: ev.shields })
+          : t('collector.outOfShields');
       } else if (ev.kind === 'wave') {
         fx(feel('wave', { drawn: true }));
-        msg.textContent = `Wave ${ev.wave}. These particles dive more often.`;
+        msg.textContent = t('collector.waveMessage', { wave: ev.wave });
       } else if (ev.kind === 'over') {
         fx(feel('over', { drawn: true }));
-        showCard('Run over', runSummary(), 'Play again');
+        showCard(t('collector.overTitle'), runSummary(), t('collector.playAgain'));
         msg.textContent = runSummary();
       }
     }
@@ -333,7 +334,7 @@ export function initCollector(ctx: Ctx): Collector {
     if (game.status === 'playing' && game.wavePause > 0) {
       g!.fillStyle = tokens().ink;
       g!.font = font(22);
-      g!.fillText(`Wave ${game.wave + 1}`, WIDTH / 2, HEIGHT * 0.4);
+      g!.fillText(t('collector.wave', { wave: game.wave + 1 }), WIDTH / 2, HEIGHT * 0.4);
     }
   }
 
@@ -377,11 +378,7 @@ export function initCollector(ctx: Ctx): Collector {
     if (document.hidden && game.status === 'playing') togglePause();
   });
 
-  showCard(
-    'Particle Collector',
-    'Every atom is made of protons, neutrons and electrons. Collect them here, then build atoms from them in the Atom Builder.',
-    'Start',
-  );
+  showCard(t('collector.introTitle'), t('collector.intro'), t('collector.start'));
   hud();
 
   return {
@@ -391,7 +388,7 @@ export function initCollector(ctx: Ctx): Collector {
       if (!on && game.status === 'playing') togglePause();
       if (on) {
         resize();
-        if (!msg.textContent) msg.textContent = 'Drag, or use the arrow keys, to move. The collector fires by itself.';
+        if (!msg.textContent) msg.textContent = t('collector.howTo');
       }
     },
   };

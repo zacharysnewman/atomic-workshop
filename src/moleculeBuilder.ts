@@ -10,6 +10,7 @@ import { moleculeDiscovery } from './celebrate';
 import { feel } from './feel';
 import { collectMolecules, maxMolecules } from './craft';
 import { createStepper } from './stepper';
+import { counted, list, t } from './text';
 
 export const MAX_ATOMS = 12;
 
@@ -40,8 +41,7 @@ export interface MoleculeBuilder {
 }
 
 const nameOf = (el: string) => BY_SYMBOL.get(el)?.name ?? el;
-const plural = (n: number, word: string) => `${n === 1 ? 'one' : n === 2 ? 'two' : n === 3 ? 'three' : n === 4 ? 'four' : n} ${word}${n === 1 ? '' : 's'}`;
-const ORDER_WORD = ['', 'Single', 'Double', 'Triple'];
+const ORDER_WORD = list('molecule.orders');
 
 export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
   const svg = $('sm') as unknown as SVGSVGElement;
@@ -120,7 +120,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     bonds = bonds.filter((b) => !gone.has(b.a));
     won = null;
   }
-  const finishedText = (a: Atom) => `That ${a.done!.toLowerCase()} is finished and in your inventory. Place new atoms to build another.`;
+  const finishedText = (a: Atom) => t('molecule.finished', { name: a.done!.toLowerCase() });
 
   function addAtom(el: string): void {
     if (!points(el)) {
@@ -130,13 +130,13 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     }
     if ((ctx.progress.atoms[el] ?? 0) < 1) {
       feel('deny');
-      say(`You have no ${nameOf(el).toLowerCase()} atoms left. Build more in the Atom Builder.`);
+      say(t('molecule.noneLeft', { name: nameOf(el).toLowerCase() }));
       return;
     }
     sweepDone();
     if (atoms.length >= MAX_ATOMS) {
       feel('deny');
-      say(`The workspace holds ${MAX_ATOMS} atoms. Clear it or remove an atom first.`);
+      say(t('molecule.full', { max: MAX_ATOMS }));
       return;
     }
     push();
@@ -146,9 +146,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     const a = n * 2.4;
     atoms.push({ id: nextId++, el, x: W / 2 + Math.cos(a) * (n ? W * 0.26 : 0), y: H * 0.42 + Math.sin(a) * (n ? H * 0.24 : 0) });
     say(
-      n
-        ? 'Drag one atom onto another to join them, or tap one and then the other.'
-        : `${nameOf(el)} has ${plural(points(el), 'connection point')}. Add another atom to connect it to.`,
+      n ? t('molecule.placedMore') : t('molecule.placedFirst', { name: nameOf(el), points: counted(points(el), t('molecule.connectionPoint')) }),
     );
     syncPlaced();
     show();
@@ -166,7 +164,11 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
 
   const fullText = (a: Atom) => {
     const p = points(a.el);
-    return `${nameOf(a.el)} has ${plural(p, 'connection point')}, and ${p === 1 ? 'it is' : p === 2 ? 'both are' : 'all are'} already used. Join a different atom, or tap a bond to break it.`;
+    return t('molecule.allUsed', {
+      name: nameOf(a.el),
+      points: counted(p, t('molecule.connectionPoint')),
+      used: t(p === 1 ? 'molecule.used1' : p === 2 ? 'molecule.used2' : 'molecule.usedMany'),
+    });
   };
 
   function join(i: number, k: number): void {
@@ -187,7 +189,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     }
     const old = bonds.find((q) => (q.a === i && q.b === k) || (q.a === k && q.b === i));
     if (old && old.o >= 3) {
-      deny(a, 'Two atoms can share at most a triple bond. Join one of them to another atom instead.');
+      deny(a, t('molecule.triple'));
       return;
     }
     push();
@@ -211,7 +213,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     push();
     bonds = bonds.filter((x) => x !== b);
     feel('break');
-    say(`Bond between ${nameOf(a.el).toLowerCase()} and ${nameOf(c.el).toLowerCase()} broken. Breaking a bond always takes energy.`);
+    say(t('molecule.broken', { a: nameOf(a.el).toLowerCase(), b: nameOf(c.el).toLowerCase() }));
     show();
   }
 
@@ -230,20 +232,18 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
 
   const count = createStepper({
     id: 'mcount',
-    maxLabel: 'Collect as many as your atoms allow',
+    maxLabel: t('molecule.countMax'),
     max: () => {
       const r = ready();
       return r ? 1 + maxMolecules(ctx.progress, r.molecule) : 1;
     },
     say,
-    fewest: 'You are already collecting 1, the fewest you can collect. Tap + or Max to collect more at once.',
+    fewest: t('molecule.fewest'),
     most: (max) => {
       const r = ready();
-      if (!r) return 'Finish a molecule first. Then you can collect copies of it, made from atoms in your inventory.';
+      if (!r) return t('molecule.finishFirst');
       const name = r.molecule.name.toLowerCase();
-      return max === 1
-        ? `You have no spare atoms for another ${name}. Build more in the Atom Builder to collect more at once.`
-        : `${max} is the most: the one you built, plus ${max - 1} from your atoms. Build more atoms in the Atom Builder to collect more.`;
+      return max === 1 ? t('molecule.noSpare', { name }) : t('molecule.most', { max, more: max - 1 });
     },
     onChange: () => syncCollect(),
   });
@@ -252,7 +252,11 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     const r = ready();
     count.sync();
     const known = r && ctx.progress.found.includes(moleculeId(r.molecule));
-    $('collectM').textContent = known ? `Collect ${count.value} ${r.molecule.name.toLowerCase()}` : count.value > 1 ? `Collect ${count.value} molecules` : 'Collect molecule';
+    $('collectM').textContent = known
+      ? t('molecule.collectNamed', { count: count.value, name: r.molecule.name.toLowerCase() })
+      : count.value > 1
+        ? t('molecule.collectMany', { count: count.value })
+        : t('molecule.collect');
   }
 
   function collect(): void {
@@ -264,11 +268,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
         show();
       }
       feel('deny');
-      say(
-        live().length
-          ? 'Nothing to collect yet. Join atoms until no yellow knobs are left and the shape is one of the molecules in this game.'
-          : 'Nothing to collect yet. Place atoms and join them into a molecule first.',
-      );
+      say(live().length ? t('molecule.nothingYet') : t('molecule.nothingPlaced'));
       return;
     }
     const m = r.molecule;
@@ -303,18 +303,22 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     if (result.kind === 'open' || result.kind === 'over') {
       const a = at(ids[result.atom])!;
       if (result.kind === 'over') {
-        say(`${nameOf(a.el)} has too many bonds. Tap one of its bonds to break it.`);
+        say(t('molecule.tooMany', { name: nameOf(a.el) }));
         return false;
       }
       const pair = bonds.find((b) => ids.includes(b.a) && b.o < 3 && free(at(b.a)!) > 0 && free(at(b.b)!) > 0);
       const hint = pair
-        ? ` Add more atoms, or tap the bond between ${nameOf(at(pair.a)!.el).toLowerCase()} and ${nameOf(at(pair.b)!.el).toLowerCase()} to make it ${pair.o === 1 ? 'double' : 'triple'}.`
-        : ' Add another atom to use it.';
-      say(`Joined, but not finished. ${nameOf(a.el)} still has ${plural(result.free, 'free connection point')}.${hint}`);
+        ? t('molecule.makeStronger', {
+            a: nameOf(at(pair.a)!.el).toLowerCase(),
+            b: nameOf(at(pair.b)!.el).toLowerCase(),
+            order: t(pair.o === 1 ? 'molecule.double' : 'molecule.tripleWord'),
+          })
+        : t('molecule.addAnother');
+      say(t('molecule.notFinished', { name: nameOf(a.el), free: counted(result.free, t('molecule.freeConnectionPoint')), hint }));
       return false;
     }
     if (result.kind === 'unknown') {
-      say("Every connection point is used, but this isn't one of the molecules in this game. Tap a bond to break it and try a different arrangement.");
+      say(t('molecule.unknown'));
       return false;
     }
     const m = result.molecule;
@@ -322,9 +326,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     count.reset();
     // Like elements, a molecule's name stays hidden until it is first collected.
     say(
-      ctx.progress.found.includes(moleculeId(m))
-        ? `That's ${m.name.toLowerCase()}, ${sub(m.formula)}. Collect it to add it to your inventory, or set a count to collect more at once.`
-        : 'Every connection point is used, and this is a molecule in the game. Collect it to discover which one it is.',
+      ctx.progress.found.includes(moleculeId(m)) ? t('molecule.readyKnown', { name: m.name.toLowerCase(), formula: sub(m.formula) }) : t('molecule.readyNew'),
     );
     feel('ready', { el: svg });
     return true;
@@ -433,7 +435,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
       bonds
         .map((b, i) => {
           const lines = Array.from({ length: b.o }, () => `<line class="v" style="stroke:var(--bond)" stroke-width="${b.o === 3 ? 8 : 11}" stroke-linecap="round"/>`).join('');
-          return `<g class="bond" id="b${i}" data-b="${i}" tabindex="0" role="button" aria-label="${ORDER_WORD[b.o]} bond between ${nameOf(at(b.a)!.el)} and ${nameOf(at(b.b)!.el)}"><line stroke="transparent" stroke-width="44"/>${lines}</g>`;
+          return `<g class="bond" id="b${i}" data-b="${i}" tabindex="0" role="button" aria-label="${t('molecule.bondLabel', { order: ORDER_WORD[b.o], a: nameOf(at(b.a)!.el), b: nameOf(at(b.b)!.el) })}"><line stroke="transparent" stroke-width="44"/>${lines}</g>`;
         })
         .join('') +
       atoms
@@ -444,7 +446,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
           const knobsSvg = knobs(a)
             .map(() => '<g class="kn"><line style="stroke:var(--sun)" stroke-width="11" stroke-linecap="round"/><circle class="free" r="8" style="fill:var(--sun)"/></g>')
             .join('');
-          return `<g class="atom" id="a${a.id}" data-a="${a.id}" data-el="${a.el}" tabindex="0" role="button" aria-pressed="${sel === a.id}" aria-label="${nameOf(a.el)}, ${free(a)} free connection points"><g class="${shake === a.id ? 'no' : ''}">${ring ? `<circle r="${r + 9}" fill="none" style="stroke:var(--sun)" stroke-width="5"/>` : ''}${knobsSvg}${ball({ r, color: k.fill, ink: k.ink, label: a.el, fontSize: a.el.length > 1 ? r * 0.75 : r * 0.9, shade: 'mshade' })}</g></g>`;
+          return `<g class="atom" id="a${a.id}" data-a="${a.id}" data-el="${a.el}" tabindex="0" role="button" aria-pressed="${sel === a.id}" aria-label="${t('molecule.atomLabel', { name: nameOf(a.el), free: free(a) })}"><g class="${shake === a.id ? 'no' : ''}">${ring ? `<circle r="${r + 9}" fill="none" style="stroke:var(--sun)" stroke-width="5"/>` : ''}${knobsSvg}${ball({ r, color: k.fill, ink: k.ink, label: a.el, fontSize: a.el.length > 1 ? r * 0.75 : r * 0.9, shade: 'mshade' })}</g></g>`;
         })
         .join('');
     $('hint').hidden = atoms.length > 0;
@@ -453,7 +455,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     $<HTMLButtonElement>('clear').disabled = !atoms.length;
     $('win').hidden = !won;
     msg.hidden = !!won;
-    if (won) $('win').innerHTML = `<b>${won.molecule.name}, ${sub(won.molecule.formula)}</b><p>${won.molecule.fact}</p><p class="have">You have ${ctx.progress.molecules[moleculeId(won.molecule)] ?? 0}.</p><button id="view3d" class="go">See it in 3D</button>`;
+    if (won) $('win').innerHTML = `<b>${won.molecule.name}, ${sub(won.molecule.formula)}</b><p>${won.molecule.fact}</p><p class="have">${t('molecule.have', { count: ctx.progress.molecules[moleculeId(won.molecule)] ?? 0 })}</p><button id="view3d" class="go">${t('molecule.see3d')}</button>`;
     syncCollect();
     if (keep && /^[ab]\d+$/.test(keep) && document.getElementById(keep)) document.getElementById(keep)!.focus();
     draw();
@@ -532,7 +534,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     } else {
       sel = sel === id ? null : id;
       feel('tap', { pitch: sel === null ? 0.85 : 1 });
-      if (sel !== null) say(`${nameOf(at(id)!.el)} selected. Tap another atom to join them.`);
+      if (sel !== null) say(t('molecule.selected', { name: nameOf(at(id)!.el) }));
       show();
     }
   }
@@ -605,7 +607,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     bonds = restoredBonds;
     won = null;
     feel('remove');
-    say('Undone.');
+    say(t('molecule.undone'));
     syncPlaced();
     show();
   });
@@ -615,14 +617,14 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     sel = null;
     feel('remove');
     if (picked.done) {
-      say(`The finished ${picked.done.toLowerCase()} is put away. It stays in your inventory.`);
+      say(t('molecule.putAway', { name: picked.done.toLowerCase() }));
       sweepDone();
     } else {
       push();
       bonds = bonds.filter((b) => b.a !== picked.id && b.b !== picked.id);
       atoms = atoms.filter((a) => a.id !== picked.id);
       refund([picked]);
-      say(`${nameOf(picked.el)} is back in your inventory.`);
+      say(t('molecule.removed', { name: nameOf(picked.el) }));
     }
     syncPlaced();
     show();
@@ -634,7 +636,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     bonds = [];
     won = null;
     feel('remove', { pitch: 0.8 });
-    say('Workspace cleared. Unfinished atoms are back in your inventory.');
+    say(t('molecule.cleared'));
     syncPlaced();
     show();
   });

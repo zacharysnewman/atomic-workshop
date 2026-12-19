@@ -3,6 +3,7 @@
 import { $ } from './app';
 import { holdRepeat } from './hold';
 import { feel } from './feel';
+import { t } from './text';
 
 export type StepHow = 'min' | 'less' | 'more' | 'max';
 
@@ -40,12 +41,12 @@ export function createStepper(o: StepperOptions): Stepper {
   box.setAttribute('role', 'group');
   box.setAttribute('aria-labelledby', `${o.id}-label`);
   box.innerHTML =
-    `<span id="${o.id}-label">How many</span>` +
-    `<button id="${o.id}-min" aria-label="Make the fewest: 1">Min</button>` +
-    `<button id="${o.id}-less" aria-label="Make one fewer">−</button>` +
+    `<span id="${o.id}-label">${t('count.label')}</span>` +
+    `<button id="${o.id}-min" aria-label="${t('count.fewestLabel')}">${t('count.min')}</button>` +
+    `<button id="${o.id}-less" aria-label="${t('count.lessLabel')}">−</button>` +
     `<output id="${o.id}" aria-live="polite">1</output>` +
-    `<button id="${o.id}-more" aria-label="Make one more">+</button>` +
-    `<button id="${o.id}-max" aria-label="${o.maxLabel}">Max</button>`;
+    `<button id="${o.id}-more" aria-label="${t('count.moreLabel')}">+</button>` +
+    `<button id="${o.id}-max" aria-label="${o.maxLabel}">${t('count.max')}</button>`;
   let count = 1;
 
   function sync(): void {
