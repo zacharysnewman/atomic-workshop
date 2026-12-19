@@ -12,7 +12,7 @@ Read `docs/handoff.md` before changing anything. `docs/research.md` explains the
 - Every failed action must tell the player what went wrong and what to try.
 - The app is mobile first. Keep touch, mouse and keyboard all working, with no sideways scrolling at 360 px wide.
 - Respect `prefers-reduced-motion`.
-- Make every feature data-driven. The content and the variations live as data (JSON in `data/`, or a typed list such as `LEVELS`, `RECIPES` or `THEMES`), and one shared system module reads that data and does the work (examples: sounds in `src/sound.ts`, game feel in `src/feel.ts`, celebrations in `src/celebrate.ts`, themes in `src/theme.ts`, count steppers in `src/stepper.ts`). Adding an element, molecule, level, sound or theme should mean adding an entry, not writing new code. Before writing something a second time, turn it into data plus a system and use it in both places.
+- Make every feature data-driven. The content and the variations live as data (JSON in `data/`, such as the elements, molecules and levels, or a typed list such as `RECIPES` or `THEMES`), and one shared system module reads that data and does the work (examples: sounds in `src/sound.ts`, game feel in `src/feel.ts`, celebrations in `src/celebrate.ts`, themes in `src/theme.ts`, count steppers in `src/stepper.ts`). Adding an element, molecule, level, sound or theme should mean adding an entry, not writing new code. Before writing something a second time, turn it into data plus a system and use it in both places.
 - Never hard-code colours or fonts in features. Read them from the theme system: CSS variables in stylesheets and markup, and `tokens()` from `src/theme.ts` in canvas and script drawing. A new theme is one new entry in `THEMES`, and it must work on every screen.
 - Every action needs feedback, including failed ones. Play it with `feel(name)` from `src/feel.ts`, not `sound.play`. One call plays the sound from `RECIPES` in `src/sound.ts` and the haptic and screen effects from the matching row of `FEEDBACK`. Buttons whose action has no feedback of their own fall back to the shared `tap`, so new buttons get one automatically. A new effect is a new recipe plus a new `FEEDBACK` row. Keep the mute button and the Vibration and Screen effects settings working, and drop motion effects under reduced motion.
 
@@ -34,9 +34,9 @@ npm run typecheck
 npm test          # unit tests: one block per element and per molecule
 npm run e2e       # browser tests in a phone-sized Chromium
 pip install -r tests/requirements.txt && python tests/check_data.py
-cargo test --manifest-path core/Cargo.toml   # the Rust core matches the TypeScript
+cargo test --manifest-path core/Cargo.toml   # the game rules, in Rust
 ```
 
-The game rules exist twice while the native port is under way: in TypeScript (`src/chem.ts`, `src/bench.ts`, `src/craft.ts`) and in Rust (`core/`). Change both together. After changing a rule or a message, run `npm run parity` to rewrite the fixtures, then make `cargo test` pass.
+The game rules are written once, in Rust, in `core/`. The web game calls them through WebAssembly: `src/core.ts` loads the build, and `src/chem.ts`, `src/bench.ts`, `src/craft.ts`, `src/store.ts`, `src/levels.ts`, `src/geometry.ts` and `src/collector/game.ts` are thin wrappers over its commands (`core/src/api.rs`). The Flutter app calls the same commands. Change rules and their messages in `core/`, never by adding logic to the wrappers. `npm run core` builds the WebAssembly, and `dev`, `build`, `typecheck` and `test` run it first. It needs Rust, the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` at the version pinned in `core/Cargo.toml`.
 
 Locally, `npm run e2e` uses the Chromium that matches the pinned `@playwright/test`. Run `npx playwright install chromium` if it is missing.

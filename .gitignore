@@ -4,3 +4,4 @@ test-results/
 playwright-report/
 __pycache__/
 core/target/
+src/core-pkg/

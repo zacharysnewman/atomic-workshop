@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press, tapAtom } from './helpers';
+import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press, tapAtom, reload } from './helpers';
 
 test('level 1: build atoms, make an ion, then celebrate the level', async ({ page }) => {
   const errors = await open(page, { particles: { p: 3, n: 1, e: 3 }, collected: 10, levelsShown: 0 });
@@ -45,7 +45,7 @@ test('level 1: build atoms, make an ion, then celebrate the level', async ({ pag
   await expect(page.locator('#levelBody')).toBeVisible();
 
   // The completed level is not celebrated again after a reload.
-  await page.reload();
+  await reload(page);
   await expect(page.locator('#celebrate')).toBeHidden();
   await expectText(page, 'levelTitle', 'Level 2 of 5');
   await page.setViewportSize({ width: 360, height: 700 });

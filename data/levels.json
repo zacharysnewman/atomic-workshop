@@ -1,0 +1,140 @@
+{
+  "note": "The five levels from docs/handoff.md. Goals are hints only: nothing waits for them. Goal types: collect (particles over all runs), craft (elements), flag (something tried: ion or unstable), isotopes (two of one element), make (molecules by id, with an optional tip).",
+  "levels": [
+    {
+      "title": "Build your first atoms",
+      "intro": "Every atom has a nucleus of protons, with electrons around it. The number of protons decides which element it is. Collect particles, then build atoms from them.",
+      "learned": "Protons decide the element, and electrons decide the charge.",
+      "goals": [
+        {
+          "type": "collect",
+          "count": 10
+        },
+        {
+          "type": "craft",
+          "elements": [
+            "H"
+          ]
+        },
+        {
+          "type": "flag",
+          "flag": "ion",
+          "label": "Make an ion: an atom with more or fewer electrons than protons",
+          "hint": "In the Atom Builder, give an atom one electron more or less than its protons. It becomes an ion, with an electric charge."
+        },
+        {
+          "type": "craft",
+          "elements": [
+            "He"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Stabilise the nucleus",
+      "intro": "Protons push each other apart. Neutrons add to the strong nuclear force that holds the nucleus together, without adding charge. Only some neutron counts give a stable nucleus.",
+      "learned": "Neutrons hold the nucleus together, and isotopes of an element differ only in their neutrons.",
+      "goals": [
+        {
+          "type": "flag",
+          "flag": "unstable",
+          "label": "Find an unstable nucleus",
+          "hint": "In the Atom Builder, give an atom too few or too many neutrons and watch the nucleus wobble."
+        },
+        {
+          "type": "isotopes",
+          "label": "Collect two isotopes of one element",
+          "hint": "Isotopes have the same protons but different neutrons. Build an element you know with a different stable neutron count, then collect it. Hydrogen with one neutron works."
+        },
+        {
+          "type": "craft",
+          "elements": [
+            "C",
+            "N",
+            "O"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Make your first molecules",
+      "intro": "A molecule is a group of atoms held together by bonds. In a bond, two nuclei are attracted to the electrons they share. A molecule is finished when no connection points are left free.",
+      "learned": "In a bond, two nuclei share electrons. Two atoms can share one, two or three bonds.",
+      "goals": [
+        {
+          "type": "make",
+          "molecules": [
+            "hydrogen"
+          ]
+        },
+        {
+          "type": "make",
+          "molecules": [
+            "oxygen"
+          ],
+          "tip": " Join the two atoms again to add a second bond."
+        },
+        {
+          "type": "make",
+          "molecules": [
+            "nitrogen"
+          ],
+          "tip": " Join the two atoms three times for a triple bond."
+        }
+      ]
+    },
+    {
+      "title": "Mix elements",
+      "intro": "Molecules can join different elements. Each element makes a set number of bonds: oxygen two, nitrogen three and carbon four. That fixes how many hydrogens each one holds.",
+      "learned": "Each element makes a set number of bonds, and that fixes a molecule's formula.",
+      "goals": [
+        {
+          "type": "make",
+          "molecules": [
+            "water"
+          ]
+        },
+        {
+          "type": "make",
+          "molecules": [
+            "ammonia"
+          ]
+        },
+        {
+          "type": "make",
+          "molecules": [
+            "methane"
+          ]
+        },
+        {
+          "type": "make",
+          "molecules": [
+            "carbon-dioxide"
+          ],
+          "tip": " Carbon makes a double bond with each oxygen."
+        }
+      ]
+    },
+    {
+      "title": "Same atoms, different molecule",
+      "intro": "Molecules are told apart by how their atoms connect, not only by which atoms they have. Ethanol and dimethyl ether both have two carbons, six hydrogens and one oxygen.",
+      "learned": "Molecules with the same atoms can be different substances, depending on how the atoms connect.",
+      "goals": [
+        {
+          "type": "make",
+          "molecules": [
+            "ethanol"
+          ],
+          "tip": " The oxygen goes at the end of the chain: C–C–O."
+        },
+        {
+          "type": "make",
+          "molecules": [
+            "dimethyl-ether"
+          ],
+          "tip": " Same atoms as ethanol, but the oxygen goes between the carbons: C–O–C."
+        }
+      ]
+    }
+  ]
+}

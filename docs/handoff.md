@@ -9,7 +9,7 @@ The app is written in TypeScript and built with Vite. It has four tabs. On phone
 3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart. Crafting works like the Atom Builder: a finished molecule is ready to collect, and "Collect" adds it to the inventory. The How many count collects copies at once, made from atoms in the inventory (`collectMolecules()` in `src/craft.ts`). A new molecule stays unnamed until it is first collected, which opens a discovery celebration like the one for elements.
 4. **Collection.** The atom and molecule grids, the theme setting, the data credit and the reset button.
 
-**Levels.** A panel at the top shows the current level of five, its explanation, a checklist of goals and the next thing to do, with no shortcut buttons: the tabs are the way around. It opens when a new level starts and folds to one line on phones. Goals are hints only and never lock anything. Finishing a level shows a celebration with what it taught, queued after any element discovery. After level 5 the panel shows free play. Level 1 counts particles collected over all runs, and levels 1 and 2 also check things the player has tried: making an ion, seeing an unstable nucleus and collecting two isotopes of one element.
+**Levels.** The levels are data in `data/levels.json`. A panel at the top shows the current level of five, its explanation, a checklist of goals and the next thing to do, with no shortcut buttons: the tabs are the way around. It opens when a new level starts and folds to one line on phones. Goals are hints only and never lock anything. Finishing a level shows a celebration with what it taught, queued after any element discovery. After level 5 the panel shows free play. Level 1 counts particles collected over all runs, and levels 1 and 2 also check things the player has tried: making an ion, seeing an unstable nucleus and collecting two isotopes of one element.
 
 **3D view.** A finished molecule's card and its shelf slot open a 3D view. Atoms are placed with ideal bond angles from the electron-domain model (`src/geometry.ts`), drawn as shaded spheres in SVG and sorted by depth. The view turns by itself unless reduced motion is on, and the player can turn it by dragging or with the arrow keys. It names the shape, such as tetrahedral or bent, and adds a short fact from `data/molecules.json`. Lone pairs shape the angles but are not drawn, since valence electrons come in v2.
 
@@ -26,7 +26,7 @@ Unit tests cover every element and every molecule. Browser tests craft every ele
 - **Working title: Atomic Sailor (owner, December 2026).** The repository, the web address and the save keys keep the old name, so existing saves still load.
 
 - **Tech stack (owner, December 2026):** TypeScript, built with Vite, tested with Vitest and Playwright, deployed to GitHub Pages by GitHub Actions.
-- **Native port (owner, December 2026):** the game rules move into a shared Rust library first (`core/`), then a Flutter + Flame app is built on it (`app/`, later). Defaults the owner has not confirmed: the same repository, the web game stays live, both iOS and Android, and no Capacitor step.
+- **Native port (owner, December 2026):** the game rules move into a shared Rust library first (`core/`), then a Flutter + Flame app is built on it (`app/`). The web game uses the same library through WebAssembly. Same repository, the web game stays live, both iOS and Android, and no Capacitor step (owner confirmed these defaults).
 - **Particle Collector (owner, December 2026):** a shooter-style game in the first tab fills the particle inventory. The app is mobile first.
 - **Audience:** anyone curious about chemistry. Children are not the primary audience.
 - **Purpose:** equal parts game and teaching tool.
@@ -75,14 +75,14 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 
 ## How the code works
 
-- Rules with no DOM live in `src/chem.ts`, `src/bench.ts` and `src/collector/game.ts`, so they can be unit tested.
+- Rules live in the Rust core (`core/`, below). The TypeScript modules that call them have no DOM, so they can be unit tested.
 - `src/main.ts` creates a shared `Ctx` (see `src/app.ts`) and passes it to each tab.
 - Saved progress is `{particles, bench, atoms, own, molecules, found, placed}`. `atoms` and `molecules` are counts, while `own` and `found` list what has been discovered. `placed` lists the atoms on the Molecule Builder workspace, which a reload gives back. `collected`, `flags` and `isotopes` feed the level goals, and `levelsShown` counts levels already celebrated. Saves from before levels existed don't celebrate levels they had already finished. Saves from before atoms were counted get two of each discovered element. The earlier format was `{particles, bench, own, found}` in `localStorage` under `atom-workshop-v1`. Found molecules are saved by id (the name, lowercased with dashes). Old saves that used formulas are converted.
 - In the Molecule Builder, atoms are `{id, el, x, y}` and bonds `{a, b, o}`, where `o` is the bond order. `step()` runs every frame to keep bond lengths and angles and push loose atoms apart. `show()` rebuilds the SVG after a change, and `draw()` only moves existing shapes.
 - The Particle Collector simulates in fixed game units (360 × 480) with a seeded random number generator, and `view.ts` scales it to the canvas. With reduced motion, the formation stops swaying, the stars stop moving and dives slow down.
 - `data/elements.json` is generated by `tools/build_elements.py` from the IAEA LiveChart of Nuclides and the `mendeleev` package (names, groups, colours). `craftNeutrons()` in `src/data.ts` gives the neutron counts that count as stable for crafting: the stable isotopes, or the longest-lived one.
 - The JSON data is imported at build time, so no local server is needed for data.
-- **Rust core (`core/`).** A port of the pure rules in `src/data.ts`, `src/chem.ts`, `src/bench.ts` and `src/craft.ts`, plus the `Progress` struct, reading the same `data/*.json`. Messages match the TypeScript word for word. `tests/unit/parity.test.ts` writes `core/tests/fixtures/parity.json` (every element at many neutron and electron counts, every molecule and broken variants of it, half-lives, and scripted play with the progress after each step), and `core/tests/parity.rs` replays it. `npm test` fails when the fixtures are out of date: run `npm run parity` after changing a rule or a message, then `cargo test --manifest-path core/Cargo.toml`. Not yet ported: the Particle Collector simulation, levels, the 3D geometry and reading old saves.
+- **Rust core (`core/`).** All game rules are in Rust: elements and atoms (`chem.rs`, `bench.rs`), molecules (`chem.rs`, `craft.rs`), saves (`progress.rs`), levels (`levels.rs`, reading `data/levels.json`), 3D shapes (`geometry.rs`) and the Particle Collector simulation (`collector.rs`). `api.rs` exposes them as commands that take and give JSON, with the same field names as the TypeScript. The web game loads the WebAssembly build in `src/boot.ts` before anything else runs, and the rule modules in `src/` call it through `call()` in `src/core.ts`. A collector step sends the whole game state and gets it back, which takes about 0.1 ms. The page sets `data-ready` on `<html>` once the game is running, and the browser tests wait for it. The WebAssembly is about 140 kB gzipped.
 
 ## Build order
 
@@ -94,9 +94,9 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 
 Native port (see `docs/native-port.md`):
 
-1. Shared Rust core with parity tests. Done for atoms, molecules and collecting (`core/`). Next: the Particle Collector simulation, levels, geometry and reading saves.
-2. The web game uses the Rust core through WebAssembly, so both games share one set of rules.
-3. A Flutter + Flame app in `app/` on the Rust core, through `flutter_rust_bridge`.
+1. ~~Shared Rust core.~~ Done: every rule is in `core/`.
+2. ~~The web game uses the Rust core through WebAssembly.~~ Done: the TypeScript rule modules are wrappers, and the unit tests run against Rust.
+3. A Flutter + Flame app in `app/` on the Rust core. It calls the same JSON commands through `dart:ffi` (`core/src/ffi.rs`) instead of `flutter_rust_bridge`, so the web and the app share one small interface and no generated code.
 
 ## Done when
 
@@ -116,4 +116,3 @@ Native port (see `docs/native-port.md`):
 - [ ] Heavy elements need hundreds of particles each. Should the Particle Collector give more per hit later in the game?
 - [ ] Does a first-time player finish water without help? Test this before adding many more molecules.
 - [ ] Which licence should this repository use?
-- [ ] Native port: confirm the defaults under Decisions made.

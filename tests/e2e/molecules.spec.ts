@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { parseSmiles } from '../../src/chem';
 import { ELEMENTS, MOLECULES } from '../../src/data';
-import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press, stocked, tapAtom } from './helpers';
+import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press, stocked, tapAtom, reload } from './helpers';
 
 const all = ELEMENTS.map((e) => e.symbol);
 
@@ -111,7 +111,7 @@ test('atoms come from the inventory and go back when unused', async ({ page }) =
 
   // A reload gives back atoms left on the workspace.
   expect(h).toBeTruthy();
-  await page.reload();
+  await reload(page);
   await expect(page.locator('#qty-H')).toHaveText('×2');
   await expect(page.locator('#sm .atom')).toHaveCount(0);
 

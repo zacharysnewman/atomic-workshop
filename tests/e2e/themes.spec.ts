@@ -1,7 +1,7 @@
 // The theme setting: every theme applies, is remembered, and keeps text inside its buttons on a narrow phone.
 import { expect, test } from '@playwright/test';
 import { THEMES } from '../../src/theme';
-import { open, press, stocked } from './helpers';
+import { open, press, stocked, reload } from './helpers';
 
 test('every theme can be picked, is remembered, and fits a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });
@@ -27,7 +27,7 @@ test('every theme can be picked, is remembered, and fits a narrow phone', async 
     }
   }
   const last = THEMES[THEMES.length - 1].id;
-  await page.reload();
+  await reload(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', last);
   expect(errors).toEqual([]);
 });

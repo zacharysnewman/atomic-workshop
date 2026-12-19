@@ -1,5 +1,6 @@
 import elementsFile from '../data/elements.json' with { type: 'json' };
 import moleculesFile from '../data/molecules.json' with { type: 'json' };
+import { call } from './core';
 
 export interface ElementData {
   protons: number;
@@ -36,15 +37,18 @@ export const MOLECULES: readonly MoleculeData[] = moleculesFile.molecules;
 export const BY_SYMBOL: ReadonlyMap<string, ElementData> = new Map(ELEMENTS.map((e) => [e.symbol, e]));
 export const BY_PROTONS: ReadonlyMap<number, ElementData> = new Map(ELEMENTS.map((e) => [e.protons, e]));
 
-export const MAX_PROTONS = Math.max(...ELEMENTS.map((e) => e.protons));
+/** Limits from the shared Rust core: the heaviest element, and how many particles the bench holds. */
+const LIMITS = call<{ maxProtons: number; maxNeutrons: number; maxElectrons: number; migratedAtoms: number }>('limits');
+export const MAX_PROTONS = LIMITS.maxProtons;
+export const MAX_NEUTRONS = LIMITS.maxNeutrons;
+export const MAX_ELECTRONS = LIMITS.maxElectrons;
+/** Atoms given for each element discovered in a save from before atoms were counted. */
+export const MIGRATED_ATOMS = LIMITS.migratedAtoms;
 /**
  * Neutron counts the game accepts for an element: its stable isotopes, or, if it has none, its longest-lived isotope.
  * Short-lived elements are a decision for later; for now they can be collected like the rest.
  */
 export const craftNeutrons = (e: ElementData): number[] => (e.stableNeutrons.length ? e.stableNeutrons : [e.longestLived!.neutrons]);
-
-export const MAX_NEUTRONS = Math.max(...ELEMENTS.flatMap(craftNeutrons)) + 2;
-export const MAX_ELECTRONS = MAX_PROTONS + 2;
 
 /** A stable id for a molecule, used in saves. Formulas are not unique, so use the name. */
 export const moleculeId = (m: MoleculeData): string => m.name.toLowerCase().replace(/\s+/g, '-');

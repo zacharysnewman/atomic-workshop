@@ -26,6 +26,15 @@ jobs:
           node-version: 22
           cache: npm
 
+      # The game rules are a Rust library (core/), compiled to WebAssembly for the web game by `npm run core`.
+      - name: Rust and WebAssembly tools
+        run: rustup target add wasm32-unknown-unknown
+
+      # Must match the wasm-bindgen version pinned in core/Cargo.toml.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.130
+
       - run: npm ci
 
       - uses: actions/setup-python@v7
@@ -42,7 +51,6 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      # The shared Rust core must match the TypeScript (core/tests/fixtures, checked by npm test).
       - name: Rust core tests
         run: cargo test --locked --manifest-path core/Cargo.toml
 
