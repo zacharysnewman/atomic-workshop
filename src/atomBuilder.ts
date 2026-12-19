@@ -1,6 +1,6 @@
 // The Atom Builder tab: drawing and controls. The rules live in bench.ts and chem.ts.
 import { $, svgEl, type Ctx } from './app';
-import { buildAgain, collectAtom, emptyBench, moveParticle, verdict } from './bench';
+import { buildAgain, collectAtom, emptyBench, maxCollect, moveParticle, verdict } from './bench';
 import type { Particle } from './collector/game';
 import { discovery } from './celebrate';
 import { BY_SYMBOL, ELEMENTS } from './data';
@@ -54,30 +54,64 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     return true;
   }
 
-  // Tap to add one; hold to keep adding.
-  for (const k of KINDS) {
-    for (const [w, d] of [['less', -1], ['more', 1]] as const) {
-      const b = $<HTMLButtonElement>(`${w}-${k}`);
-      let timer = 0;
-      let held = false;
-      const stop = () => clearTimeout(timer);
-      b.addEventListener('pointerdown', () => {
-        held = false;
-        stop();
-        const repeat = () => {
-          held = true;
-          if (change(k, d)) timer = window.setTimeout(repeat, 120);
-        };
-        timer = window.setTimeout(repeat, 450);
-      });
-      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
-      b.addEventListener('click', () => {
-        stop();
-        if (held) held = false;
-        else change(k, d);
-      });
-    }
+  /** Tap to act once; hold to keep acting while the action succeeds. */
+  function holdRepeat(b: HTMLButtonElement, act: () => boolean): void {
+    let timer = 0;
+    let held = false;
+    const stop = () => clearTimeout(timer);
+    b.addEventListener('pointerdown', () => {
+      held = false;
+      stop();
+      const repeat = () => {
+        held = true;
+        if (act()) timer = window.setTimeout(repeat, 120);
+      };
+      timer = window.setTimeout(repeat, 450);
+    });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+    b.addEventListener('click', () => {
+      stop();
+      if (held) held = false;
+      else act();
+    });
   }
+
+  for (const k of KINDS) {
+    holdRepeat($<HTMLButtonElement>(`less-${k}`), () => change(k, -1));
+    holdRepeat($<HTMLButtonElement>(`more-${k}`), () => change(k, 1));
+  }
+
+  // How many copies of the atom on the bench to collect at once.
+  let count = 1;
+  const benchName = () => {
+    const v = verdict(ctx.progress);
+    return v.element && ctx.progress.own.includes(v.element.symbol) ? `${v.element.name.toLowerCase()} atoms` : 'of this atom';
+  };
+  /** Changes the count, or says why it can't. Returns false when refused. */
+  function stepCount(how: 'min' | 'less' | 'more' | 'max'): boolean {
+    const max = maxCollect(ctx.progress);
+    if (!max) return false;
+    const down = how === 'min' || how === 'less';
+    if (down ? count <= 1 : count >= max) {
+      sound.play('deny');
+      say(
+        down
+          ? 'You are already making 1, the fewest you can collect. Tap + or Max to make more at once.'
+          : `${max} is the most you can make right now: you have particles for ${max} ${benchName()}. Collect more in the Particle Collector to make more.`,
+      );
+      return false;
+    }
+    count = how === 'min' ? 1 : how === 'max' ? max : count + (down ? -1 : 1);
+    if (how === 'less') sound.play('remove');
+    else if (how === 'more') sound.play('tap', 1 + Math.min(count, 20) * 0.03);
+    else sound.play('toggle');
+    show();
+    return true;
+  }
+  holdRepeat($<HTMLButtonElement>('count-less'), () => stepCount('less'));
+  holdRepeat($<HTMLButtonElement>('count-more'), () => stepCount('more'));
+  $('count-min').addEventListener('click', () => stepCount('min'));
+  $('count-max').addEventListener('click', () => stepCount('max'));
 
   const sa = $('sa');
   sa.innerHTML = `<defs><radialGradient id="shade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#17323a" stop-opacity=".4"/></radialGradient><radialGradient id="cloud"><stop offset=".15" stop-color="#ffe45c" stop-opacity=".5"/><stop offset="1" stop-color="#ffe45c" stop-opacity="0"/></radialGradient></defs><ellipse id="fog" cy="12" rx="150" ry="122" fill="url(#cloud)"/><g id="gn"></g><g id="ge"></g>`;
@@ -117,6 +151,11 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
       $(`left-${k}`).textContent = `${particles[k]} left`;
     }
     $<HTMLButtonElement>('collect').disabled = !v.collect;
+    const max = maxCollect(ctx.progress);
+    count = Math.max(1, Math.min(count, max));
+    $('count').textContent = String(count);
+    for (const id of ['count-min', 'count-less', 'count-more', 'count-max']) $<HTMLButtonElement>(id).disabled = !max;
+    $('collect').textContent = count > 1 && max ? `Collect ${count} atoms` : 'Collect atom';
     $<HTMLButtonElement>('empty').disabled = !bench.p && !bench.n && !bench.e;
     const again = $<HTMLButtonElement>('again');
     again.hidden = !last;
@@ -186,7 +225,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
 
   $('collect').addEventListener('click', () => {
     const recipe = { ...ctx.progress.bench };
-    const made = collectAtom(ctx.progress);
+    const made = collectAtom(ctx.progress, count);
     if (!made) return;
     last = recipe;
     lastSymbol = made.element.symbol;

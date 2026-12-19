@@ -44,6 +44,8 @@ export interface Collected {
   neutrons: number;
   /** True the first time this element is made. */
   first: boolean;
+  /** How many atoms were made. */
+  made: number;
   message: string;
 }
 
@@ -51,24 +53,44 @@ export interface Collected {
  * Adds the atom on the bench to the inventory. Building it uses up its particles.
  * Returns what was made, or null if there is nothing to collect.
  */
-export function collectAtom(progress: Progress): Collected | null {
+/**
+ * How many copies of the atom on the bench can be collected at once: the one on the bench,
+ * plus as many more as the particles in the inventory allow. 0 when the bench can't be collected.
+ */
+export function maxCollect(progress: Progress): number {
+  if (!verdict(progress).collect) return 0;
+  const { bench, particles } = progress;
+  const more = Math.min(...(['p', 'n', 'e'] as const).filter((k) => bench[k]).map((k) => Math.floor(particles[k] / bench[k])));
+  return 1 + more;
+}
+
+/**
+ * Collects the atom on the bench, and `count - 1` more built from the inventory.
+ * The count is limited to what the particles allow (see maxCollect).
+ */
+export function collectAtom(progress: Progress, count = 1): Collected | null {
   const v = verdict(progress);
   if (!v.collect) return null;
+  const made = Math.max(1, Math.min(Math.floor(count), maxCollect(progress)));
   const el = BY_SYMBOL.get(v.collect)!;
-  const used = (['p', 'n', 'e'] as const).filter((k) => progress.bench[k]).map((k) => particleWord(k, progress.bench[k]));
+  const used = (['p', 'n', 'e'] as const).filter((k) => progress.bench[k]).map((k) => particleWord(k, progress.bench[k] * made));
   const usedText = used.length > 1 ? `${used.slice(0, -1).join(', ')} and ${used[used.length - 1]}` : used[0];
   const first = !progress.own.includes(v.collect);
   if (first) progress.own.push(v.collect);
-  const have = (progress.atoms[v.collect] ?? 0) + 1;
+  for (const k of ['p', 'n', 'e'] as const) progress.particles[k] -= progress.bench[k] * (made - 1);
+  const have = (progress.atoms[v.collect] ?? 0) + made;
   progress.atoms[v.collect] = have;
   const neutrons = progress.bench.n;
   const iso = `${v.collect}-${el.protons + neutrons}`;
   if (!progress.isotopes.includes(iso)) progress.isotopes.push(iso);
   progress.bench = { p: 0, n: 0, e: 0 };
-  const message = first
-    ? `${el.name} is in your inventory. Building it used ${usedText}. Build it again to make more.`
-    : `Another ${el.name.toLowerCase()} atom. You now have ${have}. Building it used ${usedText}.`;
-  return { element: el, neutrons, first, message };
+  const name = el.name.toLowerCase();
+  let message: string;
+  if (first && made === 1) message = `${el.name} is in your inventory. Building it used ${usedText}. Build it again to make more.`;
+  else if (first) message = `${el.name} is in your inventory. You made ${made} atoms, which used ${usedText}.`;
+  else if (made === 1) message = `Another ${name} atom. You now have ${have}. Building it used ${usedText}.`;
+  else message = `${made} more ${name} atoms. You now have ${have}. Building them used ${usedText}.`;
+  return { element: el, neutrons, first, made, message };
 }
 
 /**

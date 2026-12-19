@@ -1,6 +1,6 @@
 // One block of tests per element. Adding an element to data/elements.json adds its tests automatically.
 import { describe, expect, it } from 'vitest';
-import { buildAgain, collectAtom, emptyBench, moveParticle, verdict } from '../../src/bench';
+import { buildAgain, collectAtom, emptyBench, maxCollect, moveParticle, verdict } from '../../src/bench';
 import { judgeAtom } from '../../src/chem';
 import { ELEMENTS, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS } from '../../src/data';
 import { ELEMENT_LOOK, noBondReason } from '../../src/look';
@@ -106,6 +106,31 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
     expect(progress.own).toEqual([el.symbol]);
   });
 
+  it('can be collected several at a time, up to what the particles allow', () => {
+    const recipe = { p, n: el.commonNeutrons, e: p };
+    const progress = freshProgress();
+    // Enough on the bench for one, and enough left in the inventory for 3 more and a bit.
+    progress.bench = { ...recipe };
+    progress.particles = { p: p * 3 + 1, n: recipe.n * 3 + 1, e: p * 3 };
+    expect(maxCollect(progress)).toBe(4);
+    // Asking for more than the particles allow makes only as many as they do.
+    const made = collectAtom(progress, 9)!;
+    expect(made.made).toBe(4);
+    expect(made.first).toBe(true);
+    expect(made.message).toContain('You made 4 atoms');
+    expect(progress.atoms[el.symbol]).toBe(4);
+    expect(progress.particles).toEqual({ p: 1, n: 1, e: 0 });
+    expect(progress.bench).toEqual({ p: 0, n: 0, e: 0 });
+    expect(maxCollect(progress)).toBe(0);
+    // Once discovered, the message names it.
+    progress.bench = { ...recipe };
+    progress.particles = { ...recipe };
+    expect(maxCollect(progress)).toBe(2);
+    const more = collectAtom(progress, 2)!;
+    expect(more.message).toContain(`2 more ${el.name.toLowerCase()} atoms. You now have 6`);
+    expect(progress.particles).toEqual({ p: 0, n: 0, e: 0 });
+  });
+
   it('fits within the particle limits', () => {
     expect(p).toBeLessThanOrEqual(MAX_PROTONS);
     expect(hi).toBeLessThanOrEqual(MAX_NEUTRONS);
@@ -140,6 +165,20 @@ describe('the bench', () => {
     moveParticle(progress, 'e', 1);
     emptyBench(progress);
     expect(progress.particles).toEqual({ p: 2, n: 2, e: 2 });
+  });
+  it('collects nothing, and allows no count, when the atom is not ready', () => {
+    const progress = freshProgress();
+    progress.bench = { p: 1, n: 0, e: 0 };
+    progress.particles = { p: 10, n: 10, e: 10 };
+    expect(maxCollect(progress)).toBe(0);
+    expect(collectAtom(progress, 3)).toBeNull();
+  });
+  it('treats a count below 1 as 1', () => {
+    const progress = freshProgress();
+    progress.bench = { p: 1, n: 0, e: 1 };
+    progress.particles = { p: 5, n: 0, e: 5 };
+    expect(collectAtom(progress, 0)!.made).toBe(1);
+    expect(progress.particles).toEqual({ p: 5, n: 0, e: 5 });
   });
   it('explains an empty bench', () => {
     expect(judgeAtom(0, 0, 0, none).message).toContain('Add a proton');
