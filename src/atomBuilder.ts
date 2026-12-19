@@ -55,8 +55,8 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     ctx.save();
     show();
     ctx.refresh();
-    // Holding + or − stops as soon as the atom is ready to collect, so it can't run past a stable form.
-    return !(ready && !wasReady);
+    // Holding keeps going until the player lets go. Passing a stable form plays the ready sound as a cue.
+    return true;
   }
 
   for (const k of KINDS) {
