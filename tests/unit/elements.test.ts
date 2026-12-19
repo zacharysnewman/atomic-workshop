@@ -1,6 +1,6 @@
 // One block of tests per element. Adding an element to data/elements.json adds its tests automatically.
 import { describe, expect, it } from 'vitest';
-import { collectAtom, emptyBench, moveParticle, verdict } from '../../src/bench';
+import { buildAgain, collectAtom, emptyBench, moveParticle, verdict } from '../../src/bench';
 import { judgeAtom } from '../../src/chem';
 import { ELEMENTS, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS } from '../../src/data';
 import { ELEMENT_LOOK, noBondReason } from '../../src/look';
@@ -68,10 +68,11 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
     expect(judgeAtom(p, lo - 1, p, known).message).toContain(el.name);
   });
 
-  it('is not collected twice', () => {
+  it('can be collected again once discovered, by name', () => {
     const v = judgeAtom(p, el.commonNeutrons, p, new Set([el.symbol]));
-    expect(v.status).toBe('owned');
-    expect(v.collect).toBeNull();
+    expect(v.status).toBe('ready');
+    expect(v.collect).toBe(el.symbol);
+    expect(v.message).toContain(`another ${el.name.toLowerCase()} atom`);
   });
 
   it('can be built from collected particles and collected', () => {
@@ -82,11 +83,27 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
     for (let i = 0; i < p; i++) expect(moveParticle(progress, 'e', 1)).toBeNull();
     expect(verdict(progress).collect).toBe(el.symbol);
     expect(moveParticle(progress, 'n', 1)).toContain('Particle Collector');
-    const message = collectAtom(progress);
-    expect(message).toContain(`${el.name} is in your inventory`);
+    const recipe = { ...progress.bench };
+    const made = collectAtom(progress)!;
+    expect(made.first).toBe(true);
+    expect(made.element.symbol).toBe(el.symbol);
+    expect(made.neutrons).toBe(el.commonNeutrons);
+    expect(made.message).toContain(`${el.name} is in your inventory`);
     expect(progress.own).toEqual([el.symbol]);
+    expect(progress.atoms).toEqual({ [el.symbol]: 1 });
     expect(progress.bench).toEqual({ p: 0, n: 0, e: 0 });
     expect(progress.particles).toEqual({ p: 0, n: 0, e: 0 });
+
+    // Building it again needs a fresh set of particles, and adds a second atom.
+    expect(buildAgain(progress, recipe)).toContain('short of building that again');
+    progress.particles = { ...recipe };
+    expect(buildAgain(progress, recipe)).toBeNull();
+    expect(progress.bench).toEqual(recipe);
+    const again = collectAtom(progress)!;
+    expect(again.first).toBe(false);
+    expect(again.message).toContain('You now have 2');
+    expect(progress.atoms[el.symbol]).toBe(2);
+    expect(progress.own).toEqual([el.symbol]);
   });
 
   it('fits within the particle limits', () => {

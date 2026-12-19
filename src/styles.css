@@ -155,3 +155,14 @@ body.locked { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .confetti { display: none; }
 }
+
+/* Quantities */
+.qty { font-style: normal; font-weight: 600; font-size: 13px; }
+.slot.el { position: relative; }
+.slot.el .qty { position: absolute; top: 4px; right: 6px; }
+.slot.el.empty i { opacity: 0.45; }
+.palette button { position: relative; }
+.palette .qty { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--sun); color: var(--dark); display: grid; place-items: center; font-size: 12px; }
+.palette button.empty { opacity: 0.45; }
+.mol .qty { color: #0a6664; }
+#win .have { font-weight: 500; color: #0a6664; }

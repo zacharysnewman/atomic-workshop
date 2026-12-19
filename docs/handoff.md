@@ -5,7 +5,7 @@
 The app is written in TypeScript and built with Vite. It has three tabs:
 
 1. **Particle Collector.** A shooter-style game. Particles fly into a formation and swoop at the player's collector, which fires by itself. Every hit adds a proton, neutron or electron to the inventory. Diving particles knock out one of three shields.
-2. **Atom Builder.** Adding a particle to the atom takes it from the inventory, and "Start over" gives it back. Collecting an atom unlocks it for good and uses up its particles. All 20 elements can be crafted and collected. An element's name and symbol stay hidden ("Element 8") until it is crafted, in the tile, the messages and the goals. Crafting a new element opens a celebration overlay (`src/celebrate.ts`) that reveals it.
+2. **Atom Builder.** Adding a particle to the atom takes it from the inventory, and "Start over" gives it back. Collecting an atom adds one to the inventory and uses up its particles. "Build another" rebuilds the last atom from the inventory in one tap. All 20 elements can be crafted and collected. An element's name and symbol stay hidden ("Element 8") until it is crafted, in the tile, the messages and the goals. Crafting a new element opens a celebration overlay (`src/celebrate.ts`) that reveals it.
 3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart.
 
 Sound effects are synthesised with the Web Audio API in `src/sound.ts`, so there are no audio files. Each sound is a short recipe of tones and noise. A speaker button in the header mutes them, and the choice is saved under `atom-workshop-sound`. Audio starts on the first tap or key press, as browsers require.
@@ -19,7 +19,9 @@ Unit tests cover every element and every molecule. Browser tests craft every ele
 - **Audience:** anyone curious about chemistry. Children are not the primary audience.
 - **Purpose:** equal parts game and teaching tool.
 - **V1 is about simple molecules.** Shells and valence electrons come in v2.
-- **Crafting unlocks an atom permanently.** Players never rebuild hydrogen for each molecule.
+- **Atoms and molecules are quantities (owner, December 2026).** Each craft adds one atom to the inventory, and the same element can be crafted again at any time. Placing an atom in the Molecule Builder uses it, and taking it off gives it back. A finished molecule adds one to its count and keeps its atoms. This replaces the earlier rule that crafting unlocked an atom for good.
+- **Every action has a sound (owner, December 2026).** Buttons without their own effect use the shared tap sound.
+- **Goals are hints only.** They never stop the player crafting any element.
 - **Connection points stand in for valence electrons.** Hydrogen has one, oxygen two, nitrogen three and carbon four. A molecule is complete when every point is used.
 
 ## Assumptions the owner has not confirmed
@@ -61,7 +63,7 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 
 - Rules with no DOM live in `src/chem.ts`, `src/bench.ts` and `src/collector/game.ts`, so they can be unit tested.
 - `src/main.ts` creates a shared `Ctx` (see `src/app.ts`) and passes it to each tab.
-- Saved progress is `{particles, bench, own, found}` in `localStorage` under `atom-workshop-v1`. Found molecules are saved by id (the name, lowercased with dashes). Old saves that used formulas are converted.
+- Saved progress is `{particles, bench, atoms, own, molecules, found, placed}`. `atoms` and `molecules` are counts, while `own` and `found` list what has been discovered. `placed` lists the atoms on the Molecule Builder workspace, which a reload gives back. Saves from before atoms were counted get two of each discovered element. The earlier format was `{particles, bench, own, found}` in `localStorage` under `atom-workshop-v1`. Found molecules are saved by id (the name, lowercased with dashes). Old saves that used formulas are converted.
 - In the Molecule Builder, atoms are `{id, el, x, y}` and bonds `{a, b, o}`, where `o` is the bond order. `step()` runs every frame to keep bond lengths and angles and push loose atoms apart. `show()` rebuilds the SVG after a change, and `draw()` only moves existing shapes.
 - The Particle Collector simulates in fixed game units (360 × 480) with a seeded random number generator, and `view.ts` scales it to the canvas. With reduced motion, the formation stops swaying, the stars stop moving and dives slow down.
 - The JSON data is imported at build time, so no local server is needed for data.

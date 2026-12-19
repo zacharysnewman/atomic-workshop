@@ -4,8 +4,15 @@ export const SAVE_KEY = 'atom-workshop-v1';
 
 export interface Seed {
   particles?: { p: number; n: number; e: number };
+  atoms?: Record<string, number>;
   own?: string[];
+  molecules?: Record<string, number>;
   found?: string[];
+}
+
+/** Ten of every element in this list, all discovered. */
+export function stocked(symbols: string[], n = 10): Seed {
+  return { own: symbols, atoms: Object.fromEntries(symbols.map((s) => [s, n])) };
 }
 
 /** Opens the app with a saved game. The save is written once, so a reload keeps the player's own progress. */
@@ -21,7 +28,7 @@ export async function open(page: Page, seed?: Seed): Promise<string[]> {
           sessionStorage.setItem('seeded', '1');
         }
       },
-      [SAVE_KEY, JSON.stringify({ particles: { p: 0, n: 0, e: 0 }, own: [], found: [], ...seed })],
+      [SAVE_KEY, JSON.stringify({ particles: { p: 0, n: 0, e: 0 }, atoms: {}, own: [], molecules: {}, found: [], ...seed })],
     );
   }
   await page.goto('./');

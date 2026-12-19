@@ -14,7 +14,7 @@ export function listOr(values: readonly number[]): string {
 
 // ---------- atoms ----------
 
-export type AtomStatus = 'empty' | 'too-few-neutrons' | 'too-many-neutrons' | 'unstable-gap' | 'charged' | 'owned' | 'ready';
+export type AtomStatus = 'empty' | 'too-few-neutrons' | 'too-many-neutrons' | 'unstable-gap' | 'charged' | 'ready';
 
 export interface AtomVerdict {
   status: AtomStatus;
@@ -96,9 +96,10 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
   if (known) {
     return {
       ...base,
-      status: 'owned',
+      status: 'ready',
       stable: true,
-      message: `That's ${isotopeName(element, neutrons)}. ${element.name} is already in your inventory, with as many as you need. Add a proton to try the next element.`,
+      collect: element.symbol,
+      message: `That's ${isotopeName(element, neutrons)}, stable and neutral. Collect it to add another ${label} atom to your inventory.`,
     };
   }
   return {

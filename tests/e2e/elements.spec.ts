@@ -28,16 +28,24 @@ for (const el of elements.elements) {
     await press(page, 'collect');
     await expectText(page, 'c-count', `1 of ${elements.elements.length} elements discovered`);
     await closeCelebration(page, el.name);
-    await expect(page.locator('#more-p')).toBeFocused();
-    await expectText(page, 'msgA', `${el.name} is in your inventory for good`);
+    await expect(page.locator('#again')).toBeFocused();
+    await expectText(page, 'msgA', `${el.name} is in your inventory`);
     await expect(page.locator('#sym')).toHaveText('?');
     await expect(page.locator(`#get-${el.symbol}`)).not.toHaveClass(/off/);
+    await expect(page.locator(`#qty-${el.symbol}`)).toHaveText('×1');
     for (const k of ['p', 'n', 'e']) await expect(page.locator(`#have-${k}`)).toHaveText('0');
+
+    // It can be built again at once, given enough particles.
+    await expect(page.locator('#again')).toHaveText(`Build another ${el.name.toLowerCase()}`);
+    await press(page, 'again');
+    await expectText(page, 'msgA', 'short of building that again');
 
     // Unlocked atoms go to the Molecule Builder, or explain why they can't.
     await press(page, `get-${el.symbol}`);
     if (el.connectionPoints) {
       await expect(page.locator(`#sm .atom[data-el="${el.symbol}"]`)).toHaveCount(1);
+      // Placing it used the only one.
+      await expect(page.locator(`#qty-${el.symbol}`)).toHaveText('×0');
     } else {
       await expect(page.locator('#sm .atom')).toHaveCount(0);
       await expectText(page, 'msgM', /Try one of the other atoms/);
