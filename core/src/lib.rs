@@ -1,9 +1,8 @@
 //! Atomic Sailor's game rules, shared by the web game and the native app.
 //!
-//! This crate is a port of the pure TypeScript modules (`src/data.ts`, `src/chem.ts`, `src/bench.ts`,
-//! `src/craft.ts`, `src/levels.ts`, `src/geometry.ts`, `src/store.ts`, `src/collector/game.ts`). Messages are word for word
-//! the same, and `tests/parity.rs` checks that against fixtures the TypeScript writes (`npm run parity`). The data
-//! comes from the same `data/*.json` files. Other languages call it through `api::call`.
+//! The web game calls it through WebAssembly (`wasm.rs`, loaded by `src/core.ts`) and the Flutter app through
+//! C functions (`app/rust`, loaded by `app/lib/core.dart`). Both send the JSON commands in `api.rs`. The data comes
+//! from the `data/*.json` files, built into the crate.
 
 pub mod api;
 pub mod bench;
@@ -15,8 +14,12 @@ pub mod geometry;
 pub mod levels;
 pub mod progress;
 pub mod text;
+pub mod words;
+pub mod workspace;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub mod ffi;
+pub mod shared;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod synth;
 #[cfg(target_arch = "wasm32")]
 pub mod wasm;

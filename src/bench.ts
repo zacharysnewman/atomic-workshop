@@ -11,6 +11,9 @@ export const verdict = (progress: Progress) => judgeAtom(progress.bench.p, progr
 /** Adds (d = 1) or removes (d = -1) one particle. Returns a message saying what went wrong, or null if it worked. */
 export const moveParticle = (progress: Progress, k: Particle, d: 1 | -1): string | null => change('moveParticle', progress, 'progress', { k, d });
 
+/** Records what the player has tried (an ion, an unstable nucleus) for the level goals. Returns true if anything new was noted. */
+export const noteTried = (progress: Progress): boolean => change('noteTried', progress, 'progress');
+
 /** Puts every particle on the bench back in the inventory. */
 export function emptyBench(progress: Progress): void {
   change('emptyBench', progress, 'progress');
