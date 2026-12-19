@@ -1,0 +1,30 @@
+{
+  "note": "smiles describes how the atoms connect. Hydrogens are implied except where written. Two molecules share the formula C2H6O, so never match by formula alone.",
+  "molecules": [
+    {"formula": "H2", "name": "Hydrogen", "smiles": "[H][H]"},
+    {"formula": "N2", "name": "Nitrogen", "smiles": "N#N"},
+    {"formula": "O2", "name": "Oxygen", "smiles": "O=O"},
+    {"formula": "F2", "name": "Fluorine", "smiles": "FF"},
+    {"formula": "Cl2", "name": "Chlorine", "smiles": "ClCl"},
+    {"formula": "HF", "name": "Hydrogen fluoride", "smiles": "F"},
+    {"formula": "HCl", "name": "Hydrogen chloride", "smiles": "Cl"},
+    {"formula": "H2O", "name": "Water", "smiles": "O"},
+    {"formula": "H2S", "name": "Hydrogen sulfide", "smiles": "S"},
+    {"formula": "NH3", "name": "Ammonia", "smiles": "N"},
+    {"formula": "PH3", "name": "Phosphine", "smiles": "P"},
+    {"formula": "CH4", "name": "Methane", "smiles": "C"},
+    {"formula": "SiH4", "name": "Silane", "smiles": "[SiH4]"},
+    {"formula": "CO2", "name": "Carbon dioxide", "smiles": "O=C=O"},
+    {"formula": "CS2", "name": "Carbon disulfide", "smiles": "S=C=S"},
+    {"formula": "C2H4", "name": "Ethene", "smiles": "C=C"},
+    {"formula": "C2H2", "name": "Ethyne", "smiles": "C#C"},
+    {"formula": "CH2O", "name": "Formaldehyde", "smiles": "C=O"},
+    {"formula": "C2H4O2", "name": "Acetic acid", "smiles": "CC(=O)O"},
+    {"formula": "H2O2", "name": "Hydrogen peroxide", "smiles": "OO"},
+    {"formula": "N2H4", "name": "Hydrazine", "smiles": "NN"},
+    {"formula": "C2H6", "name": "Ethane", "smiles": "CC"},
+    {"formula": "CH4O", "name": "Methanol", "smiles": "CO"},
+    {"formula": "C2H6O", "name": "Ethanol", "smiles": "CCO"},
+    {"formula": "C2H6O", "name": "Dimethyl ether", "smiles": "COC"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "note": "UNVERIFIED: written from general knowledge. Check against the IAEA LiveChart download before shipping. connectionPoints is null where an element is not used in the starter molecules. shells is for v2.",
+  "elements": [
+    {"protons": 1, "symbol": "H", "name": "Hydrogen", "stableNeutrons": [0, 1], "commonNeutrons": 0, "shells": [1], "connectionPoints": 1},
+    {"protons": 2, "symbol": "He", "name": "Helium", "stableNeutrons": [1, 2], "commonNeutrons": 2, "shells": [2], "connectionPoints": null},
+    {"protons": 3, "symbol": "Li", "name": "Lithium", "stableNeutrons": [3, 4], "commonNeutrons": 4, "shells": [2, 1], "connectionPoints": null},
+    {"protons": 4, "symbol": "Be", "name": "Beryllium", "stableNeutrons": [5], "commonNeutrons": 5, "shells": [2, 2], "connectionPoints": null},
+    {"protons": 5, "symbol": "B", "name": "Boron", "stableNeutrons": [5, 6], "commonNeutrons": 6, "shells": [2, 3], "connectionPoints": null},
+    {"protons": 6, "symbol": "C", "name": "Carbon", "stableNeutrons": [6, 7], "commonNeutrons": 6, "shells": [2, 4], "connectionPoints": 4},
+    {"protons": 7, "symbol": "N", "name": "Nitrogen", "stableNeutrons": [7, 8], "commonNeutrons": 7, "shells": [2, 5], "connectionPoints": 3},
+    {"protons": 8, "symbol": "O", "name": "Oxygen", "stableNeutrons": [8, 9, 10], "commonNeutrons": 8, "shells": [2, 6], "connectionPoints": 2},
+    {"protons": 9, "symbol": "F", "name": "Fluorine", "stableNeutrons": [10], "commonNeutrons": 10, "shells": [2, 7], "connectionPoints": 1},
+    {"protons": 10, "symbol": "Ne", "name": "Neon", "stableNeutrons": [10, 11, 12], "commonNeutrons": 10, "shells": [2, 8], "connectionPoints": null},
+    {"protons": 11, "symbol": "Na", "name": "Sodium", "stableNeutrons": [12], "commonNeutrons": 12, "shells": [2, 8, 1], "connectionPoints": null},
+    {"protons": 12, "symbol": "Mg", "name": "Magnesium", "stableNeutrons": [12, 13, 14], "commonNeutrons": 12, "shells": [2, 8, 2], "connectionPoints": null},
+    {"protons": 13, "symbol": "Al", "name": "Aluminium", "stableNeutrons": [14], "commonNeutrons": 14, "shells": [2, 8, 3], "connectionPoints": null},
+    {"protons": 14, "symbol": "Si", "name": "Silicon", "stableNeutrons": [14, 15, 16], "commonNeutrons": 14, "shells": [2, 8, 4], "connectionPoints": 4},
+    {"protons": 15, "symbol": "P", "name": "Phosphorus", "stableNeutrons": [16], "commonNeutrons": 16, "shells": [2, 8, 5], "connectionPoints": 3},
+    {"protons": 16, "symbol": "S", "name": "Sulfur", "stableNeutrons": [16, 17, 18, 20], "commonNeutrons": 16, "shells": [2, 8, 6], "connectionPoints": 2},
+    {"protons": 17, "symbol": "Cl", "name": "Chlorine", "stableNeutrons": [18, 20], "commonNeutrons": 18, "shells": [2, 8, 7], "connectionPoints": 1},
+    {"protons": 18, "symbol": "Ar", "name": "Argon", "stableNeutrons": [18, 20, 22], "commonNeutrons": 22, "shells": [2, 8, 8], "connectionPoints": null},
+    {"protons": 19, "symbol": "K", "name": "Potassium", "stableNeutrons": [20, 22], "commonNeutrons": 20, "shells": [2, 8, 8, 1], "connectionPoints": null},
+    {"protons": 20, "symbol": "Ca", "name": "Calcium", "stableNeutrons": [20, 22, 23, 24, 26], "commonNeutrons": 20, "shells": [2, 8, 8, 2], "connectionPoints": null}
+  ]
+}
