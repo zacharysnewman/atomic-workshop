@@ -6,6 +6,8 @@ An evaluation of languages, engines and libraries for a native iOS and Android v
 
 **Recommendation: Godot 4, with the chemistry rules and game simulations in a shared Rust library (via godot-rust).**
 
+If the game will be built mainly from code, for example by a coding agent, Flutter with Flame is the better fit. See "If the game is built from code, without an editor" below.
+
 - Godot draws its UI and 2D natively on the GPU. Its 2D renderer is built for 2D, unlike Unity's, which sits on the 3D engine, and it is competitive with Unity for 2D on phones ([Ocean View Games](https://oceanviewgames.co.uk/blog/posts/unity-vs-godot-vs-unreal-mobile-games)).
 - One codebase ships to iOS, Android, desktop and the web. The MIT licence means no fees or runtime terms.
 - Godot's UI system (Control nodes and Theme resources) suits a game that is mostly panels, steppers and grids. Our `THEMES` tokens map directly onto Godot Theme resources.
@@ -16,6 +18,40 @@ There are two other options:
 
 - **Fully native**: Swift with SpriteKit or Metal on iOS, and Kotlin with Compose on Android, sharing the Rust core. This gives the best per-platform polish and the deepest haptics (Core Haptics), but every screen is built twice.
 - **Capacitor**: wrap the current web app with native plugins for haptics, storage and store features. This takes days, not months, and could ship while the Godot version is built. Capacitor is the common route for HTML5 games to reach the app stores ([Capacitor games guide](https://www.capacitorjs.com/docs/guides/games)). The ceiling is WebView performance, plus audio and haptics latency.
+
+## If the game is built from code, without an editor
+
+If most of the building is done in code, for example by a coding agent while the owner reviews the results, the editor matters less, and how well the option works from code alone matters more.
+
+**Godot can be used without its editor, but loses some of its edge.**
+
+- **Projects are plain text.** Scenes (`.tscn`), resources such as themes (`.tres`), scripts and `project.godot` are text files, and a script can build every node in code.
+- **The command line covers the pipeline.**
+  - `godot --headless --import` imports assets.
+  - `godot --headless --export-release "Android" game.apk` exports a build.
+  - GUT and gdUnit4 run tests headless, so CI works.
+- **What gets harder without the editor:**
+  - Laying out screens, editing animations and tuning particles: these become code and screenshots.
+  - Diffs get noisy: hand-edited scene files carry resource IDs, which the editor tends to rewrite when someone opens the scene.
+
+Every option needs the platform tools to make store builds. iOS needs Xcode on a Mac to sign and upload, and Android needs the Android SDK.
+
+| Option | Works from code alone | Notes |
+| --- | --- | --- |
+| **Flutter + Flame** (Dart) | Fully: the UI is code | Strong mobile tooling, hot reload, golden-image and widget tests, `flutter build` on the command line. Best fit for screens made of panels, steppers and grids |
+| **Bevy** (Rust) | Fully: there is no editor | Data-driven ECS, but mobile support and UI are less mature |
+| **React Native + Skia** (TypeScript) | Fully | Keeps TypeScript, but there is no game engine, so the game loop, scenes and audio are ours to build |
+| **Godot 4** | Mostly: text scenes and headless builds | Layout, animation and particle tuning are best done in the editor |
+| **Fully native** (Swift, Kotlin) | Fully: SwiftUI and Compose are code | Two codebases, and iOS work needs a Mac |
+| **Unity** | Poorly | Built around its editor; scene and prefab files are awkward to write by hand |
+
+**Recommendation for a code-first workflow: Flutter + Flame,** with the same shared Rust core (through `flutter_rust_bridge`) and the same JSON data.
+
+- Each screen is one Dart widget tree, which a person or an agent can read, write and test as text.
+- The Particle Collector maps onto Flame components and Flame's particle system.
+- The 3D molecule viewer is the weak spot: Flutter has no built-in 3D. Draw it in 2D with depth sorting, as the web version does now, or use a 3D package after checking its maturity.
+
+If people will design screens and effects by hand in a visual editor, Godot remains the better choice.
 
 ## Options considered
 
@@ -63,6 +99,8 @@ Vite is a web bundler, not a runtime, so it only matters for the web build. Keep
 ## Suggested path
 
 1. **Now:** wrap the web game with Capacitor and `@capacitor/haptics`, and put it on TestFlight and Play internal testing. This tests the market and haptics cheaply.
+   - Native haptics do not need a port. `@capacitor/haptics` gives impact, notification, selection and plain vibration on both platforms, and the web code can call it from any game event, not only from taps.
+   - Only long designed patterns, such as a rising rumble, need a small custom or community plugin.
 2. **Next:** move the pure rules into a Rust crate, use it from the web build through WebAssembly, and keep all current tests passing. This de-risks the port without changing the game.
 3. **Then:** build the Godot version screen by screen against the same Rust core and the same JSON data, starting with the Particle Collector, where native rendering gains the most.
 
