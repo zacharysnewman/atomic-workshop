@@ -86,11 +86,15 @@ class _HomeState extends State<Home> {
                     Expanded(
                       child: IndexedStack(
                         index: game.tab.index,
+                        // Hidden tabs keep their state, but their animations stop.
                         children: [
-                          Collector(game: game, active: game.tab == Area.collector),
-                          AtomBuilder(game: game),
-                          MoleculeBuilder(game: game),
-                          Collection(game: game, settingsKey: _settings),
+                          for (final (area, screen) in [
+                            (Area.collector, Collector(game: game, active: game.tab == Area.collector)),
+                            (Area.atoms, AtomBuilder(game: game)),
+                            (Area.molecules, MoleculeBuilder(game: game)),
+                            (Area.collection, Collection(game: game, settingsKey: _settings)),
+                          ])
+                            TickerMode(enabled: game.tab == area, child: screen),
                         ],
                       ),
                     ),
