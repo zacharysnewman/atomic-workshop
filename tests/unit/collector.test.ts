@@ -20,6 +20,13 @@ describe('Particle Collector', () => {
     expect(game.shields).toBe(SHIELDS);
   });
 
+  it('fires by itself, and reports each shot for its sound', () => {
+    const game = createGame(4);
+    start(game);
+    const shots = run(game, 1).filter((e) => e.kind === 'shoot');
+    expect(shots.length).toBeGreaterThanOrEqual(3);
+  });
+
   it('does nothing before it starts', () => {
     const game = createGame(1);
     expect(step(game, 0.1, still)).toEqual([]);

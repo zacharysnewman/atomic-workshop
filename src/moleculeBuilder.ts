@@ -3,6 +3,7 @@ import { $, type Ctx } from './app';
 import { analyse, sub, type Graph } from './chem';
 import { BY_SYMBOL, MOLECULES, moleculeId, points, type MoleculeData } from './data';
 import { ELEMENT_LOOK, noBondReason } from './look';
+import { sound } from './sound';
 
 export const MAX_ATOMS = 12;
 
@@ -90,14 +91,17 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
 
   function addAtom(el: string): void {
     if (!points(el)) {
+      sound.play('deny');
       say(noBondReason(el, nameOf(el)));
       return;
     }
     if (atoms.length >= MAX_ATOMS) {
+      sound.play('deny');
       say(`The workspace holds ${MAX_ATOMS} atoms. Clear it or remove an atom first.`);
       return;
     }
     push();
+    sound.play('place', 1 + (atoms.length % 4) * 0.06);
     const n = atoms.length;
     const a = n * 2.4;
     atoms.push({ id: nextId++, el, x: W / 2 + Math.cos(a) * (n ? W * 0.26 : 0), y: H * 0.42 + Math.sin(a) * (n ? H * 0.24 : 0) });
@@ -110,6 +114,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
   }
 
   function deny(a: Atom, text: string): void {
+    sound.play('deny');
     shake = a.id;
     say(text);
     show();
@@ -141,7 +146,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     push();
     if (old) old.o++;
     else bonds.push({ a: i, b: k, o: 1 });
-    check(i);
+    if (!check(i)) sound.play('bond', old ? 1 + (old.o - 1) * 0.25 : 1);
     show();
   }
 
@@ -154,29 +159,31 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     }
     push();
     bonds = bonds.filter((x) => x !== b);
+    sound.play('break');
     say(`Bond between ${nameOf(a.el).toLowerCase()} and ${nameOf(c.el).toLowerCase()} broken. Breaking a bond always takes energy.`);
     show();
   }
 
-  function check(id: number): void {
+  /** Returns true when the group became a known molecule. */
+  function check(id: number): boolean {
     const ids = comp(id);
     const result = analyse(graphOf(ids));
     if (result.kind === 'open' || result.kind === 'over') {
       const a = at(ids[result.atom])!;
       if (result.kind === 'over') {
         say(`${nameOf(a.el)} has too many bonds. Tap one of its bonds to break it.`);
-        return;
+        return false;
       }
       const pair = bonds.find((b) => ids.includes(b.a) && b.o < 3 && free(at(b.a)!) > 0 && free(at(b.b)!) > 0);
       const hint = pair
         ? ` Add more atoms, or tap the bond between ${nameOf(at(pair.a)!.el).toLowerCase()} and ${nameOf(at(pair.b)!.el).toLowerCase()} to make it ${pair.o === 1 ? 'double' : 'triple'}.`
         : ' Add another atom to use it.';
       say(`Joined, but not finished. ${nameOf(a.el)} still has ${plural(result.free, 'free connection point')}.${hint}`);
-      return;
+      return false;
     }
     if (result.kind === 'unknown') {
       say("Every connection point is used, but this isn't one of the molecules in this game. Tap a bond to break it and try a different arrangement.");
-      return;
+      return false;
     }
     const m = result.molecule;
     const id2 = moleculeId(m);
@@ -187,7 +194,9 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     }
     won = { ids, molecule: m };
     say(isNew ? `New molecule: ${m.name.toLowerCase()}. It's in your inventory.` : `You made ${m.name.toLowerCase()} again.`);
+    sound.play('molecule', isNew ? 1 : 0.9);
     ctx.refresh();
+    return true;
   }
 
   // Position-based layout: keeps bond lengths and bond angles, and pushes loose atoms apart.
@@ -452,6 +461,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     if (!last) return;
     [atoms, bonds] = JSON.parse(last) as [Atom[], WBond[]];
     won = null;
+    sound.play('remove');
     say('Undone.');
     show();
   });
@@ -462,6 +472,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     bonds = bonds.filter((b) => b.a !== s && b.b !== s);
     atoms = atoms.filter((a) => a.id !== s);
     sel = null;
+    sound.play('remove');
     say('Atom removed.');
     show();
   });
@@ -469,6 +480,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     push();
     atoms = [];
     bonds = [];
+    sound.play('remove', 0.8);
     say('Workspace cleared.');
     show();
   });

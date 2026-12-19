@@ -45,6 +45,7 @@ export interface Shot {
 }
 
 export type GameEvent =
+  | { kind: 'shoot' }
   | { kind: 'collect'; particle: Particle; x: number; y: number }
   | { kind: 'hit'; shields: number }
   | { kind: 'wave'; wave: number }
@@ -197,6 +198,7 @@ export function step(game: Game, dt: number, input: Input): GameEvent[] {
   if (game.fireTimer <= 0 && game.shots.length < MAX_SHOTS && game.wavePause <= 0) {
     game.shots.push({ x: game.shipX, y: SHIP_Y - SHIP_RADIUS });
     game.fireTimer = SHOT_INTERVAL;
+    events.push({ kind: 'shoot' });
   }
   for (const s of game.shots) s.y -= SHOT_SPEED * dt;
   game.shots = game.shots.filter((s) => s.y > -10);
