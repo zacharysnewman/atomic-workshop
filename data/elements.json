@@ -1,5 +1,5 @@
 {
-  "note": "UNVERIFIED: written from general knowledge. Check against the IAEA LiveChart download before shipping. connectionPoints is null where an element is not used in the starter molecules. shells is for v2.",
+  "note": "Symbols, stable neutron counts and most common neutron counts checked against the IAEA LiveChart of Nuclides (nds.iaea.org) on 2026-12-19 with tests/check_iaea.py. connectionPoints is null where an element is not used in the starter molecules. shells is for v2.",
   "elements": [
     {"protons": 1, "symbol": "H", "name": "Hydrogen", "stableNeutrons": [0, 1], "commonNeutrons": 0, "shells": [1], "connectionPoints": 1},
     {"protons": 2, "symbol": "He", "name": "Helium", "stableNeutrons": [1, 2], "commonNeutrons": 2, "shells": [2], "connectionPoints": null},

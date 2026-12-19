@@ -130,3 +130,10 @@ test('reset needs two taps', async ({ page }) => {
   await expect(page.locator('#get-H')).toHaveClass(/off/);
   await expect(page.locator('#have-p')).toHaveText('0');
 });
+
+test('the footer credits the IAEA as the source of the isotope data', async ({ page }) => {
+  const errors = await open(page);
+  const credit = page.locator('footer a', { hasText: 'IAEA LiveChart of Nuclides' });
+  await expect(credit).toHaveAttribute('href', /^https:\/\/nds\.iaea\.org\//);
+  expect(errors).toEqual([]);
+});
