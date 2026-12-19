@@ -6,7 +6,9 @@ It covers the first 20 elements, hydrogen to calcium, and 25 starter molecules.
 
 ## Play it
 
-Pushes to `main` publish the game to GitHub Pages through `.github/workflows/pages.yml`. The repository's Pages source must be set to **GitHub Actions**.
+The game is hosted on GitHub Pages under the custom domain **dropkickarcade.com**, at https://dropkickarcade.com/atomic-workshop/.
+
+Pushes to `main` publish it through `.github/workflows/pages.yml`. The repository's Pages source must be set to **GitHub Actions**. The custom domain is set in the GitHub Pages settings, not in this repository. The build uses relative paths, so it works under any domain or path.
 
 ## Develop
 
