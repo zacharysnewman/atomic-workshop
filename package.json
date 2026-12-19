@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc",
     "test": "vitest run",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "parity": "PARITY_WRITE=1 vitest run tests/unit/parity.test.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

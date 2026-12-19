@@ -27,6 +27,7 @@ npm run build     # production build in dist/
 ```sh
 npm run typecheck
 npm test                                    # unit tests, one block per element and per molecule
+cargo test --manifest-path core/Cargo.toml # the shared Rust core matches the TypeScript
 npx playwright install chromium             # once
 npm run e2e                                 # browser tests on a phone-sized screen
 pip install -r tests/requirements.txt
@@ -50,6 +51,7 @@ python tests/check_iaea.py                  # checks element data against IAEA (
 | `src/craft.ts` | Collecting molecules, with copies made from inventory atoms |
 | `src/stepper.ts`, `src/celebrate.ts`, `src/sound.ts`, `src/feel.ts` | Shared systems: count controls, celebrations, sound, and game feel (haptics and screen effects) |
 | `src/store.ts` | Saved progress in `localStorage` |
+| `core/` | The game rules as a shared Rust library, for the native app. Checked against the TypeScript by `core/tests/parity.rs` |
 | `tests/unit/` | Vitest unit tests |
 | `tests/e2e/` | Playwright browser tests |
 | `tests/check_data.py` | Data checks with RDKit |
