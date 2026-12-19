@@ -45,7 +45,7 @@ Every option needs the platform tools to make store builds. iOS needs Xcode on a
 | **Fully native** (Swift, Kotlin) | Fully: SwiftUI and Compose are code | Two codebases, and iOS work needs a Mac |
 | **Unity** | Poorly | Built around its editor; scene and prefab files are awkward to write by hand |
 
-**Recommendation for a code-first workflow: Flutter + Flame,** with the same shared Rust core (through `flutter_rust_bridge`) and the same JSON data.
+**Recommendation for a code-first workflow: Flutter + Flame,** with the same shared Rust core and the same JSON data. (As built: the app calls the core through `dart:ffi` with JSON commands, the same interface the web game uses through WebAssembly, rather than `flutter_rust_bridge`.)
 
 - Each screen is one Dart widget tree, which a person or an agent can read, write and test as text.
 - The Particle Collector maps onto Flame components and Flame's particle system.

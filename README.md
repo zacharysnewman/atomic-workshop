@@ -14,7 +14,14 @@ Pushes to `main` publish it through `.github/workflows/pages.yml`. The repositor
 
 ## Develop
 
-The app is written in TypeScript and built with Vite. It needs Node 22 or later.
+The screens are written in TypeScript and built with Vite. The game rules are a Rust library in `core/`, compiled to WebAssembly. You need Node 22 or later and Rust, plus two Rust tools:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130   # the version pinned in core/Cargo.toml
+```
+
+`npm run dev`, `build`, `typecheck` and `test` rebuild the WebAssembly first (`npm run core`).
 
 ```sh
 npm ci
@@ -27,7 +34,7 @@ npm run build     # production build in dist/
 ```sh
 npm run typecheck
 npm test                                    # unit tests, one block per element and per molecule
-cargo test --manifest-path core/Cargo.toml # the shared Rust core matches the TypeScript
+cargo test --manifest-path core/Cargo.toml # the game rules, in Rust
 npx playwright install chromium             # once
 npm run e2e                                 # browser tests on a phone-sized screen
 pip install -r tests/requirements.txt
@@ -44,14 +51,15 @@ python tests/check_iaea.py                  # checks element data against IAEA (
 | `src/collector/` | Particle Collector: `game.ts` is the pure simulation, `view.ts` draws it and handles input |
 | `src/atomBuilder.ts`, `src/bench.ts` | Atom Builder screen, and the rules for moving particles between the inventory and the atom |
 | `src/moleculeBuilder.ts` | Molecule Builder workspace |
-| `src/chem.ts` | Pure chemistry rules: stability, charge, SMILES parsing and molecule matching |
+| `src/chem.ts` | Chemistry: stability, charge, SMILES parsing and molecule matching, calling the Rust core |
 | `src/data.ts`, `data/*.json` | All 118 elements and 25 starter molecules |
 | `tools/build_elements.py` | Generates `data/elements.json` from IAEA data and the `mendeleev` package |
 | `src/theme.ts`, `src/fit.ts` | Themes as data, and text that shrinks to fit its button |
 | `src/craft.ts` | Collecting molecules, with copies made from inventory atoms |
 | `src/stepper.ts`, `src/celebrate.ts`, `src/sound.ts`, `src/feel.ts` | Shared systems: count controls, celebrations, sound, and game feel (haptics and screen effects) |
 | `src/store.ts` | Saved progress in `localStorage` |
-| `core/` | The game rules as a shared Rust library, for the native app. Checked against the TypeScript by `core/tests/parity.rs` |
+| `core/` | All game rules, as a Rust library. The web game runs it as WebAssembly (`src/core.ts`), and the native app will call it too |
+| `data/levels.json` | The five levels and their goals |
 | `tests/unit/` | Vitest unit tests |
 | `tests/e2e/` | Playwright browser tests |
 | `tests/check_data.py` | Data checks with RDKit |

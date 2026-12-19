@@ -1,6 +1,6 @@
 // Game feel: haptics follow the feedback table, the settings switch them off, and Settings is one tap away.
 import { expect, test, type Page } from '@playwright/test';
-import { open, press } from './helpers';
+import { open, press, reload } from './helpers';
 
 const haptics = (page: Page) => page.evaluate(() => (window as unknown as { __hapticLog: string[] }).__hapticLog.splice(0));
 
@@ -32,7 +32,7 @@ test('actions buzz, and the Vibration setting turns it off', async ({ page }) =>
   expect(await haptics(page)).toEqual([]);
 
   // Settings are remembered.
-  await page.reload();
+  await reload(page);
   await press(page, 'tabI');
   await expect(page.locator('#feel-vibration')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#feel-effects')).toHaveAttribute('aria-pressed', 'true');

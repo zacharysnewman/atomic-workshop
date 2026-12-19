@@ -38,7 +38,19 @@ export async function open(page: Page, seed?: Seed): Promise<string[]> {
     );
   }
   await page.goto('./');
+  await ready(page);
   return errors;
+}
+
+/** Waits until the game rules (WebAssembly) have loaded and the screens are wired up. */
+export async function ready(page: Page): Promise<void> {
+  await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
+}
+
+/** Reloads the page and waits for the game to start again. */
+export async function reload(page: Page): Promise<void> {
+  await page.reload();
+  await ready(page);
 }
 
 export async function press(page: Page, id: string, times = 1): Promise<void> {

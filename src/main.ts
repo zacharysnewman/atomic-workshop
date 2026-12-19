@@ -297,3 +297,5 @@ shelf();
 atomBuilder.show();
 showTab('C');
 requestAnimationFrame(loop);
+// Everything is wired up: tests (and anything else) can wait for this.
+document.documentElement.dataset.ready = 'true';

@@ -1,6 +1,6 @@
 // Plays the whole loop on a phone-sized screen: collect particles, build atoms, make molecules.
 import { expect, test } from '@playwright/test';
-import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press } from './helpers';
+import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press, reload } from './helpers';
 
 test('collect particles in the Particle Collector', async ({ page }) => {
   const errors = await open(page);
@@ -26,7 +26,7 @@ test('collect particles in the Particle Collector', async ({ page }) => {
   expect(banked).toBeGreaterThan(0);
   // Leaving the tab pauses the game, and the particles are saved.
   await press(page, 'tabA');
-  await page.reload();
+  await reload(page);
   const saved = Number(await page.locator('#have-p').textContent()) + Number(await page.locator('#have-n').textContent()) + Number(await page.locator('#have-e').textContent());
   expect(saved).toBe(banked);
   expect(errors).toEqual([]);
@@ -97,7 +97,7 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await expect(page.locator('#undo')).toBeDisabled();
 
   // Progress survives a reload, and nothing overflows a narrow phone.
-  await page.reload();
+  await reload(page);
   await expect(page.locator('#get-O')).not.toHaveClass(/off/);
   await expect(page.locator('#mqty-water')).toHaveText('×1');
   await page.setViewportSize({ width: 360, height: 700 });

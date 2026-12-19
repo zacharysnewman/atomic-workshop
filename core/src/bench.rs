@@ -22,7 +22,7 @@ fn heaviest() -> String {
 
 pub fn verdict(progress: &Progress) -> AtomVerdict {
     let owned: HashSet<String> = progress.own.iter().cloned().collect();
-    judge_atom(progress.bench.p as u32, progress.bench.n as u32, progress.bench.e as u32, &owned)
+    judge_atom(progress.bench.p as i64, progress.bench.n as i64, progress.bench.e as i64, &owned)
 }
 
 /// Adds (`add` true) or removes one particle. Returns a message saying what went wrong, or None if it worked.

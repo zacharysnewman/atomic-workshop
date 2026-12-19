@@ -23,7 +23,7 @@ pub struct AtomVerdict {
     pub status: AtomStatus,
     /// The element's symbol, when the proton count names one.
     pub element: Option<String>,
-    pub mass_number: u32,
+    pub mass_number: i64,
     pub charge: i64,
     /// The nucleus holds together: a stable isotope, or the longest-lived one of an element with none.
     pub stable: bool,
@@ -44,11 +44,16 @@ pub fn isotope_name(element: &Element, neutrons: u32) -> String {
 }
 
 /// Judges the atom on the bench. `owned` lists the elements discovered so far: their names show; others stay a surprise.
-pub fn judge_atom(protons: u32, neutrons: u32, electrons: u32, owned: &HashSet<String>) -> AtomVerdict {
+/// Counts are signed so that any input gets an answer, as in the TypeScript.
+pub fn judge_atom(protons: i64, neutrons: i64, electrons: i64, owned: &HashSet<String>) -> AtomVerdict {
     let d = data();
-    let element = if protons == 0 { None } else { d.by_protons(protons) };
+    let element = if protons <= 0 || protons > u32::MAX as i64 {
+        None
+    } else {
+        d.by_protons(protons as u32)
+    };
     let mass_number = protons + neutrons;
-    let charge = protons as i64 - electrons as i64;
+    let charge = protons - electrons;
     let verdict = |status, stable, radioactive, collect: Option<String>, message: String| AtomVerdict {
         status,
         element: element.map(|e| e.symbol.clone()),
@@ -60,7 +65,7 @@ pub fn judge_atom(protons: u32, neutrons: u32, electrons: u32, owned: &HashSet<S
         message,
     };
     let Some(element) = element else {
-        let message = if protons > d.max_protons {
+        let message = if protons > d.max_protons as i64 {
             format!("This game stops at {} protons. Take some away.", d.max_protons)
         } else {
             "Add a proton to start an atom. The number of protons decides the element.".to_string()
@@ -72,8 +77,8 @@ pub fn judge_atom(protons: u32, neutrons: u32, electrons: u32, owned: &HashSet<S
     let label = if known { element.name.to_lowercase() } else { format!("element {protons}") };
     let stable_counts = craft_neutrons(element);
     let lasting = element.longest_lived.as_ref();
-    let lo = *stable_counts.iter().min().unwrap();
-    let hi = *stable_counts.iter().max().unwrap();
+    let lo = *stable_counts.iter().min().unwrap() as i64;
+    let hi = *stable_counts.iter().max().unwrap() as i64;
     let form = if lasting.is_some() { "longest-lasting" } else { "stable" };
     if neutrons < lo {
         let gap = lo - neutrons;
@@ -122,8 +127,12 @@ pub fn judge_atom(protons: u32, neutrons: u32, electrons: u32, owned: &HashSet<S
             format!("Too many neutrons. This {which}nucleus is unstable, so take some away. {reach} the heaviest {form} form.{note}"),
         );
     }
-    if !is_stable(element, neutrons) {
-        let who = if known { isotope_name(element, neutrons) } else { "This nucleus".to_string() };
+    if !stable_counts.iter().any(|&c| c as i64 == neutrons) {
+        let who = if known {
+            isotope_name(element, neutrons as u32)
+        } else {
+            "This nucleus".to_string()
+        };
         return verdict(
             AtomStatus::UnstableGap,
             false,
@@ -157,23 +166,23 @@ pub fn judge_atom(protons: u32, neutrons: u32, electrons: u32, owned: &HashSet<S
         if radioactive {
             format!(
                 "That's {}, neutral and the longest-lasting form of {label}.{decay} Collect it to add another {label} atom to your inventory.",
-                isotope_name(element, neutrons)
+                isotope_name(element, neutrons as u32)
             )
         } else {
             format!(
                 "That's {}, stable and neutral. Collect it to add another {label} atom to your inventory.",
-                isotope_name(element, neutrons)
+                isotope_name(element, neutrons as u32)
             )
         }
     } else if radioactive {
         format!(
             "You made a neutral atom with {} and mass number {mass_number}. This element has no stable form, but this is the one that lasts longest.{decay} Collect it to discover which element it is.",
-            plural(protons as i64, "proton")
+            plural(protons, "proton")
         )
     } else {
         format!(
             "You made a stable, neutral atom with {} and mass number {mass_number}. Collect it to discover which element it is.",
-            plural(protons as i64, "proton")
+            plural(protons, "proton")
         )
     };
     verdict(AtomStatus::Ready, true, radioactive, collect, message)

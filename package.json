@@ -11,7 +11,11 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "e2e": "playwright test --trace off",
-    "parity": "PARITY_WRITE=1 vitest run tests/unit/parity.test.ts"
+    "core": "cargo build --quiet --manifest-path core/Cargo.toml --release --target wasm32-unknown-unknown && wasm-bindgen --target web --remove-name-section --remove-producers-section --out-dir src/core-pkg core/target/wasm32-unknown-unknown/release/atomic_core.wasm",
+    "predev": "npm run core",
+    "prebuild": "npm run core",
+    "pretypecheck": "npm run core",
+    "pretest": "npm run core"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
