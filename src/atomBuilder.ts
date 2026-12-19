@@ -3,6 +3,7 @@ import { $, svgEl, type Ctx } from './app';
 import { buildAgain, collectAtom, emptyBench, maxCollect, moveParticle, verdict } from './bench';
 import type { Particle } from './collector/game';
 import { discovery } from './celebrate';
+import { holdRepeat } from './hold';
 import { BY_SYMBOL, ELEMENTS } from './data';
 import { PARTICLE_LOOK } from './look';
 import { sound } from './sound';
@@ -33,7 +34,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
 
   $('bins').innerHTML = KINDS.map((k) => {
     const { name, color } = PARTICLE_LOOK[k];
-    return `<div class="bin"><strong><span class="dot" style="background:${color}"></span>${name}</strong><output id="n-${k}"></output><small id="left-${k}"></small><div><button id="less-${k}" aria-label="Take away one of the ${name.toLowerCase()}">−</button><button id="more-${k}" aria-label="Add one of the ${name.toLowerCase()}">+</button></div></div>`;
+    return `<div class="bin"><strong><span class="dot" style="background:${color}"></span>${name}</strong><div><button id="less-${k}" aria-label="Take away one of the ${name.toLowerCase()}">−</button><output id="n-${k}"></output><button id="more-${k}" aria-label="Add one of the ${name.toLowerCase()}">+</button></div></div>`;
   }).join('');
 
   /** Returns false when the change was refused, after saying why. */
@@ -52,28 +53,6 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     show();
     ctx.refresh();
     return true;
-  }
-
-  /** Tap to act once; hold to keep acting while the action succeeds. */
-  function holdRepeat(b: HTMLButtonElement, act: () => boolean): void {
-    let timer = 0;
-    let held = false;
-    const stop = () => clearTimeout(timer);
-    b.addEventListener('pointerdown', () => {
-      held = false;
-      stop();
-      const repeat = () => {
-        held = true;
-        if (act()) timer = window.setTimeout(repeat, 120);
-      };
-      timer = window.setTimeout(repeat, 450);
-    });
-    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
-    b.addEventListener('click', () => {
-      stop();
-      if (held) held = false;
-      else act();
-    });
   }
 
   for (const k of KINDS) {
@@ -128,7 +107,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   }
 
   function show(): void {
-    const { bench, particles } = ctx.progress;
+    const { bench } = ctx.progress;
     const v = verdict(ctx.progress);
     // The name stays hidden until the element has been crafted.
     const known = !!v.element && ctx.progress.own.includes(v.element.symbol);
@@ -148,7 +127,6 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     say(v.message);
     for (const k of KINDS) {
       $(`n-${k}`).textContent = String(bench[k]);
-      $(`left-${k}`).textContent = `${particles[k]} left`;
     }
     $<HTMLButtonElement>('collect').disabled = !v.collect;
     const max = maxCollect(ctx.progress);

@@ -3,6 +3,7 @@ import { $, type Ctx } from './app';
 import { analyse, sub, type Graph } from './chem';
 import { BY_SYMBOL, MOLECULES, moleculeId, points, type MoleculeData } from './data';
 import { ELEMENT_LOOK, noBondReason } from './look';
+import { moleculeDiscovery } from './celebrate';
 import { sound } from './sound';
 
 export const MAX_ATOMS = 12;
@@ -243,8 +244,13 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
         ? `New molecule: ${m.name.toLowerCase()}. It's in your inventory. Place more atoms to build another molecule.`
         : `Another ${m.name.toLowerCase()} molecule. You now have ${have}.`,
     );
-    sound.play('molecule', isNew ? 1 : 0.9);
     syncPlaced();
+    if (isNew) {
+      // A first build gets the same fanfare as a new element. It plays its own sound.
+      ctx.celebrate(
+        moleculeDiscovery(m, ctx.progress.found.length, MOLECULES.length, () => document.getElementById('view3d')?.focus({ preventScroll: true })),
+      );
+    } else sound.play('molecule', 0.9);
     return true;
   }
 

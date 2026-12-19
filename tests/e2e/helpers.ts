@@ -57,16 +57,17 @@ export async function placedAtoms(page: Page): Promise<string[]> {
   return page.locator('#sm .atom').evaluateAll((els) => els.map((e) => e.id));
 }
 
-/** Checks the discovery celebration for an element, then closes it. */
-export async function closeCelebration(page: Page, name?: string): Promise<void> {
+export const NEW_ELEMENT = 'You discovered a new Atomic Element';
+export const NEW_MOLECULE = 'You discovered a new Molecule';
+
+/** Checks a discovery celebration (an element unless told otherwise), then closes it. */
+export async function closeCelebration(page: Page, name?: string, kicker = NEW_ELEMENT): Promise<void> {
   const overlay = page.locator('#celebrate');
   await expect(overlay).toBeVisible();
-  await expect(overlay).toContainText('You discovered a new Atomic Element');
+  await expect(overlay).toContainText(kicker);
   if (name) await expect(page.locator('#c-name')).toHaveText(name);
   await expect(page.locator('#celebrate-close')).toBeFocused();
   await page.click('#celebrate-close');
   // It closes, unless a queued celebration, such as a level complete, takes its place.
-  await expect
-    .poll(async () => (await overlay.isHidden()) || !(await overlay.textContent())?.includes('You discovered a new Atomic Element'))
-    .toBe(true);
+  await expect.poll(async () => (await overlay.isHidden()) || !(await overlay.textContent())?.includes(kicker)).toBe(true);
 }

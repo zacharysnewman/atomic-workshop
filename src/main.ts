@@ -8,12 +8,13 @@ import { BY_SYMBOL, ELEMENTS, MOLECULES, moleculeId } from './data';
 import { ELEMENT_LOOK, PARTICLE_LOOK } from './look';
 import { initCelebration } from './celebrate';
 import { LEVELS, currentLevel, levelsComplete, nextGoal, type Where } from './levels';
+import { initMakeMore } from './makeMore';
 import { initMoleculeBuilder } from './moleculeBuilder';
 import { initViewer } from './viewer';
 import { initSoundToggle } from './sound';
 import { freshProgress, loadProgress, saveProgress } from './store';
 
-const TABS: Tab[] = ['C', 'A', 'M'];
+const TABS: Tab[] = ['C', 'A', 'M', 'I'];
 
 const ctx: Ctx = {
   progress: loadProgress(),
@@ -34,8 +35,9 @@ const ctx: Ctx = {
 const collector = initCollector(ctx);
 const atomBuilder = initAtomBuilder(ctx);
 const molecules = initMoleculeBuilder(ctx);
+const makeMore = initMakeMore(ctx);
 
-const WHERE: Record<Where, string> = { C: 'Open the Particle Collector', A: 'Open the Atom Builder', M: 'Open the Molecule Builder' };
+const WHERE: Record<Where, string> = { C: 'Go to Particles', A: 'Go to Atoms', M: 'Go to Molecules' };
 let shownLevel = -1;
 
 /** Draws the level panel: the level, its goals and the next thing to do. */
@@ -113,10 +115,17 @@ function craftHint(symbol: string): string {
 function shelf(): void {
   const { own, found, particles, atoms, molecules: made } = ctx.progress;
   const keep = document.activeElement?.id;
-  $('parts').innerHTML = PARTICLES.map((k) => {
-    const l = PARTICLE_LOOK[k];
-    return `<div class="pslot"><span class="dot big" style="background:${l.color}">${l.sign}</span><span><b id="have-${k}">${particles[k]}</b><small>${l.name}</small></span></div>`;
-  }).join('');
+  // Always on screen at the top, so counts can be read without scrolling. Nothing here needs a tap.
+  const total = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
+  const chip = (id: string, n: number, label: string, mark: string) =>
+    `<span class="chip"><span>${mark}<b id="${id}">${n}</b></span><small>${label}</small></span>`;
+  $('parts').innerHTML =
+    PARTICLES.map((k) => {
+      const l = PARTICLE_LOOK[k];
+      return chip(`have-${k}`, particles[k], l.name.toLowerCase(), `<span class="dot" style="background:${l.color}" aria-hidden="true"></span>`);
+    }).join('') +
+    chip('have-atoms', total(atoms), 'atoms', '<span class="dot ring" aria-hidden="true"></span>') +
+    chip('have-mols', total(made), 'molecules', '<span class="dot ring double" aria-hidden="true"></span>');
   $('atoms').innerHTML = ELEMENTS.map((e) => {
     const on = own.includes(e.symbol);
     const k = ELEMENT_LOOK[e.symbol];
@@ -159,6 +168,7 @@ function shelf(): void {
       document.getElementById(`get-${e.symbol}`)?.focus({ preventScroll: true });
     });
   }
+  makeMore.show();
   // Rebuilding the inventory would drop keyboard focus, so put it back.
   if (keep && keep !== document.activeElement?.id) document.getElementById(keep)?.focus({ preventScroll: true });
 }

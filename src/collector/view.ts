@@ -1,6 +1,7 @@
 // Draws the Particle Collector on a canvas and wires up touch, mouse and keyboard.
 import { $, type Ctx } from '../app';
 import { PARTICLE_LOOK, particleWord } from '../look';
+import { PARTICLE_VAR, cssColor, onTheme, theme } from '../theme';
 import { sound } from '../sound';
 import {
   HEIGHT,
@@ -63,14 +64,23 @@ export function initCollector(ctx: Ctx): Collector {
   function resize(): void {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     scale = rect.width / WIDTH;
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
-    g!.setTransform(dpr * scale, 0, 0, dpr * (rect.height / HEIGHT), 0, 0);
+    if (theme().pixel) {
+      // Pixel themes draw at half the game's resolution and let CSS scale it up with hard edges.
+      canvas.width = WIDTH / 2;
+      canvas.height = HEIGHT / 2;
+      g!.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    } else {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      g!.setTransform(dpr * scale, 0, 0, dpr * (rect.height / HEIGHT), 0, 0);
+    }
     draw();
   }
   new ResizeObserver(resize).observe(canvas);
+  onTheme(resize);
+  const font = (size: number) => `600 ${size}px ${cssColor('--font')}`;
 
   function hud(): void {
     for (const k of PARTICLES) $(`run-${k}`).textContent = String(game.run[k]);
@@ -134,7 +144,7 @@ export function initCollector(ctx: Ctx): Collector {
         ctx.progress.particles[ev.particle]++;
         ctx.progress.collected++;
         changed = true;
-        popups.push({ text: `+1 ${PARTICLE_LOOK[ev.particle].one}`, color: PARTICLE_LOOK[ev.particle].color, x: ev.x, y: ev.y, age: 0 });
+        popups.push({ text: `+1 ${PARTICLE_LOOK[ev.particle].one}`, color: cssColor(PARTICLE_VAR[ev.particle]), x: ev.x, y: ev.y, age: 0 });
       } else if (ev.kind === 'hit') {
         sound.play('hit');
         msg.textContent = ev.shields
@@ -177,19 +187,37 @@ export function initCollector(ctx: Ctx): Collector {
   function particle(type: Particle, x: number, y: number): void {
     const r = RADIUS[type];
     const look = PARTICLE_LOOK[type];
+    const fill = cssColor(PARTICLE_VAR[type]);
+    const look2 = theme().id;
     g!.beginPath();
     g!.arc(x, y, r, 0, Math.PI * 2);
-    g!.fillStyle = look.color;
-    g!.fill();
-    const shine = g!.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, r);
-    shine.addColorStop(0, 'rgba(255,255,255,.65)');
-    shine.addColorStop(0.5, 'rgba(255,255,255,0)');
-    shine.addColorStop(1, 'rgba(23,50,58,.4)');
-    g!.fillStyle = shine;
-    g!.fill();
+    if (look2 === 'vector') {
+      // Outlines only, with a glow.
+      g!.shadowColor = fill;
+      g!.shadowBlur = 8;
+      g!.strokeStyle = fill;
+      g!.lineWidth = 2;
+      g!.stroke();
+      g!.shadowBlur = 0;
+    } else {
+      g!.fillStyle = fill;
+      g!.fill();
+      if (theme().pixel) {
+        g!.strokeStyle = cssColor('--outline');
+        g!.lineWidth = 2;
+        g!.stroke();
+      } else {
+        const shine = g!.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, r);
+        shine.addColorStop(0, 'rgba(255,255,255,.65)');
+        shine.addColorStop(0.5, 'rgba(255,255,255,0)');
+        shine.addColorStop(1, 'rgba(23,50,58,.4)');
+        g!.fillStyle = shine;
+        g!.fill();
+      }
+    }
     if (look.sign) {
-      g!.fillStyle = '#17323a';
-      g!.font = `600 ${type === 'e' ? 13 : 17}px Fredoka, "Trebuchet MS", sans-serif`;
+      g!.fillStyle = look2 === 'vector' ? fill : cssColor('--pi');
+      g!.font = font(type === 'e' ? 13 : 17);
       g!.textAlign = 'center';
       g!.textBaseline = 'middle';
       g!.fillText(look.sign, x, y + 1);
@@ -198,7 +226,7 @@ export function initCollector(ctx: Ctx): Collector {
 
   function draw(): void {
     g!.clearRect(0, 0, WIDTH, HEIGHT);
-    g!.fillStyle = 'rgba(255,255,255,.55)';
+    g!.fillStyle = cssColor('--star');
     for (const s of stars) {
       const y = game.calm ? s.y : (s.y + game.time * s.v) % HEIGHT;
       g!.beginPath();
@@ -206,7 +234,7 @@ export function initCollector(ctx: Ctx): Collector {
       g!.fill();
     }
     for (const e of game.enemies) if (e.mode !== 'wait') particle(e.type, e.x, e.y);
-    g!.strokeStyle = '#ffd84a';
+    g!.strokeStyle = cssColor('--sun');
     g!.lineWidth = 4;
     g!.lineCap = 'round';
     for (const s of game.shots) {
@@ -221,14 +249,14 @@ export function initCollector(ctx: Ctx): Collector {
       const x = game.shipX;
       const y = SHIP_Y;
       g!.globalAlpha = game.invulnerable > 0 ? 0.6 : 1;
-      g!.fillStyle = '#fff7e6';
+      g!.fillStyle = cssColor('--ship');
       g!.beginPath();
       g!.moveTo(x, y - SHIP_RADIUS - 4);
       g!.lineTo(x + SHIP_RADIUS + 6, y + SHIP_RADIUS - 2);
       g!.quadraticCurveTo(x, y + 4, x - SHIP_RADIUS - 6, y + SHIP_RADIUS - 2);
       g!.closePath();
       g!.fill();
-      g!.fillStyle = '#ffd84a';
+      g!.fillStyle = cssColor('--sun');
       g!.beginPath();
       g!.arc(x, y + 1, 5, 0, Math.PI * 2);
       g!.fill();
@@ -236,7 +264,7 @@ export function initCollector(ctx: Ctx): Collector {
     }
     g!.textAlign = 'center';
     g!.textBaseline = 'middle';
-    g!.font = '600 14px Fredoka, "Trebuchet MS", sans-serif';
+    g!.font = font(14);
     for (const p of popups) {
       g!.globalAlpha = 1 - p.age / 0.9;
       g!.fillStyle = p.color;
@@ -244,8 +272,8 @@ export function initCollector(ctx: Ctx): Collector {
     }
     g!.globalAlpha = 1;
     if (game.status === 'playing' && game.wavePause > 0) {
-      g!.fillStyle = '#fff';
-      g!.font = '600 22px Fredoka, "Trebuchet MS", sans-serif';
+      g!.fillStyle = cssColor('--ink');
+      g!.font = font(22);
       g!.fillText(`Wave ${game.wave + 1}`, WIDTH / 2, HEIGHT * 0.4);
     }
   }

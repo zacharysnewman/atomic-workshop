@@ -14,12 +14,14 @@
 <header>
   <h1>Atom workshop</h1>
   <button id="sound" class="sound" aria-pressed="true">🔊</button>
-  <div class="tabs" role="tablist" aria-label="Workshop areas">
-    <button role="tab" id="tabC" aria-controls="viewC">Particles</button>
-    <button role="tab" id="tabA" aria-controls="viewA">Atoms</button>
-    <button role="tab" id="tabM" aria-controls="viewM">Molecules</button>
-  </div>
 </header>
+<div class="stock" id="parts" role="status" aria-label="Your inventory"></div>
+<nav class="tabs" role="tablist" aria-label="Workshop areas">
+  <button role="tab" id="tabC" aria-controls="viewC">Particles</button>
+  <button role="tab" id="tabA" aria-controls="viewA">Atoms</button>
+  <button role="tab" id="tabM" aria-controls="viewM">Molecules</button>
+  <button role="tab" id="tabI" aria-controls="viewI">Collection</button>
+</nav>
 <section class="level" id="level" aria-label="Level">
   <button id="levelToggle" class="level-head" aria-expanded="false" aria-controls="levelBody"><span id="levelTitle"></span><span id="levelCount"></span></button>
   <div id="levelBody" class="level-body" hidden><p id="levelIntro"></p><ul id="levelGoals"></ul></div>
@@ -58,15 +60,23 @@
   <div class="stage"><svg id="sm" aria-label="Molecule workspace"></svg><p id="hint">Tap an atom below to place it here.</p></div>
   <div class="side"><div id="win" aria-live="polite" hidden></div><p class="msg" id="msgM" aria-live="polite"></p>
     <div class="palette" id="palette" role="group" aria-label="Add an atom"></div>
-    <div class="row"><button id="undo">Undo</button><button id="remove">Remove atom</button><button id="clear">Clear</button></div></div>
+    <div class="row"><button id="undo">Undo</button><button id="remove">Remove atom</button><button id="clear">Clear</button></div>
+    <section class="make" aria-labelledby="make-title"><h2 id="make-title">Make more</h2>
+      <div class="recipes" id="recipes" role="group" aria-label="Choose a molecule to make"></div>
+      <p class="note" id="recipe"></p>
+      <div class="count" role="group" aria-labelledby="mcount-label"><span id="mcount-label">How many</span><button id="mcount-min" aria-label="Make the fewest: 1">Min</button><button id="mcount-less" aria-label="Make one fewer">−</button><output id="mcount" aria-live="polite">1</output><button id="mcount-more" aria-label="Make one more">+</button><button id="mcount-max" aria-label="Make as many as your atoms allow">Max</button></div>
+      <button class="go" id="make">Make</button>
+      <p class="msg" id="msgMake" aria-live="polite"></p>
+    </section></div>
 </section>
 
-<section class="shelf" aria-label="Inventory">
-  <h2>Your particles</h2><div class="slots parts" id="parts"></div>
-  <h2>Your atoms</h2><div class="slots els" id="atoms"></div>
-  <h2>Your molecules</h2><div class="slots mol" id="mols"></div>
+<section class="view" id="viewI" role="tabpanel" aria-labelledby="tabI" hidden>
+  <div class="shelf" aria-label="Your collection">
+    <h2>Your atoms</h2><div class="slots els" id="atoms"></div>
+    <h2>Your molecules</h2><div class="slots mol" id="mols"></div>
+  </div>
+  <footer><p>Sizes are not to scale, and electrons are shown as a loose cloud. Building atoms takes nuclear reactions, like those in stars. Joining atoms is chemistry. Isotope data: <a href="https://nds.iaea.org/relnsd/vcharthtml/VChartHTML.html">IAEA LiveChart of Nuclides</a>.</p><button id="reset">Reset progress</button></footer>
 </section>
-<footer><p>Sizes are not to scale, and electrons are shown as a loose cloud. Building atoms takes nuclear reactions, like those in stars. Joining atoms is chemistry. Isotope data: <a href="https://nds.iaea.org/relnsd/vcharthtml/VChartHTML.html">IAEA LiveChart of Nuclides</a>.</p><button id="reset">Reset progress</button></footer>
 </main>
 <div id="celebrate" class="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrate-title c-name" aria-describedby="c-iso c-count" hidden>
   <div class="rays" aria-hidden="true"></div>
