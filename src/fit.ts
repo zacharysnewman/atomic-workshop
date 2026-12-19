@@ -12,7 +12,6 @@ export const FIT: readonly string[] = [
   '.count output',
   '.row button',
   '.go',
-  '.recipes button',
   '.slot.el small',
   '.slot small',
   '.tile b',

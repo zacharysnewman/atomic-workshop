@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyse, countAtoms, formula, identify, parseSmiles, sameStructure, type Graph } from '../../src/chem';
-import { maxMolecules, makeMolecules, recipe, recipeText } from '../../src/craft';
+import { collectMolecules, maxMolecules, recipe, recipeText } from '../../src/craft';
 import { BY_SYMBOL, MOLECULES, moleculeId, points } from '../../src/data';
 import { freshProgress } from '../../src/store';
 
@@ -34,21 +34,27 @@ describe.each(MOLECULES.map((m) => [m.name, m] as const))('%s', (_, m) => {
     p.atoms = Object.fromEntries(Object.entries(want).map(([sym, n]) => [sym, n * 3]));
     p.atoms[recipe(m)[0][0]] += 1;
     expect(maxMolecules(p, m)).toBe(3);
-    expect(makeMolecules(p, m, 1).message).toContain('Molecule Builder first');
-
-    p.found = [id];
-    const short = makeMolecules(p, m, 4);
+    // Collecting the hand-built one plus 4 copies needs atoms for 4: one short.
+    const short = collectMolecules(p, m, 5);
     expect(short.ok).toBe(false);
-    expect(short.message).toContain(`short of making 4 ${m.name.toLowerCase()} molecules`);
+    expect(short.message).toContain(`short of 4 more ${m.name.toLowerCase()} molecules`);
     expect(short.message).toContain('Atom Builder');
     expect(p.atoms[recipe(m)[0][0]]).toBe(want[recipe(m)[0][0]] * 3 + 1);
+    expect(p.found).toEqual([]);
 
-    const made = makeMolecules(p, m, 3);
-    expect(made).toMatchObject({ ok: true, made: 3 });
-    expect(made.message).toContain('You now have 3');
-    expect(p.molecules[id]).toBe(3);
+    // The built one plus 3 copies: the first collect is a discovery.
+    const made = collectMolecules(p, m, 4);
+    expect(made).toMatchObject({ ok: true, made: 4, first: true, have: 4 });
+    expect(made.message).toContain('the one you built, plus 3 made from');
+    expect(p.found).toEqual([id]);
+    expect(p.molecules[id]).toBe(4);
     expect(maxMolecules(p, m)).toBe(0);
     expect(Object.values(p.atoms).reduce((a, b) => a + b, 0)).toBe(1);
+
+    // Just the built one, needing no spare atoms.
+    const one = collectMolecules(p, m, 1);
+    expect(one).toMatchObject({ ok: true, made: 1, first: false, have: 5 });
+    expect(one.message).toBe(`${m.name} is in your inventory. You now have 5.`);
   });
 
   it('has the atoms its formula says', () => {

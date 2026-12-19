@@ -73,6 +73,7 @@ test('level 3: one, two and three bonds', async ({ page }) => {
       await tapAtom(page, b);
     }
     // Each is a new molecule. The level celebration waits behind the last one.
+    await press(page, 'collectM');
     await closeCelebration(page, name, NEW_MOLECULE);
   }
   await expectText(page, 'celebrate-title', 'Level 3 complete');

@@ -39,8 +39,10 @@ test('every part of the game makes sound, and mute silences it', async ({ page }
   await tapAtom(page, o);
   await tapAtom(page, h2);
   await tapAtom(page, o);
-  // The first water is a discovery, with its own fanfare.
-  expect(await log(page)).toEqual(['place', 'place', 'place', 'tap', 'bond', 'tap', 'discover']);
+  // A finished molecule is ready to collect. The first water collected is a discovery, with its own fanfare.
+  expect(await log(page)).toEqual(['place', 'place', 'place', 'tap', 'bond', 'tap', 'ready']);
+  await press(page, 'collectM');
+  expect(await log(page)).toEqual(['discover']);
   await closeCelebration(page, 'Water', NEW_MOLECULE);
   await log(page);
   await tapAtom(page, h1);

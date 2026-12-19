@@ -1,4 +1,4 @@
-# Game feel ("juice") for Atomic Workshop
+# Game feel ("juice") for Atomic Sailor
 
 Research into what makes games feel good to play — visual effects, sound, haptics and motion — and how to add it here. Written December 2026.
 

@@ -21,8 +21,12 @@ for (const m of MOLECULES) {
         await tapAtom(page, ids[b.b]);
       }
     }
+    // A finished molecule waits to be collected, and stays unnamed until then.
+    await expectText(page, 'msgM', 'Collect it to discover which one it is');
+    await expect(page.locator('#viewM')).not.toContainText(m.name);
+    await press(page, 'collectM');
     await expectText(page, 'win', m.name);
-    // A first build is a discovery.
+    // A first collect is a discovery.
     await expectText(page, 'c-count', `1 of ${MOLECULES.length} molecules discovered`);
     await closeCelebration(page, m.name, NEW_MOLECULE);
     await expect(page.locator('#mols')).toContainText(m.name);
@@ -45,10 +49,10 @@ test('ethanol and dimethyl ether are different molecules', async ({ page }) => {
     await tapAtom(page, ids[b.a]);
     await tapAtom(page, ids[b.b]);
   }
+  await press(page, 'collectM');
   await expectText(page, 'win', 'Dimethyl ether');
   await expectText(page, 'c-count', `2 of ${MOLECULES.length} molecules discovered`);
   await closeCelebration(page, 'Dimethyl ether', NEW_MOLECULE);
-  await expectText(page, 'msgM', 'New molecule');
 });
 
 test('failed joins say which atom and why', async ({ page }) => {
@@ -60,6 +64,7 @@ test('failed joins say which atom and why', async ({ page }) => {
   const [a, b, c] = await placedAtoms(page);
   await tapAtom(page, a);
   await tapAtom(page, b);
+  await press(page, 'collectM');
   await expectText(page, 'win', 'Hydrogen');
   await closeCelebration(page, 'Hydrogen', NEW_MOLECULE);
   await tapAtom(page, c);
@@ -130,6 +135,7 @@ test('atoms come from the inventory and go back when unused', async ({ page }) =
   const [a2, b2] = await centre(y);
   expect(x1 + y1 + x2 + y2).toBeTruthy();
   await page.mouse.click((a1 + a2) / 2, (b1 + b2) / 2);
+  await press(page, 'collectM');
   await expectText(page, 'win', 'Oxygen');
   await closeCelebration(page, 'Oxygen', NEW_MOLECULE);
   await expect(page.locator('#mqty-oxygen')).toHaveText('×1');
@@ -149,11 +155,11 @@ test('a second molecule adds to the count', async ({ page }) => {
     const ids = (await placedAtoms(page)).slice(-2);
     await tapAtom(page, ids[0]);
     await tapAtom(page, ids[1]);
+    await press(page, 'collectM');
     await expect(page.locator('#mqty-hydrogen')).toHaveText(`×${n}`);
     // Only the first one is a discovery.
     if (n === 1) await closeCelebration(page, 'Hydrogen', NEW_MOLECULE);
     else await expect(page.locator('#celebrate')).toBeHidden();
   }
-  await expectText(page, 'msgM', 'Another hydrogen molecule. You now have 2');
-  await expectText(page, 'win', 'You have 2');
+  await expectText(page, 'win', 'Hydrogen is in your inventory. You now have 2.');
 });

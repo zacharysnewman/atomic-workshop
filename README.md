@@ -1,4 +1,6 @@
-# Atomic Workshop
+# Atomic Sailor
+
+*Atomic Sailor* is the working title. The repository and web address still use the earlier name, `atomic-workshop`, and saved games keep their `atom-workshop-` storage keys.
 
 A browser game that teaches chemistry by building. Players collect protons, neutrons and electrons in a shooter-style Particle Collector, build atoms from them, then join atoms into molecules.
 
@@ -45,7 +47,7 @@ python tests/check_iaea.py                  # checks element data against IAEA (
 | `src/data.ts`, `data/*.json` | All 118 elements and 25 starter molecules |
 | `tools/build_elements.py` | Generates `data/elements.json` from IAEA data and the `mendeleev` package |
 | `src/theme.ts`, `src/fit.ts` | Themes as data, and text that shrinks to fit its button |
-| `src/craft.ts`, `src/makeMore.ts` | Making more of a known molecule from atoms |
+| `src/craft.ts` | Collecting molecules, with copies made from inventory atoms |
 | `src/stepper.ts`, `src/celebrate.ts`, `src/sound.ts`, `src/feel.ts` | Shared systems: count controls, celebrations, sound, and game feel (haptics and screen effects) |
 | `src/store.ts` | Saved progress in `localStorage` |
 | `tests/unit/` | Vitest unit tests |

@@ -128,12 +128,6 @@ svg text { font-family: var(--font); font-weight: 600; pointer-events: none; }
 .palette p { color: var(--soft); font-size: 15px; }
 
 /* Make more */
-.make { background: var(--stage); border-radius: 22px; padding: 12px; display: grid; gap: 8px; }
-.make .count { background: none; padding: 0; }
-.recipes { display: flex; flex-wrap: wrap; gap: 6px; }
-.recipes button { min-width: 56px; padding: 6px 10px; font-weight: 600; background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--glow); }
-.recipes [aria-pressed='true'] { background: var(--card); color: var(--dark); box-shadow: none; }
-.make .msg:empty { display: none; }
 
 /* Inventory */
 #viewI { grid-template-columns: minmax(0, 1fr); }
@@ -254,24 +248,23 @@ button.fit { text-align: center; }
 
 /* glow: no fills, just bright outlines that glow, like a vector screen. */
 .trait-glow body { text-shadow: 0 0 6px color-mix(in srgb, currentColor 55%, transparent); }
-.trait-glow button, .trait-glow .chip, .trait-glow .tabs, .trait-glow .level, .trait-glow .stage, .trait-glow .bin, .trait-glow .count, .trait-glow .shelf, .trait-glow .make,
+.trait-glow button, .trait-glow .chip, .trait-glow .tabs, .trait-glow .level, .trait-glow .stage, .trait-glow .bin, .trait-glow .count, .trait-glow .shelf,
 .trait-glow .tile, .trait-glow .card, .trait-glow #win, .trait-glow .ccard, .trait-glow .vcard, .trait-glow .slot, .trait-glow .theme {
   box-shadow: inset 0 0 0 1px var(--line), 0 0 10px -3px var(--line);
 }
-.trait-glow .go, .trait-glow .tabs [aria-selected='true'], .trait-glow .recipes [aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--sun), inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--sun), 0 0 12px -2px var(--sun); color: var(--sun); }
-.trait-glow .ball .body { fill: var(--bg); stroke: var(--c); stroke-width: 2.5; filter: drop-shadow(0 0 3px var(--c)); }
+.trait-glow .go, .trait-glow .tabs [aria-selected='true'], .trait-glow .trait-glow .ball .body { fill: var(--bg); stroke: var(--c); stroke-width: 2.5; filter: drop-shadow(0 0 3px var(--c)); }
 .trait-glow .ball .lbl { fill: var(--c); }
 .trait-glow .ball .sh { display: none; }
 .trait-glow .dot, .trait-glow .slot i, .trait-glow .palette button { box-shadow: 0 0 6px var(--line); }
 
 /* outline: a solid border on every panel and button. */
-.trait-outline button, .trait-outline .chip, .trait-outline .level, .trait-outline .stage, .trait-outline .bin, .trait-outline .count, .trait-outline .shelf, .trait-outline .make,
+.trait-outline button, .trait-outline .chip, .trait-outline .level, .trait-outline .stage, .trait-outline .bin, .trait-outline .count, .trait-outline .shelf,
 .trait-outline .tile, .trait-outline .card, .trait-outline #win, .trait-outline .slot, .trait-outline .theme { box-shadow: inset 0 0 0 2px var(--line); }
 .trait-outline .tabs { box-shadow: 0 -2px 0 var(--line); }
 .trait-outline .ccard, .trait-outline .vcard { box-shadow: 0 0 0 3px var(--line), 0 0 0 6px var(--sun); }
 
 /* frame: double-line borders, like an arcade maze. */
-.trait-frame .chip, .trait-frame .level, .trait-frame .stage, .trait-frame .bin, .trait-frame .count, .trait-frame .shelf, .trait-frame .make, .trait-frame #win, .trait-frame .ccard, .trait-frame .vcard {
+.trait-frame .chip, .trait-frame .level, .trait-frame .stage, .trait-frame .bin, .trait-frame .count, .trait-frame .shelf, .trait-frame #win, .trait-frame .ccard, .trait-frame .vcard {
   box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px var(--bg), inset 0 0 0 6px var(--line);
 }
 .trait-frame button, .trait-frame .tile, .trait-frame .card, .trait-frame .slot, .trait-frame .theme { box-shadow: inset 0 0 0 2px var(--line); }
@@ -281,13 +274,13 @@ button.fit { text-align: center; }
 
 /* bevel: raised blocks with a light top-left edge, a dark bottom-right edge and a black outline. */
 .trait-bevel body { text-shadow: 1px 1px 0 #0009; }
-.trait-bevel button, .trait-bevel .chip, .trait-bevel .level, .trait-bevel .bin, .trait-bevel .count, .trait-bevel .shelf, .trait-bevel .make,
+.trait-bevel button, .trait-bevel .chip, .trait-bevel .level, .trait-bevel .bin, .trait-bevel .count, .trait-bevel .shelf,
 .trait-bevel .tile, .trait-bevel .card, .trait-bevel #win, .trait-bevel .slot, .trait-bevel .theme, .trait-bevel .stage, .trait-bevel .ccard, .trait-bevel .vcard {
   box-shadow: 0 0 0 2px var(--line), inset 2px 2px 0 #fff4, inset -2px -2px 0 #0007;
 }
 .trait-bevel .stage { box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--sun), inset 0 0 0 4px #0008; }
 .trait-bevel .go, .trait-bevel .tabs [aria-selected='true'] { text-shadow: none; box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 #fff8, inset 0 -2px 0 #0006; }
-.trait-bevel .chip, .trait-bevel .bin, .trait-bevel .count, .trait-bevel .shelf, .trait-bevel .make, .trait-bevel .level { background: var(--card); }
+.trait-bevel .chip, .trait-bevel .bin, .trait-bevel .count, .trait-bevel .shelf, .trait-bevel .level { background: var(--card); }
 .trait-outline .dot, .trait-frame .dot, .trait-bevel .dot, .trait-outline .tswatch i { box-shadow: 0 0 0 1.5px var(--outline); }
 .trait-pixel .tabs button { padding: 8px 2px; }
 

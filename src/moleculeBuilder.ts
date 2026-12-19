@@ -1,4 +1,5 @@
 // The Molecule Builder tab: a workspace where collected atoms are dragged or tapped together.
+// Like the Atom Builder, a molecule is built by hand, then collected, with a count to collect copies at once.
 import { $, type Ctx } from './app';
 import { analyse, sub, type Graph } from './chem';
 import { BY_SYMBOL, MOLECULES, moleculeId, points, type MoleculeData } from './data';
@@ -7,6 +8,8 @@ import { ball, shadeGradient } from './sprite';
 import { elementLook } from './theme';
 import { moleculeDiscovery } from './celebrate';
 import { feel } from './feel';
+import { collectMolecules, maxMolecules } from './craft';
+import { createStepper } from './stepper';
 
 export const MAX_ATOMS = 12;
 
@@ -31,6 +34,8 @@ export interface MoleculeBuilder {
   addAtom(el: string): void;
   say(text: string): void;
   reset(): void;
+  /** Updates the count and Collect button after the inventory changes. */
+  sync(): void;
   readonly empty: boolean;
 }
 
@@ -210,7 +215,88 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     show();
   }
 
-  /** Returns true when the group became a known molecule. */
+  /** The first finished, known molecule on the workspace that has not been collected yet. */
+  function ready(): { ids: number[]; molecule: MoleculeData } | null {
+    const seen = new Set<number>();
+    for (const a of live()) {
+      if (seen.has(a.id)) continue;
+      const ids = comp(a.id);
+      for (const i of ids) seen.add(i);
+      const result = analyse(graphOf(ids));
+      if (result.kind === 'known') return { ids, molecule: result.molecule };
+    }
+    return null;
+  }
+
+  const count = createStepper({
+    id: 'mcount',
+    maxLabel: 'Collect as many as your atoms allow',
+    max: () => {
+      const r = ready();
+      return r ? 1 + maxMolecules(ctx.progress, r.molecule) : 1;
+    },
+    say,
+    fewest: 'You are already collecting 1, the fewest you can collect. Tap + or Max to collect more at once.',
+    most: (max) => {
+      const r = ready();
+      if (!r) return 'Finish a molecule first. Then you can collect copies of it, made from atoms in your inventory.';
+      const name = r.molecule.name.toLowerCase();
+      return max === 1
+        ? `You have no spare atoms for another ${name}. Build more in the Atom Builder to collect more at once.`
+        : `${max} is the most: the one you built, plus ${max - 1} from your atoms. Build more atoms in the Atom Builder to collect more.`;
+    },
+    onChange: () => syncCollect(),
+  });
+
+  function syncCollect(): void {
+    const r = ready();
+    count.sync();
+    const known = r && ctx.progress.found.includes(moleculeId(r.molecule));
+    $('collectM').textContent = known ? `Collect ${count.value} ${r.molecule.name.toLowerCase()}` : count.value > 1 ? `Collect ${count.value} molecules` : 'Collect molecule';
+  }
+
+  function collect(): void {
+    const r = ready();
+    if (!r) {
+      // The finished-molecule card hides messages, so put it away first.
+      if (won) {
+        won = null;
+        show();
+      }
+      feel('deny');
+      say(
+        live().length
+          ? 'Nothing to collect yet. Join atoms until no yellow knobs are left and the shape is one of the molecules in this game.'
+          : 'Nothing to collect yet. Place atoms and join them into a molecule first.',
+      );
+      return;
+    }
+    const m = r.molecule;
+    const result = collectMolecules(ctx.progress, m, count.value);
+    if (!result.ok) {
+      feel('deny');
+      say(result.message);
+      return;
+    }
+    // The atoms now belong to the molecule, which is in the inventory. It stays in view until the next atom is placed.
+    for (const i of r.ids) at(i)!.done = m.name;
+    hist = [];
+    sel = null;
+    won = r;
+    count.reset();
+    say(result.message);
+    syncPlaced();
+    if (result.first) {
+      // A first collect gets the same fanfare as a new element. It plays its own sound.
+      ctx.celebrate(
+        moleculeDiscovery(m, ctx.progress.found.length, MOLECULES.length, () => document.getElementById('view3d')?.focus({ preventScroll: true })),
+      );
+    } else feel('molecule', { pitch: 0.9, el: svg });
+    show();
+    if (won) $('win').querySelector('.have')!.textContent = result.message;
+  }
+
+  /** Returns true when the group became a known molecule, ready to collect. */
   function check(id: number): boolean {
     const ids = comp(id);
     const result = analyse(graphOf(ids));
@@ -232,27 +318,15 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
       return false;
     }
     const m = result.molecule;
-    const id2 = moleculeId(m);
-    const isNew = !ctx.progress.found.includes(id2);
-    if (isNew) ctx.progress.found.push(id2);
-    const have = (ctx.progress.molecules[id2] ?? 0) + 1;
-    ctx.progress.molecules[id2] = have;
-    // The atoms now belong to the molecule, which is in the inventory. It stays in view until the next atom is placed.
-    for (const i of ids) at(i)!.done = m.name;
-    hist = [];
-    won = { ids, molecule: m };
+    // Finished, but not yet in the inventory: the player collects it, like an atom.
+    count.reset();
+    // Like elements, a molecule's name stays hidden until it is first collected.
     say(
-      isNew
-        ? `New molecule: ${m.name.toLowerCase()}. It's in your inventory. Place more atoms to build another molecule.`
-        : `Another ${m.name.toLowerCase()} molecule. You now have ${have}.`,
+      ctx.progress.found.includes(moleculeId(m))
+        ? `That's ${m.name.toLowerCase()}, ${sub(m.formula)}. Collect it to add it to your inventory, or set a count to collect more at once.`
+        : 'Every connection point is used, and this is a molecule in the game. Collect it to discover which one it is.',
     );
-    syncPlaced();
-    if (isNew) {
-      // A first build gets the same fanfare as a new element. It plays its own sound.
-      ctx.celebrate(
-        moleculeDiscovery(m, ctx.progress.found.length, MOLECULES.length, () => document.getElementById('view3d')?.focus({ preventScroll: true })),
-      );
-    } else feel('molecule', { pitch: 0.9, el: $('sm') });
+    feel('ready', { el: svg });
     return true;
   }
 
@@ -380,6 +454,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     $('win').hidden = !won;
     msg.hidden = !!won;
     if (won) $('win').innerHTML = `<b>${won.molecule.name}, ${sub(won.molecule.formula)}</b><p>${won.molecule.fact}</p><p class="have">You have ${ctx.progress.molecules[moleculeId(won.molecule)] ?? 0}.</p><button id="view3d" class="go">See it in 3D</button>`;
+    syncCollect();
     if (keep && /^[ab]\d+$/.test(keep) && document.getElementById(keep)) document.getElementById(keep)!.focus();
     draw();
   }
@@ -518,6 +593,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
   $('win').addEventListener('click', (e) => {
     if (won && (e.target as Element).closest('#view3d')) ctx.openViewer(won.molecule, () => document.getElementById('view3d')?.focus({ preventScroll: true }));
   });
+  $('collectM').addEventListener('click', collect);
   $('undo').addEventListener('click', () => {
     const last = hist.pop();
     if (!last) return;
@@ -597,6 +673,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
       msg.textContent = '';
       show();
     },
+    sync: syncCollect,
     get empty() {
       return !atoms.length;
     },

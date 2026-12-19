@@ -85,6 +85,9 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await drag(h1, o);
   await expectText(page, 'msgM', 'not finished');
   await drag(h2, o);
+  await expectText(page, 'msgM', 'Collect it to discover');
+  await expect(page.locator('#have-mols')).toHaveText('0');
+  await press(page, 'collectM');
   await expectText(page, 'win', 'Water');
   await closeCelebration(page, 'Water', NEW_MOLECULE);
   await expect(page.locator('#mqty-water')).toHaveText('×1');
