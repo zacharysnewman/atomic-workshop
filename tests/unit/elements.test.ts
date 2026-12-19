@@ -212,3 +212,19 @@ describe('wording rules', () => {
     for (const m of messages) expect(m).not.toMatch(/\b(wants?|needs?)\b/i);
   });
 });
+
+describe('neutron hints say how far off the nucleus is', () => {
+  it('counts up to the lightest stable form, and down to the heaviest', () => {
+    expect(judgeAtom(79, 100, 79, new Set()).message).toContain('18 more neutrons reach the lightest stable form');
+    expect(judgeAtom(79, 117, 79, new Set()).message).toContain('One more neutron reaches the lightest stable form');
+    expect(judgeAtom(79, 179, 79, new Set()).message).toContain('Taking away 61 reaches the heaviest stable form');
+    expect(judgeAtom(79, 119, 79, new Set()).message).toContain('Taking away one reaches');
+  });
+  it('explains the neutron limit', () => {
+    const p = freshProgress();
+    p.bench = { p: 79, n: MAX_NEUTRONS, e: 79 };
+    p.particles.n = 5;
+    expect(moveParticle(p, 'n', 1)).toContain(`${MAX_NEUTRONS} neutrons is the most this game allows`);
+    expect(moveParticle(p, 'n', 1)).toContain('oganesson, needs only 177');
+  });
+});
