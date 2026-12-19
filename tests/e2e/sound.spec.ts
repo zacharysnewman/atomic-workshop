@@ -1,6 +1,6 @@
 // Checks which sound effects play. The app records sound names when window.__sfxLog exists.
 import { expect, test, type Page } from '@playwright/test';
-import { open, press, tapAtom, placedAtoms } from './helpers';
+import { closeCelebration, NEW_MOLECULE, open, press, tapAtom, placedAtoms } from './helpers';
 
 const log = (page: Page) => page.evaluate(() => (window as unknown as { __sfxLog: string[] }).__sfxLog.splice(0));
 
@@ -39,7 +39,10 @@ test('every part of the game makes sound, and mute silences it', async ({ page }
   await tapAtom(page, o);
   await tapAtom(page, h2);
   await tapAtom(page, o);
-  expect(await log(page)).toEqual(['place', 'place', 'place', 'tap', 'bond', 'tap', 'molecule']);
+  // The first water is a discovery, with its own fanfare.
+  expect(await log(page)).toEqual(['place', 'place', 'place', 'tap', 'bond', 'tap', 'discover']);
+  await closeCelebration(page, 'Water', NEW_MOLECULE);
+  await log(page);
   await tapAtom(page, h1);
   await tapAtom(page, h2);
   expect(await log(page)).toEqual(['tap', 'deny']);

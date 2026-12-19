@@ -4,6 +4,8 @@ export const SAVE_KEY = 'atom-workshop-v1';
 
 export interface Seed {
   particles?: { p: number; n: number; e: number };
+  /** Particles already in the atom on the Atom Builder bench. */
+  bench?: { p: number; n: number; e: number };
   atoms?: Record<string, number>;
   own?: string[];
   molecules?: Record<string, number>;

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { closeCelebration, expectText, open, placedAtoms, press, tapAtom } from './helpers';
+import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press, tapAtom } from './helpers';
 
 test('level 1: build atoms, make an ion, then celebrate the level', async ({ page }) => {
   const errors = await open(page, { particles: { p: 3, n: 1, e: 3 }, collected: 10, levelsShown: 0 });
@@ -14,11 +14,9 @@ test('level 1: build atoms, make an ion, then celebrate the level', async ({ pag
   await press(page, 'levelToggle');
   await expect(page.locator('#levelBody')).toBeHidden();
 
-  // The panel points to where the next goal happens.
-  await expect(page.locator('#goto')).toHaveText('Open the Atom Builder');
-  await press(page, 'goto');
-  await expect(page.locator('#tabA')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#goto')).toBeHidden();
+  // The panel has no shortcut buttons; the tabs are the way around.
+  await expect(page.locator('#level button')).toHaveCount(1);
+  await press(page, 'tabA');
 
   await press(page, 'more-p');
   await press(page, 'more-e');
@@ -65,9 +63,8 @@ test('level 3: one, two and three bonds', async ({ page }) => {
     levelsShown: 2,
   });
   await expectText(page, 'levelTitle', 'Level 3 of 5: Make your first molecules');
-  await press(page, 'goto');
-  await expect(page.locator('#tabM')).toHaveAttribute('aria-selected', 'true');
-  for (const [s, bonds] of [['H', 1], ['O', 2], ['N', 3]] as const) {
+  await press(page, 'tabM');
+  for (const [s, bonds, name] of [['H', 1, 'Hydrogen'], ['O', 2, 'Oxygen'], ['N', 3, 'Nitrogen']] as const) {
     await press(page, `add-${s}`);
     await press(page, `add-${s}`);
     const [a, b] = (await placedAtoms(page)).slice(-2);
@@ -75,13 +72,14 @@ test('level 3: one, two and three bonds', async ({ page }) => {
       await tapAtom(page, a);
       await tapAtom(page, b);
     }
+    // Each is a new molecule. The level celebration waits behind the last one.
+    await closeCelebration(page, name, NEW_MOLECULE);
   }
   await expectText(page, 'celebrate-title', 'Level 3 complete');
   await press(page, 'celebrate-close');
   await expectText(page, 'levelTitle', 'Level 4 of 5: Mix elements');
   // Water takes atoms that are used up, so the panel points back to the Atom Builder.
   await expectText(page, 'quest', 'Build 2 hydrogen and 1 oxygen more');
-  await expect(page.locator('#goto')).toHaveText('Open the Atom Builder');
   expect(errors).toEqual([]);
 });
 
@@ -95,5 +93,5 @@ test('an old save with everything done goes straight to free play', async ({ pag
   });
   await expect(page.locator('#celebrate')).toBeHidden();
   await expectText(page, 'levelTitle', 'Free play');
-  await expectText(page, 'quest', '5 of 20 elements and 9 of 25 molecules');
+  await expectText(page, 'quest', '5 of 118 elements and 9 of 25 molecules');
 });

@@ -1,22 +1,35 @@
 // One block of tests per element. Adding an element to data/elements.json adds its tests automatically.
 import { describe, expect, it } from 'vitest';
 import { buildAgain, collectAtom, emptyBench, maxCollect, moveParticle, verdict } from '../../src/bench';
-import { judgeAtom } from '../../src/chem';
-import { ELEMENTS, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS } from '../../src/data';
+import { halfLifeText, judgeAtom } from '../../src/chem';
+import { ELEMENTS, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS, craftNeutrons } from '../../src/data';
 import { ELEMENT_LOOK, noBondReason } from '../../src/look';
 import { freshProgress } from '../../src/store';
 
 const none = new Set<string>();
 
-it('covers the first 20 elements, in order', () => {
-  expect(ELEMENTS.map((e) => e.protons)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
-  expect(MAX_PROTONS).toBe(20);
+it('covers all 118 elements, in order', () => {
+  expect(ELEMENTS.map((e) => e.protons)).toEqual(Array.from({ length: 118 }, (_, i) => i + 1));
+  expect(MAX_PROTONS).toBe(118);
+});
+
+it('gives half-lives in plain words', () => {
+  expect(halfLifeText(1.41e17)).toBe('4.5 billion years');
+  expect(halfLifeText(1.33e14)).toBe('4.2 million years');
+  expect(halfLifeText(3.91e9)).toBe('124 years');
+  expect(halfLifeText(66)).toBe('1.1 minutes');
+  expect(halfLifeText(0.00058)).toBe('580 microseconds');
+  expect(halfLifeText(0.0058)).toBe('5.8 milliseconds');
+  expect(halfLifeText(6.34e26)).toBe('20 billion billion years');
 });
 
 describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s', (_, el) => {
   const p = el.protons;
-  const lo = Math.min(...el.stableNeutrons);
-  const hi = Math.max(...el.stableNeutrons);
+  // Stable isotopes, or the longest-lived one for elements with none.
+  const ok = craftNeutrons(el);
+  const lo = Math.min(...ok);
+  const hi = Math.max(...ok);
+  const radioactive = !el.stableNeutrons.length;
 
   it('is ready to collect when stable and neutral', () => {
     const v = judgeAtom(p, el.commonNeutrons, p, none);
@@ -25,11 +38,17 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
     expect(v.collect).toBe(el.symbol);
     expect(v.massNumber).toBe(p + el.commonNeutrons);
     expect(v.charge).toBe(0);
-    expect(v.message).toContain(`stable, neutral atom with ${p} proton`);
+    expect(v.message).toContain(`${radioactive ? '' : 'stable, '}neutral atom with ${p} proton`);
     expect(v.message).toContain(`mass number ${p + el.commonNeutrons}`);
+    expect(v.radioactive).toBe(radioactive);
+    if (radioactive) {
+      expect(el.longestLived!.neutrons).toBe(el.commonNeutrons);
+      expect(v.message).toContain('this is the one that lasts longest');
+      expect(v.message).toContain(`half of any sample decays in ${halfLifeText(el.longestLived!.halfLifeSeconds)}`);
+    }
   });
 
-  it.each(el.stableNeutrons)('is stable with %i neutrons', (n) => {
+  it.each(ok)('holds together with %i neutrons', (n) => {
     const v = judgeAtom(p, n, p, none);
     expect(v.stable).toBe(true);
     expect(v.collect).toBe(el.symbol);
@@ -37,7 +56,7 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
 
   it('is unstable with every neutron count that is not listed', () => {
     for (let n = 0; n <= MAX_NEUTRONS; n++) {
-      if (el.stableNeutrons.includes(n)) continue;
+      if (ok.includes(n)) continue;
       const v = judgeAtom(p, n, p, none);
       expect(v.stable, `${el.name} with ${n} neutrons`).toBe(false);
       expect(v.collect).toBeNull();
@@ -152,11 +171,11 @@ describe('the bench', () => {
   it('refuses to take away what is not there, and says why', () => {
     expect(moveParticle(freshProgress(), 'n', -1)).toContain('no neutrons to take away');
   });
-  it('stops at calcium', () => {
+  it('stops at oganesson, element 118', () => {
     const progress = freshProgress();
-    progress.particles.p = 30;
+    progress.particles.p = 130;
     for (let i = 0; i < MAX_PROTONS; i++) moveParticle(progress, 'p', 1);
-    expect(moveParticle(progress, 'p', 1)).toContain('calcium');
+    expect(moveParticle(progress, 'p', 1)).toContain('oganesson');
   });
   it('gives particles back on start over', () => {
     const progress = freshProgress();

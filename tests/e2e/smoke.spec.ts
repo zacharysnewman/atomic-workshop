@@ -1,6 +1,6 @@
 // Plays the whole loop on a phone-sized screen: collect particles, build atoms, make molecules.
 import { expect, test } from '@playwright/test';
-import { closeCelebration, expectText, open, placedAtoms, press } from './helpers';
+import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press } from './helpers';
 
 test('collect particles in the Particle Collector', async ({ page }) => {
   const errors = await open(page);
@@ -9,7 +9,6 @@ test('collect particles in the Particle Collector', async ({ page }) => {
   await expectText(page, 'quest', 'start a run. 10 to go');
   // A brand-new player sees the level's explanation.
   await expect(page.locator('#levelBody')).toBeVisible();
-  await expect(page.locator('#goto')).toBeHidden();
   await press(page, 'play');
   await expect(page.locator('#arcadeCard')).toBeHidden();
   // The collector fires by itself, so it collects particles without help.
@@ -71,7 +70,7 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await page.waitForTimeout(800);
   const [o, h1, h2] = await placedAtoms(page);
   const centre = async (id: string) => {
-    const b = (await page.locator(`#${id} > g > circle`).last().boundingBox())!;
+    const b = (await page.locator(`#${id} .ball .body`).boundingBox())!;
     return [b.x + b.width / 2, b.y + b.height / 2] as const;
   };
   const drag = async (a: string, b: string) => {
@@ -87,6 +86,7 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await expectText(page, 'msgM', 'not finished');
   await drag(h2, o);
   await expectText(page, 'win', 'Water');
+  await closeCelebration(page, 'Water', NEW_MOLECULE);
   await expect(page.locator('#mqty-water')).toHaveText('×1');
   await expect(page.locator('#qty-H')).toHaveText('×0');
   await expect(page.locator('#qty-O')).toHaveText('×0');
@@ -98,7 +98,7 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await expect(page.locator('#get-O')).not.toHaveClass(/off/);
   await expect(page.locator('#mqty-water')).toHaveText('×1');
   await page.setViewportSize({ width: 360, height: 700 });
-  for (const tab of ['tabC', 'tabA', 'tabM']) {
+  for (const tab of ['tabC', 'tabA', 'tabM', 'tabI']) {
     await press(page, tab);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   }
@@ -124,6 +124,7 @@ test('reduced motion still plays', async ({ browser }) => {
 
 test('reset needs two taps', async ({ page }) => {
   await open(page, { particles: { p: 5, n: 5, e: 5 }, own: ['H'] });
+  await press(page, 'tabI');
   await press(page, 'reset');
   await expect(page.locator('#reset')).toHaveText('Tap again to erase');
   await press(page, 'reset');

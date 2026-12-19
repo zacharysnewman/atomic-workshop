@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, HEIGHT, MAX_SHOTS, SHIELDS, SHIP_Y, WIDTH, createGame, start, step, type Game, type GameEvent, type Input } from '../../src/collector/game';
+import { COLS, FORMATION, HEIGHT, MAX_SHOTS, SHIELDS, SHIP_Y, WIDTH, createGame, slot, start, step, type Game, type GameEvent, type Input } from '../../src/collector/game';
 
 const still: Input = { dir: 0, targetX: null };
 
@@ -116,4 +116,25 @@ describe('Particle Collector', () => {
     start(calm);
     expect(calm.calm).toBe(true);
   });
+
+  it('the formation sways and breathes, but stays on screen and stays still under reduced motion', () => {
+    const game = createGame(1);
+    const corner = { hx: WIDTH / 2 + ((COLS - 1) / 2) * 38, hy: 56 + 3 * 36 };
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (let t = 0; t < 20; t += 0.05) {
+      game.time = t;
+      const at = slot(game, corner);
+      xs.push(at.x);
+      ys.push(at.y);
+    }
+    // It spreads by up to FORMATION.breathe of its size, and moves side to side.
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(3 * 36 * FORMATION.breathe * 0.9);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(FORMATION.sway);
+    expect(Math.max(...xs) + 12).toBeLessThanOrEqual(WIDTH);
+    const calm = createGame(1, true);
+    calm.time = 7;
+    expect(slot(calm, corner)).toEqual({ x: corner.hx, y: corner.hy });
+  });
 });
+

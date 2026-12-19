@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectText, open, placedAtoms, press, stocked, tapAtom } from './helpers';
+import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press, stocked, tapAtom } from './helpers';
 
 const transforms = (page: import('@playwright/test').Page) => page.locator('#vscene .v-atom').evaluateAll((els) => els.map((e) => e.getAttribute('transform')).join('|'));
 
@@ -14,6 +14,9 @@ test('a finished molecule can be turned in 3D', async ({ page }) => {
   await tapAtom(page, o);
   await tapAtom(page, h2);
   await tapAtom(page, o);
+  // Closing the discovery leaves the focus on the 3D button.
+  await closeCelebration(page, 'Water', NEW_MOLECULE);
+  await expect(page.locator('#view3d')).toBeFocused();
   await press(page, 'view3d');
 
   await expect(page.locator('#viewer')).toBeVisible();
@@ -47,6 +50,7 @@ test('found molecules open in 3D from the inventory, without spinning under redu
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 360, height: 700 } });
   const page = await context.newPage();
   const errors = await open(page, { found: ['ethanol', 'methane'], molecules: { ethanol: 1 } });
+  await press(page, 'tabI');
   await expect(page.locator('#mol-water')).not.toHaveRole('button');
   await page.click('#mol-methane');
   await expectText(page, 'viewer-shape', 'Tetrahedral');

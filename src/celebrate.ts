@@ -3,7 +3,7 @@
 import { $ } from './app';
 import { sub } from './chem';
 import type { ElementData, MoleculeData } from './data';
-import { ELEMENT_LOOK, PARTICLE_LOOK } from './look';
+import { elementLook } from './theme';
 import { sound, type Sfx } from './sound';
 
 export interface Celebration {
@@ -19,7 +19,7 @@ export interface Celebration {
 const word = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 export function discovery(element: ElementData, neutrons: number, count: number, total: number, onClose?: () => void): Celebration {
-  const look = ELEMENT_LOOK[element.symbol];
+  const look = elementLook(element.symbol);
   return {
     kicker: 'You discovered a new Atomic Element',
     title: element.name,
@@ -39,7 +39,7 @@ export function moleculeDiscovery(m: MoleculeData, count: number, total: number,
   return {
     kicker: 'You discovered a new Molecule',
     title: m.name,
-    tile: { big: sub(m.formula), small: '', fill: '#17a09a', ink: '#fff' },
+    tile: { big: sub(m.formula), small: '', fill: 'var(--glow)', ink: 'var(--ink)' },
     lines: [m.fact, count >= total ? `That's all ${total} molecules in the workshop.` : `${count} of ${total} molecules discovered.`],
     button: 'Continue',
     sfx: 'discover',
@@ -98,7 +98,7 @@ export function initCelebration(reducedMotion: boolean): Celebrate {
 
     confetti.replaceChildren();
     if (!reducedMotion) {
-      const colours = [PARTICLE_LOOK.p.color, PARTICLE_LOOK.n.color, PARTICLE_LOOK.e.color, c.tile.fill, '#fff7e6'];
+      const colours = ['var(--pp)', 'var(--pn)', 'var(--pe)', 'var(--sun)', 'var(--card)'];
       for (let i = 0; i < 48; i++) {
         const bit = document.createElement('span');
         const angle = (i / 48) * Math.PI * 2 + Math.random() * 0.3;

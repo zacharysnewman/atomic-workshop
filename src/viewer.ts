@@ -4,6 +4,8 @@ import { parseSmiles, sub } from './chem';
 import type { MoleculeData } from './data';
 import { describeShape, layout, type Vec } from './geometry';
 import { ELEMENT_LOOK } from './look';
+import { ball } from './sprite';
+import { elementLook } from './theme';
 import { sound } from './sound';
 
 export type OpenViewer = (m: MoleculeData, onClose?: () => void) => void;
@@ -48,17 +50,17 @@ export function initViewer(reducedMotion: boolean): OpenViewer {
       const ny = (x2 - x1) / l;
       const offsets = b.o === 1 ? [0] : b.o === 2 ? [-5, 5] : [-7, 0, 7];
       const lines = offsets
-        .map((o) => `<line x1="${(x1 + nx * o).toFixed(1)}" y1="${(y1 + ny * o).toFixed(1)}" x2="${(x2 + nx * o).toFixed(1)}" y2="${(y2 + ny * o).toFixed(1)}" stroke="#fff7e6" stroke-width="${b.o === 1 ? 8 : 5}" stroke-linecap="round"/>`)
+        .map((o) => `<line x1="${(x1 + nx * o).toFixed(1)}" y1="${(y1 + ny * o).toFixed(1)}" x2="${(x2 + nx * o).toFixed(1)}" y2="${(y2 + ny * o).toFixed(1)}" style="stroke:var(--bond)" stroke-width="${b.o === 1 ? 8 : 5}" stroke-linecap="round"/>`)
         .join('');
       items.push({ z: (z1 + z2) / 2 + 1, svg: lines });
     }
     atoms.forEach((s, i) => {
       const [x, y, z] = pts[i];
-      const look = ELEMENT_LOOK[s];
+      const look = elementLook(s);
       const r = look.r * 0.62 * (420 / (420 + z));
       items.push({
         z,
-        svg: `<g class="v-atom" data-el="${s}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${r.toFixed(1)}" fill="${look.fill}"/><circle r="${r.toFixed(1)}" fill="url(#vshade)"/><text y="${(r * 0.32).toFixed(1)}" text-anchor="middle" font-size="${(r * (s.length > 1 ? 0.75 : 0.9)).toFixed(1)}" fill="${look.ink}">${s}</text></g>`,
+        svg: `<g class="v-atom" data-el="${s}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${ball({ r, color: look.fill, ink: look.ink, label: s, fontSize: r * (s.length > 1 ? 0.75 : 0.9), shade: 'vshade' })}</g>`,
       });
     });
     // Furthest first, so nearer atoms cover the ones behind.

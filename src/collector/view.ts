@@ -1,7 +1,7 @@
 // Draws the Particle Collector on a canvas and wires up touch, mouse and keyboard.
 import { $, type Ctx } from '../app';
 import { PARTICLE_LOOK, particleWord } from '../look';
-import { PARTICLE_VAR, cssColor, onTheme, theme } from '../theme';
+import { hasTrait, onTheme, particleColor, tokens } from '../theme';
 import { sound } from '../sound';
 import {
   HEIGHT,
@@ -33,6 +33,9 @@ export interface Collector {
   readonly game: Game;
 }
 
+/** The star field: speeds in game units per second, and how long a star's streak is per unit of speed. */
+const STARS = { slowest: 90, fastest: 420, streak: 0.03 } as const;
+
 export function initCollector(ctx: Ctx): Collector {
   const canvas = $<HTMLCanvasElement>('arena');
   const card = $('arcadeCard');
@@ -54,18 +57,17 @@ export function initCollector(ctx: Ctx): Collector {
   let streak = 0;
   let streakUntil = 0;
 
-  const stars = Array.from({ length: 46 }, (_, i) => ({
-    x: (i * 97.3) % WIDTH,
-    y: (i * 53.7) % HEIGHT,
-    r: i % 5 === 0 ? 1.6 : 0.9,
-    v: 12 + (i % 4) * 9,
-  }));
+  // Stars stream down past the collector, so it seems to fly upward fast. Nearer stars are bigger, faster and streak.
+  const stars = Array.from({ length: 46 }, (_, i) => {
+    const near = (i % 4) / 3;
+    return { x: (i * 97.3) % WIDTH, y: (i * 53.7) % HEIGHT, r: 0.8 + near * 0.9, v: STARS.slowest + near * (STARS.fastest - STARS.slowest) };
+  });
 
   function resize(): void {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width) return;
     scale = rect.width / WIDTH;
-    if (theme().pixel) {
+    if (hasTrait('pixel')) {
       // Pixel themes draw at half the game's resolution and let CSS scale it up with hard edges.
       canvas.width = WIDTH / 2;
       canvas.height = HEIGHT / 2;
@@ -80,7 +82,7 @@ export function initCollector(ctx: Ctx): Collector {
   }
   new ResizeObserver(resize).observe(canvas);
   onTheme(resize);
-  const font = (size: number) => `600 ${size}px ${cssColor('--font')}`;
+  const font = (size: number) => `600 ${size}px ${tokens().font}`;
 
   function hud(): void {
     for (const k of PARTICLES) $(`run-${k}`).textContent = String(game.run[k]);
@@ -144,7 +146,7 @@ export function initCollector(ctx: Ctx): Collector {
         ctx.progress.particles[ev.particle]++;
         ctx.progress.collected++;
         changed = true;
-        popups.push({ text: `+1 ${PARTICLE_LOOK[ev.particle].one}`, color: cssColor(PARTICLE_VAR[ev.particle]), x: ev.x, y: ev.y, age: 0 });
+        popups.push({ text: `+1 ${PARTICLE_LOOK[ev.particle].one}`, color: particleColor(ev.particle), x: ev.x, y: ev.y, age: 0 });
       } else if (ev.kind === 'hit') {
         sound.play('hit');
         msg.textContent = ev.shields
@@ -187,11 +189,11 @@ export function initCollector(ctx: Ctx): Collector {
   function particle(type: Particle, x: number, y: number): void {
     const r = RADIUS[type];
     const look = PARTICLE_LOOK[type];
-    const fill = cssColor(PARTICLE_VAR[type]);
-    const look2 = theme().id;
+    const fill = particleColor(type);
+    const glow = hasTrait('glow');
     g!.beginPath();
     g!.arc(x, y, r, 0, Math.PI * 2);
-    if (look2 === 'vector') {
+    if (glow) {
       // Outlines only, with a glow.
       g!.shadowColor = fill;
       g!.shadowBlur = 8;
@@ -202,8 +204,8 @@ export function initCollector(ctx: Ctx): Collector {
     } else {
       g!.fillStyle = fill;
       g!.fill();
-      if (theme().pixel) {
-        g!.strokeStyle = cssColor('--outline');
+      if (hasTrait('pixel')) {
+        g!.strokeStyle = tokens().outline;
         g!.lineWidth = 2;
         g!.stroke();
       } else {
@@ -216,7 +218,7 @@ export function initCollector(ctx: Ctx): Collector {
       }
     }
     if (look.sign) {
-      g!.fillStyle = look2 === 'vector' ? fill : cssColor('--pi');
+      g!.fillStyle = glow ? fill : tokens().pi;
       g!.font = font(type === 'e' ? 13 : 17);
       g!.textAlign = 'center';
       g!.textBaseline = 'middle';
@@ -226,15 +228,15 @@ export function initCollector(ctx: Ctx): Collector {
 
   function draw(): void {
     g!.clearRect(0, 0, WIDTH, HEIGHT);
-    g!.fillStyle = cssColor('--star');
+    g!.fillStyle = tokens().star;
     for (const s of stars) {
-      const y = game.calm ? s.y : (s.y + game.time * s.v) % HEIGHT;
-      g!.beginPath();
-      g!.arc(s.x, y, s.r, 0, Math.PI * 2);
-      g!.fill();
+      // Reduced motion keeps the stars still.
+      const y = game.calm ? s.y : (s.y + game.time * s.v) % (HEIGHT + 40) - 20;
+      const streak = game.calm ? 0 : s.v * STARS.streak;
+      g!.fillRect(s.x - s.r, y - streak, s.r * 2, s.r * 2 + streak);
     }
     for (const e of game.enemies) if (e.mode !== 'wait') particle(e.type, e.x, e.y);
-    g!.strokeStyle = cssColor('--sun');
+    g!.strokeStyle = tokens().sun;
     g!.lineWidth = 4;
     g!.lineCap = 'round';
     for (const s of game.shots) {
@@ -249,14 +251,14 @@ export function initCollector(ctx: Ctx): Collector {
       const x = game.shipX;
       const y = SHIP_Y;
       g!.globalAlpha = game.invulnerable > 0 ? 0.6 : 1;
-      g!.fillStyle = cssColor('--ship');
+      g!.fillStyle = tokens().ship;
       g!.beginPath();
       g!.moveTo(x, y - SHIP_RADIUS - 4);
       g!.lineTo(x + SHIP_RADIUS + 6, y + SHIP_RADIUS - 2);
       g!.quadraticCurveTo(x, y + 4, x - SHIP_RADIUS - 6, y + SHIP_RADIUS - 2);
       g!.closePath();
       g!.fill();
-      g!.fillStyle = cssColor('--sun');
+      g!.fillStyle = tokens().sun;
       g!.beginPath();
       g!.arc(x, y + 1, 5, 0, Math.PI * 2);
       g!.fill();
@@ -272,7 +274,7 @@ export function initCollector(ctx: Ctx): Collector {
     }
     g!.globalAlpha = 1;
     if (game.status === 'playing' && game.wavePause > 0) {
-      g!.fillStyle = cssColor('--ink');
+      g!.fillStyle = tokens().ink;
       g!.font = font(22);
       g!.fillText(`Wave ${game.wave + 1}`, WIDTH / 2, HEIGHT * 0.4);
     }

@@ -56,7 +56,6 @@ describe('progress through the levels', () => {
     expect(currentLevel(p)?.number).toBe(1);
     const goal = nextGoal(LEVELS[0], p)!;
     expect(goal.id).toBe('collect');
-    expect(goal.where(p)).toBe('C');
     expect(goal.hint(p)).toContain(`${FIRST_PARTICLES} to go`);
   });
 
@@ -81,10 +80,8 @@ describe('progress through the levels', () => {
   it('sends the player to collect particles when short, otherwise to the Atom Builder', () => {
     const p = freshProgress();
     const h = LEVELS[0].goals.find((g) => g.id === 'craft-H')!;
-    expect(h.where(p)).toBe('C');
     expect(h.hint(p)).toContain('Collect more particles');
     p.particles = { p: 1, n: 0, e: 1 };
-    expect(h.where(p)).toBe('A');
     expect(h.hint(p)).toContain('1 proton and 1 electron');
   });
 
@@ -94,12 +91,10 @@ describe('progress through the levels', () => {
     const water = MOLECULE_BY_ID.get('water')!;
     expect(atomsShort(p, water)).toEqual({ H: 2, O: 1 });
     const goal = LEVELS[3].goals[0];
-    expect(goal.where(p)).toBe('A');
     expect(goal.hint(p)).toContain('Build 2 hydrogen and 1 oxygen more');
     p.atoms = { H: 1, O: 1 };
     p.placed = ['H'];
     expect(atomsShort(p, water)).toEqual({});
-    expect(goal.where(p)).toBe('M');
     expect(goal.hint(p)).toContain('In the Molecule Builder, make water');
   });
 
