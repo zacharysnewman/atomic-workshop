@@ -1,0 +1,18 @@
+# The C library the Flutter app loads: a thin layer over the shared game rules in ../../core.
+[package]
+name = "atomic_sailor_ffi"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+atomic_core = { path = "../../core" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -36,7 +36,14 @@ npm test          # unit tests: one block per element and per molecule
 npm run e2e       # browser tests in a phone-sized Chromium
 pip install -r tests/requirements.txt && python tests/check_data.py
 cargo test --manifest-path core/Cargo.toml   # the game rules, in Rust
+cd app && flutter analyze && flutter test    # the Flutter app, run against the real Rust core
 ```
+
+The app checks need Flutter (the version in `.github/workflows/app.yml`) and rustup; the build hook installs the Rust toolchain pinned in `app/rust/rust-toolchain.toml`. CI also builds the Android APK and an unsigned iOS build (`.github/workflows/app.yml`).
+
+## The Flutter app
+
+`app/` is the same game for iOS and Android, built with Flutter and Flame. It has no rules or text of its own: the rules come from the Rust core through `app/lib/core.dart`, and the text, themes, sounds and feedback from the `sharedData` command (the `data/` files). Its screens mirror the web game's (`app/lib/screens/`), and it saves under the same keys. A change to a feature should reach both: change the shared core or data first, then both screens. Play feedback with `feel(name)` from `app/lib/game/feel.dart`, and read colours and fonts from the theme (`context.theme` in `app/lib/ui/palette.dart`), as on the web.
 
 The game rules are written once, in Rust, in `core/`. The web game calls them through WebAssembly: `src/core.ts` loads the build, and `src/chem.ts`, `src/bench.ts`, `src/craft.ts`, `src/store.ts`, `src/levels.ts`, `src/geometry.ts` and `src/collector/game.ts` are thin wrappers over its commands (`core/src/api.rs`). The Molecule Builder's workspace (joining, breaking, undo, collecting and the layout) is `core/src/workspace.rs`; `src/moleculeBuilder.ts` only draws it and passes on input. The Flutter app calls the same commands through the C library in `app/rust`. Change rules and their messages in `core/`, never by adding logic to the wrappers. `npm run core` builds the WebAssembly, and `dev`, `build`, `typecheck` and `test` run it first. It needs Rust, the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` at the version pinned in `core/Cargo.toml`.
 
