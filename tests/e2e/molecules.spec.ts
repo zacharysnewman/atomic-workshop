@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { parseSmiles } from '../../src/chem';
 import { ELEMENTS, MOLECULES } from '../../src/data';
-import { expectText, open, placedAtoms, press, stocked, tapAtom } from './helpers';
+import { closeCelebration, expectText, NEW_MOLECULE, open, placedAtoms, press, stocked, tapAtom } from './helpers';
 
 const all = ELEMENTS.map((e) => e.symbol);
 
@@ -22,6 +22,9 @@ for (const m of MOLECULES) {
       }
     }
     await expectText(page, 'win', m.name);
+    // A first build is a discovery.
+    await expectText(page, 'c-count', `1 of ${MOLECULES.length} molecules discovered`);
+    await closeCelebration(page, m.name, NEW_MOLECULE);
     await expect(page.locator('#mols')).toContainText(m.name);
     await expect(page.locator(`#mqty-${m.name.toLowerCase().replace(/\s+/g, '-')}`)).toHaveText('×1');
     // Its atoms were used up.
@@ -43,6 +46,8 @@ test('ethanol and dimethyl ether are different molecules', async ({ page }) => {
     await tapAtom(page, ids[b.b]);
   }
   await expectText(page, 'win', 'Dimethyl ether');
+  await expectText(page, 'c-count', `2 of ${MOLECULES.length} molecules discovered`);
+  await closeCelebration(page, 'Dimethyl ether', NEW_MOLECULE);
   await expectText(page, 'msgM', 'New molecule');
 });
 
@@ -56,6 +61,7 @@ test('failed joins say which atom and why', async ({ page }) => {
   await tapAtom(page, a);
   await tapAtom(page, b);
   await expectText(page, 'win', 'Hydrogen');
+  await closeCelebration(page, 'Hydrogen', NEW_MOLECULE);
   await tapAtom(page, c);
   await tapAtom(page, a);
   await expectText(page, 'msgM', 'That hydrogen is finished and in your inventory');
@@ -74,6 +80,7 @@ test('failed joins say which atom and why', async ({ page }) => {
   await tapAtom(page, x);
   await expectText(page, 'msgM', "isn't one of the molecules");
 
+  await press(page, 'tabI');
   await press(page, 'get-Na');
   await expectText(page, 'msgM', 'Sodium is a metal');
 });
@@ -113,7 +120,7 @@ test('atoms come from the inventory and go back when unused', async ({ page }) =
   await tapAtom(page, y);
   await page.waitForTimeout(600);
   const centre = async (id: string) => {
-    const b = (await page.locator(`#${id} > g > circle`).last().boundingBox())!;
+    const b = (await page.locator(`#${id} .ball .body`).boundingBox())!;
     return [b.x + b.width / 2, b.y + b.height / 2] as const;
   };
   const [x1, y1] = await centre(x);
@@ -124,6 +131,7 @@ test('atoms come from the inventory and go back when unused', async ({ page }) =
   expect(x1 + y1 + x2 + y2).toBeTruthy();
   await page.mouse.click((a1 + a2) / 2, (b1 + b2) / 2);
   await expectText(page, 'win', 'Oxygen');
+  await closeCelebration(page, 'Oxygen', NEW_MOLECULE);
   await expect(page.locator('#mqty-oxygen')).toHaveText('×1');
   await expect(page.locator('#qty-O')).toHaveText('×0');
   // Finished molecules stay in view, and go when the next atom is placed.
@@ -142,6 +150,9 @@ test('a second molecule adds to the count', async ({ page }) => {
     await tapAtom(page, ids[0]);
     await tapAtom(page, ids[1]);
     await expect(page.locator('#mqty-hydrogen')).toHaveText(`×${n}`);
+    // Only the first one is a discovery.
+    if (n === 1) await closeCelebration(page, 'Hydrogen', NEW_MOLECULE);
+    else await expect(page.locator('#celebrate')).toBeHidden();
   }
   await expectText(page, 'msgM', 'Another hydrogen molecule. You now have 2');
   await expectText(page, 'win', 'You have 2');

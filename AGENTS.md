@@ -12,6 +12,8 @@ Read `docs/handoff.md` before changing anything. `docs/research.md` explains the
 - Every failed action must tell the player what went wrong and what to try.
 - The app is mobile first. Keep touch, mouse and keyboard all working, with no sideways scrolling at 360 px wide.
 - Respect `prefers-reduced-motion`.
+- Make every feature data-driven. The content and the variations live as data (JSON in `data/`, or a typed list such as `LEVELS`, `RECIPES` or `THEMES`), and one shared system module reads that data and does the work (examples: sounds in `src/sound.ts`, celebrations in `src/celebrate.ts`, themes in `src/theme.ts`, count steppers in `src/stepper.ts`). Adding an element, molecule, level, sound or theme should mean adding an entry, not writing new code. Before writing something a second time, turn it into data plus a system and use it in both places.
+- Never hard-code colours or fonts in features. Read them from the theme system: CSS variables in stylesheets and markup, and `tokens()` from `src/theme.ts` in canvas and script drawing. A new theme is one new entry in `THEMES`, and it must work on every screen.
 - Every action needs a sound effect, including failed ones. Buttons whose action has no sound of its own fall back to the shared `tap` sound in `src/sound.ts`, so new buttons get one automatically. Add new effects as recipes in `RECIPES`, and keep the mute button working.
 
 ## Shipping changes

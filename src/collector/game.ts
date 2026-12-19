@@ -29,7 +29,7 @@ export interface Enemy {
   type: Particle;
   x: number;
   y: number;
-  /** Home position in the formation, before sway. */
+  /** Home position in the formation, before it sways and breathes. */
   hx: number;
   hy: number;
   mode: 'wait' | 'enter' | 'form' | 'dive' | 'return';
@@ -162,7 +162,25 @@ export function spawnWave(game: Game): void {
   game.diveTimer = 3.2;
 }
 
-const sway = (game: Game): number => (game.calm ? 0 : Math.sin(game.time * 0.8) * 16);
+/** How the formation moves while it waits: it sways side to side and breathes, spreading out and drawing in. */
+export const FORMATION = {
+  /** Side-to-side sway, in game units, and its speed in radians per second. */
+  sway: 16,
+  swaySpeed: 0.8,
+  /** How far the grid spreads at its widest, as a fraction of its size, and the breathing speed. */
+  breathe: 0.12,
+  breatheSpeed: 1.3,
+} as const;
+
+/** Where a particle's formation slot is right now. Reduced motion keeps the grid still. */
+export function slot(game: Game, e: Pick<Enemy, 'hx' | 'hy'>): { x: number; y: number } {
+  if (game.calm) return { x: e.hx, y: e.hy };
+  const spread = 1 + FORMATION.breathe * (0.5 - 0.5 * Math.cos(game.time * FORMATION.breatheSpeed));
+  return {
+    x: WIDTH / 2 + (e.hx - WIDTH / 2) * spread + Math.sin(game.time * FORMATION.swaySpeed) * FORMATION.sway,
+    y: TOP + (e.hy - TOP) * spread,
+  };
+}
 
 function startDive(game: Game, e: Enemy): void {
   const side = e.x < game.shipX ? -1 : 1;
@@ -205,7 +223,6 @@ export function step(game: Game, dt: number, input: Input): GameEvent[] {
   game.shots = game.shots.filter((s) => s.y > -10);
 
   // Move the particles.
-  const dx = sway(game);
   for (const e of game.enemies) {
     if (e.mode === 'wait') {
       e.t += dt / e.dur;
@@ -213,12 +230,13 @@ export function step(game: Game, dt: number, input: Input): GameEvent[] {
       else continue;
     }
     if (e.mode === 'form') {
-      e.x = e.hx + dx;
-      e.y = e.hy;
+      const at = slot(game, e);
+      e.x = at.x;
+      e.y = at.y;
       continue;
     }
     e.t = Math.min(1, e.t + dt / e.dur);
-    const end = e.mode === 'enter' || e.mode === 'return' ? [{ x: e.hx + dx, y: e.hy }] : [];
+    const end = e.mode === 'enter' || e.mode === 'return' ? [slot(game, e)] : [];
     const p = bezier(end.length ? [...e.path.slice(0, -1), ...end] : e.path, e.t);
     e.x = p.x;
     e.y = p.y;

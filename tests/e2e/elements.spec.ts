@@ -1,4 +1,6 @@
 // Crafts and collects every element through the interface, one test per element.
+// The first 20 are built by pressing every button. Heavier atoms need hundreds of presses, so their
+// particles start on the bench, and the test checks the rest of the journey.
 import { expect, test } from '@playwright/test';
 import elements from '../../data/elements.json' with { type: 'json' };
 import { closeCelebration, expectText, open, press } from './helpers';
@@ -7,18 +9,22 @@ for (const el of elements.elements) {
   test(`craft and collect ${el.name} (${el.symbol})`, async ({ page }) => {
     const p = el.protons;
     const n = el.commonNeutrons;
-    const errors = await open(page, { particles: { p, n, e: p } });
+    const byHand = p <= 20;
+    const errors = await open(page, byHand ? { particles: { p, n, e: p } } : { bench: { p, n, e: p } });
     await press(page, 'tabA');
     await expect(page.locator(`#get-${el.symbol}`)).toHaveClass(/off/);
 
-    await press(page, 'more-p', p);
-    await press(page, 'more-n', n);
-    await press(page, 'more-e', p);
+    if (byHand) {
+      await press(page, 'more-p', p);
+      await press(page, 'more-n', n);
+      await press(page, 'more-e', p);
+    }
     // The element stays a mystery until it is crafted.
     await expect(page.locator('#sym')).toHaveText('?');
     await expect(page.locator('#nam')).toHaveText(`Element ${p}`);
     await expectText(page, 'facts', `Mass number ${p + n}`);
-    await expectText(page, 'msgA', `stable, neutral atom with ${p} proton`);
+    if (el.stableNeutrons.length) await expectText(page, 'msgA', `stable, neutral atom with ${p} proton`);
+    else await expectText(page, 'msgA', 'lasts longest. It is radioactive');
     await expect(page.locator('#viewA')).not.toContainText(el.name);
 
     // Every particle is now on the bench, so adding one more says where to get more.
@@ -41,6 +47,7 @@ for (const el of elements.elements) {
     await expectText(page, 'msgA', 'short of building that again');
 
     // Unlocked atoms go to the Molecule Builder, or explain why they can't.
+    await press(page, 'tabI');
     await press(page, `get-${el.symbol}`);
     if (el.connectionPoints) {
       await expect(page.locator(`#sm .atom[data-el="${el.symbol}"]`)).toHaveCount(1);

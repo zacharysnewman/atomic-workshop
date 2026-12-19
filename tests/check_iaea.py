@@ -20,18 +20,26 @@ def main() -> int:
     data = json.loads((Path(__file__).parent.parent / "data/elements.json").read_text())
     bad = 0
     for e in data["elements"]:
-        rs = [r for r in rows if int(r["z"]) == e["protons"]]
+        rs = [r for r in rows if r["z"] and int(r["z"]) == e["protons"]]
         stable = sorted(int(r["n"]) for r in rs if r["half_life"] == "STABLE")
         nat = {int(r["n"]): float(r["abundance"]) for r in rs if r["abundance"]}
-        common = max(nat, key=nat.get)
+        longest = None
+        if stable:
+            common = max(stable, key=lambda n: nat.get(n, 0))
+        else:
+            # No stable isotope: the game uses the longest-lived ground state.
+            common = max((float(r["half_life_sec"]), int(r["n"])) for r in rs if r["half_life_sec"])[1]
+            longest = common
         symbol = rs[0]["symbol"]
         problems = []
+        if not stable and e.get("longestLived", {}).get("neutrons") != longest:
+            problems.append(f"longest-lived neutrons {longest}")
         if symbol != e["symbol"]:
             problems.append(f"symbol {symbol}")
         if stable != e["stableNeutrons"]:
             problems.append(f"stable neutrons {stable}")
         if common != e["commonNeutrons"]:
-            problems.append(f"most common neutrons {common}")
+            problems.append(f"most common (or longest-lived) neutrons {common}")
         if problems:
             bad += 1
             print(f"{e['symbol']}: IAEA says " + ", ".join(problems))

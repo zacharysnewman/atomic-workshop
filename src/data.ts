@@ -7,12 +7,20 @@ export interface ElementData {
   name: string;
   /** Every neutron count that gives a stable nucleus. */
   stableNeutrons: number[];
-  /** Neutron count of the most common stable isotope. */
+  /** Neutron count of the most common stable isotope, or of the longest-lived one if none is stable. */
   commonNeutrons: number;
+  /** Only for elements with no stable isotope: the form that lasts longest. */
+  longestLived?: { neutrons: number; halfLifeSeconds: number };
+  /** Used to explain why an element makes no molecules here. */
+  kind: 'metal' | 'noble gas' | 'nonmetal';
   /** Electrons per shell. For v2, not shown in v1. */
   shells: number[];
   /** How many bonds the atom makes in the Molecule Builder, or null if it joins none of the starter molecules. */
   connectionPoints: number | null;
+  /** Colour of the element's atoms. Themes with few colours snap it to their palette. */
+  color: string;
+  /** Size in the Molecule Builder, for elements that join molecules. */
+  radius?: number;
 }
 
 export interface MoleculeData {
@@ -22,14 +30,20 @@ export interface MoleculeData {
   fact: string;
 }
 
-export const ELEMENTS: readonly ElementData[] = elementsFile.elements;
+export const ELEMENTS: readonly ElementData[] = elementsFile.elements as ElementData[];
 export const MOLECULES: readonly MoleculeData[] = moleculesFile.molecules;
 
 export const BY_SYMBOL: ReadonlyMap<string, ElementData> = new Map(ELEMENTS.map((e) => [e.symbol, e]));
 export const BY_PROTONS: ReadonlyMap<number, ElementData> = new Map(ELEMENTS.map((e) => [e.protons, e]));
 
 export const MAX_PROTONS = Math.max(...ELEMENTS.map((e) => e.protons));
-export const MAX_NEUTRONS = Math.max(...ELEMENTS.flatMap((e) => e.stableNeutrons)) + 2;
+/**
+ * Neutron counts the game accepts for an element: its stable isotopes, or, if it has none, its longest-lived isotope.
+ * Short-lived elements are a decision for later; for now they can be collected like the rest.
+ */
+export const craftNeutrons = (e: ElementData): number[] => (e.stableNeutrons.length ? e.stableNeutrons : [e.longestLived!.neutrons]);
+
+export const MAX_NEUTRONS = Math.max(...ELEMENTS.flatMap(craftNeutrons)) + 2;
 export const MAX_ELECTRONS = MAX_PROTONS + 2;
 
 /** A stable id for a molecule, used in saves. Formulas are not unique, so use the name. */

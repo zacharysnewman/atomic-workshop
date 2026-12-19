@@ -2,7 +2,7 @@
 
 A browser game that teaches chemistry by building. Players collect protons, neutrons and electrons in a shooter-style Particle Collector, build atoms from them, then join atoms into molecules.
 
-It covers the first 20 elements, hydrogen to calcium, and 25 starter molecules.
+It covers all 118 elements and 25 starter molecules, with six visual themes.
 
 ## Play it
 
@@ -37,17 +37,22 @@ python tests/check_iaea.py                  # checks element data against IAEA (
 | Path | Contents |
 | --- | --- |
 | `index.html` | Page markup. Vite's entry point |
-| `src/main.ts` | Tabs, inventory and goals |
+| `src/main.ts` | Tabs, inventory, collection and goals |
 | `src/collector/` | Particle Collector: `game.ts` is the pure simulation, `view.ts` draws it and handles input |
 | `src/atomBuilder.ts`, `src/bench.ts` | Atom Builder screen, and the rules for moving particles between the inventory and the atom |
 | `src/moleculeBuilder.ts` | Molecule Builder workspace |
 | `src/chem.ts` | Pure chemistry rules: stability, charge, SMILES parsing and molecule matching |
-| `src/data.ts`, `data/*.json` | First 20 elements and 25 starter molecules |
+| `src/data.ts`, `data/*.json` | All 118 elements and 25 starter molecules |
+| `tools/build_elements.py` | Generates `data/elements.json` from IAEA data and the `mendeleev` package |
+| `src/theme.ts`, `src/fit.ts` | Themes as data, and text that shrinks to fit its button |
+| `src/craft.ts`, `src/makeMore.ts` | Making more of a known molecule from atoms |
+| `src/stepper.ts`, `src/celebrate.ts`, `src/sound.ts` | Shared systems: count controls, celebrations and sound |
 | `src/store.ts` | Saved progress in `localStorage` |
 | `tests/unit/` | Vitest unit tests |
 | `tests/e2e/` | Playwright browser tests |
 | `tests/check_data.py` | Data checks with RDKit |
 | `tests/check_iaea.py` | Element data check against the IAEA LiveChart of Nuclides |
 | `docs/handoff.md` | Scope, known limits, build order and definition of done. **Start here to continue the work** |
+| `docs/native-port.md`, `docs/game-feel.md` | Research: a native mobile port, and game feel |
 | `docs/research.md` | Chemistry, teaching evidence, similar apps and sources |
 | `AGENTS.md` | Instructions for coding agents |

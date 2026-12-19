@@ -2,7 +2,10 @@
 import { $, type Ctx } from './app';
 import { analyse, sub, type Graph } from './chem';
 import { BY_SYMBOL, MOLECULES, moleculeId, points, type MoleculeData } from './data';
-import { ELEMENT_LOOK, noBondReason } from './look';
+import { noBondReason } from './look';
+import { ball, shadeGradient } from './sprite';
+import { elementLook } from './theme';
+import { moleculeDiscovery } from './celebrate';
 import { sound } from './sound';
 
 export const MAX_ATOMS = 12;
@@ -55,7 +58,7 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     msg.textContent = t;
   };
   const at = (id: number) => atoms.find((a) => a.id === id);
-  const look = (a: Atom) => ELEMENT_LOOK[a.el];
+  const look = (a: Atom) => elementLook(a.el);
   const bondsOf = (id: number) => bonds.filter((b) => b.a === id || b.b === id);
   const other = (b: WBond, id: number) => (b.a === id ? b.b : b.a);
   const used = (id: number) => bondsOf(id).reduce((s, b) => s + b.o, 0);
@@ -243,8 +246,13 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
         ? `New molecule: ${m.name.toLowerCase()}. It's in your inventory. Place more atoms to build another molecule.`
         : `Another ${m.name.toLowerCase()} molecule. You now have ${have}.`,
     );
-    sound.play('molecule', isNew ? 1 : 0.9);
     syncPlaced();
+    if (isNew) {
+      // A first build gets the same fanfare as a new element. It plays its own sound.
+      ctx.celebrate(
+        moleculeDiscovery(m, ctx.progress.found.length, MOLECULES.length, () => document.getElementById('view3d')?.focus({ preventScroll: true })),
+      );
+    } else sound.play('molecule', 0.9);
     return true;
   }
 
@@ -346,10 +354,11 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
     const keep = document.activeElement?.id;
     if (sel !== null && !at(sel)) sel = null;
     svg.innerHTML =
-      `<line id="link" stroke="#ffd84a" stroke-width="8" stroke-linecap="round" stroke-dasharray="3 13" visibility="hidden"/>` +
+      `<defs>${shadeGradient('mshade')}</defs>` +
+      `<line id="link" style="stroke:var(--sun)" stroke-width="8" stroke-linecap="round" stroke-dasharray="3 13" visibility="hidden"/>` +
       bonds
         .map((b, i) => {
-          const lines = Array.from({ length: b.o }, () => `<line class="v" stroke="#fff7e6" stroke-width="${b.o === 3 ? 8 : 11}" stroke-linecap="round"/>`).join('');
+          const lines = Array.from({ length: b.o }, () => `<line class="v" style="stroke:var(--bond)" stroke-width="${b.o === 3 ? 8 : 11}" stroke-linecap="round"/>`).join('');
           return `<g class="bond" id="b${i}" data-b="${i}" tabindex="0" role="button" aria-label="${ORDER_WORD[b.o]} bond between ${nameOf(at(b.a)!.el)} and ${nameOf(at(b.b)!.el)}"><line stroke="transparent" stroke-width="44"/>${lines}</g>`;
         })
         .join('') +
@@ -359,9 +368,9 @@ export function initMoleculeBuilder(ctx: Ctx): MoleculeBuilder {
           const r = k.r;
           const ring = (won && won.ids.includes(a.id)) || sel === a.id;
           const knobsSvg = knobs(a)
-            .map(() => '<g class="kn"><line stroke="#ffd84a" stroke-width="11" stroke-linecap="round"/><circle class="free" r="8" fill="#ffd84a"/></g>')
+            .map(() => '<g class="kn"><line style="stroke:var(--sun)" stroke-width="11" stroke-linecap="round"/><circle class="free" r="8" style="fill:var(--sun)"/></g>')
             .join('');
-          return `<g class="atom" id="a${a.id}" data-a="${a.id}" data-el="${a.el}" tabindex="0" role="button" aria-pressed="${sel === a.id}" aria-label="${nameOf(a.el)}, ${free(a)} free connection points"><g class="${shake === a.id ? 'no' : ''}">${ring ? `<circle r="${r + 9}" fill="none" stroke="#ffd84a" stroke-width="5"/>` : ''}${knobsSvg}<circle r="${r}" fill="${k.fill}"/><circle r="${r}" fill="url(#shade)"/><text y="${r * 0.3}" text-anchor="middle" font-size="${a.el.length > 1 ? r * 0.75 : r * 0.9}" fill="${k.ink}">${a.el}</text></g></g>`;
+          return `<g class="atom" id="a${a.id}" data-a="${a.id}" data-el="${a.el}" tabindex="0" role="button" aria-pressed="${sel === a.id}" aria-label="${nameOf(a.el)}, ${free(a)} free connection points"><g class="${shake === a.id ? 'no' : ''}">${ring ? `<circle r="${r + 9}" fill="none" style="stroke:var(--sun)" stroke-width="5"/>` : ''}${knobsSvg}${ball({ r, color: k.fill, ink: k.ink, label: a.el, fontSize: a.el.length > 1 ? r * 0.75 : r * 0.9, shade: 'mshade' })}</g></g>`;
         })
         .join('');
     $('hint').hidden = atoms.length > 0;

@@ -1,6 +1,6 @@
 // Moving particles between the inventory and the atom on the bench. Pure, so it can be unit tested.
 import { judgeAtom } from './chem';
-import { BY_SYMBOL, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS, type ElementData } from './data';
+import { BY_PROTONS, BY_SYMBOL, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS, type ElementData } from './data';
 import type { Particle } from './collector/game';
 import { PARTICLE_LOOK, particleWord } from './look';
 import type { Progress } from './store';
@@ -15,7 +15,7 @@ export function moveParticle(progress: Progress, k: Particle, d: 1 | -1): string
   if (d > 0) {
     if (progress.bench[k] >= LIMIT[k]) {
       return k === 'p'
-        ? `This game stops at ${MAX_PROTONS} protons, which is calcium. Take some away to make a lighter element.`
+        ? `This game stops at ${MAX_PROTONS} protons, which is ${BY_PROTONS.get(MAX_PROTONS)!.name.toLowerCase()}. Take some away to make a lighter element.`
         : `That's as many ${name} as this game allows. Take some away.`;
     }
     if (progress.particles[k] <= 0) {

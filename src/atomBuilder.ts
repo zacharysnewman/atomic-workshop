@@ -3,8 +3,12 @@ import { $, svgEl, type Ctx } from './app';
 import { buildAgain, collectAtom, emptyBench, maxCollect, moveParticle, verdict } from './bench';
 import type { Particle } from './collector/game';
 import { discovery } from './celebrate';
+import { holdRepeat } from './hold';
+import { createStepper } from './stepper';
 import { BY_SYMBOL, ELEMENTS } from './data';
 import { PARTICLE_LOOK } from './look';
+import { ball, shadeGradient } from './sprite';
+import { PARTICLE_VAR } from './theme';
 import { sound } from './sound';
 
 interface Drawn {
@@ -32,8 +36,8 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   };
 
   $('bins').innerHTML = KINDS.map((k) => {
-    const { name, color } = PARTICLE_LOOK[k];
-    return `<div class="bin"><strong><span class="dot" style="background:${color}"></span>${name}</strong><output id="n-${k}"></output><small id="left-${k}"></small><div><button id="less-${k}" aria-label="Take away one of the ${name.toLowerCase()}">−</button><button id="more-${k}" aria-label="Add one of the ${name.toLowerCase()}">+</button></div></div>`;
+    const { name } = PARTICLE_LOOK[k];
+    return `<div class="bin"><strong><span class="dot" style="background:var(${PARTICLE_VAR[k]})"></span>${name}</strong><div><button id="less-${k}" aria-label="Take away one of the ${name.toLowerCase()}">−</button><output id="n-${k}"></output><button id="more-${k}" aria-label="Add one of the ${name.toLowerCase()}">+</button></div></div>`;
   }).join('');
 
   /** Returns false when the change was refused, after saying why. */
@@ -54,67 +58,28 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     return true;
   }
 
-  /** Tap to act once; hold to keep acting while the action succeeds. */
-  function holdRepeat(b: HTMLButtonElement, act: () => boolean): void {
-    let timer = 0;
-    let held = false;
-    const stop = () => clearTimeout(timer);
-    b.addEventListener('pointerdown', () => {
-      held = false;
-      stop();
-      const repeat = () => {
-        held = true;
-        if (act()) timer = window.setTimeout(repeat, 120);
-      };
-      timer = window.setTimeout(repeat, 450);
-    });
-    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
-    b.addEventListener('click', () => {
-      stop();
-      if (held) held = false;
-      else act();
-    });
-  }
-
   for (const k of KINDS) {
     holdRepeat($<HTMLButtonElement>(`less-${k}`), () => change(k, -1));
     holdRepeat($<HTMLButtonElement>(`more-${k}`), () => change(k, 1));
   }
 
   // How many copies of the atom on the bench to collect at once.
-  let count = 1;
   const benchName = () => {
     const v = verdict(ctx.progress);
     return v.element && ctx.progress.own.includes(v.element.symbol) ? `${v.element.name.toLowerCase()} atoms` : 'of this atom';
   };
-  /** Changes the count, or says why it can't. Returns false when refused. */
-  function stepCount(how: 'min' | 'less' | 'more' | 'max'): boolean {
-    const max = maxCollect(ctx.progress);
-    if (!max) return false;
-    const down = how === 'min' || how === 'less';
-    if (down ? count <= 1 : count >= max) {
-      sound.play('deny');
-      say(
-        down
-          ? 'You are already making 1, the fewest you can collect. Tap + or Max to make more at once.'
-          : `${max} is the most you can make right now: you have particles for ${max} ${benchName()}. Collect more in the Particle Collector to make more.`,
-      );
-      return false;
-    }
-    count = how === 'min' ? 1 : how === 'max' ? max : count + (down ? -1 : 1);
-    if (how === 'less') sound.play('remove');
-    else if (how === 'more') sound.play('tap', 1 + Math.min(count, 20) * 0.03);
-    else sound.play('toggle');
-    show();
-    return true;
-  }
-  holdRepeat($<HTMLButtonElement>('count-less'), () => stepCount('less'));
-  holdRepeat($<HTMLButtonElement>('count-more'), () => stepCount('more'));
-  $('count-min').addEventListener('click', () => stepCount('min'));
-  $('count-max').addEventListener('click', () => stepCount('max'));
+  const count = createStepper({
+    id: 'count',
+    maxLabel: 'Make as many as your particles allow',
+    max: () => maxCollect(ctx.progress),
+    say,
+    fewest: 'You are already making 1, the fewest you can collect. Tap + or Max to make more at once.',
+    most: (max) => `${max} is the most you can make right now: you have particles for ${max} ${benchName()}. Collect more in the Particle Collector to make more.`,
+    onChange: () => show(),
+  });
 
   const sa = $('sa');
-  sa.innerHTML = `<defs><radialGradient id="shade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#17323a" stop-opacity=".4"/></radialGradient><radialGradient id="cloud"><stop offset=".15" stop-color="#ffe45c" stop-opacity=".5"/><stop offset="1" stop-color="#ffe45c" stop-opacity="0"/></radialGradient></defs><ellipse id="fog" cy="12" rx="150" ry="122" fill="url(#cloud)"/><g id="gn"></g><g id="ge"></g>`;
+  sa.innerHTML = `<defs>${shadeGradient('shade')}<radialGradient id="cloud"><stop offset=".15" style="stop-color:var(--pe)" stop-opacity=".5"/><stop offset="1" style="stop-color:var(--pe)" stop-opacity="0"/></radialGradient></defs><ellipse id="fog" cy="12" rx="150" ry="122" fill="url(#cloud)"/><g id="gn"></g><g id="ge"></g>`;
   const drawn = new Map<string, Drawn>();
 
   /** Protons and neutrons mixed in a stable order, so the nucleus doesn't reshuffle as it grows. */
@@ -127,8 +92,14 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     return out;
   }
 
+  /** Particle radius and spacing for a nucleus of n particles: 15 and 13.5 for small ones, shrinking to fit up to ~300. */
+  function nucleusSize(n: number): { r: number; spacing: number } {
+    const spacing = Math.min(13.5, 100 / Math.sqrt(n + 1));
+    return { r: Math.max(4, Math.min(15, Math.round(spacing * 1.1))), spacing };
+  }
+
   function show(): void {
-    const { bench, particles } = ctx.progress;
+    const { bench } = ctx.progress;
     const v = verdict(ctx.progress);
     // The name stays hidden until the element has been crafted.
     const known = !!v.element && ctx.progress.own.includes(v.element.symbol);
@@ -144,18 +115,14 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     if (bench.p && !v.stable && v.element) flag('unstable');
     if (bench.p && bench.e && v.stable && v.charge) flag('ion');
     const q = v.charge;
-    $('facts').innerHTML = `Mass number ${v.massNumber}<br>Charge ${q > 0 ? '+' + q : q < 0 ? '−' + -q : 0}<br>${!bench.p ? 'No nucleus yet' : v.stable ? 'Stable' : 'Unstable'}`;
+    $('facts').innerHTML = `Mass number ${v.massNumber}<br>Charge ${q > 0 ? '+' + q : q < 0 ? '−' + -q : 0}<br>${!bench.p ? 'No nucleus yet' : v.stable ? (v.radioactive ? 'Radioactive' : 'Stable') : 'Unstable'}`;
     say(v.message);
     for (const k of KINDS) {
       $(`n-${k}`).textContent = String(bench[k]);
-      $(`left-${k}`).textContent = `${particles[k]} left`;
     }
     $<HTMLButtonElement>('collect').disabled = !v.collect;
-    const max = maxCollect(ctx.progress);
-    count = Math.max(1, Math.min(count, max));
-    $('count').textContent = String(count);
-    for (const id of ['count-min', 'count-less', 'count-more', 'count-max']) $<HTMLButtonElement>(id).disabled = !max;
-    $('collect').textContent = count > 1 && max ? `Collect ${count} atoms` : 'Collect atom';
+    count.sync();
+    $('collect').textContent = count.value > 1 && v.collect ? `Collect ${count.value} atoms` : 'Collect atom';
     $<HTMLButtonElement>('empty').disabled = !bench.p && !bench.n && !bench.e;
     const again = $<HTMLButtonElement>('again');
     again.hidden = !last;
@@ -173,7 +140,9 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
         drawn.delete(key);
       }
     }
-    const big = bench.p + bench.n > 20;
+    // Bigger nuclei pack smaller particles, so even uranium fits on the stage.
+    const size = nucleusSize(bench.p + bench.n);
+    const big = size.r;
     for (const [key, t] of want) {
       let o = drawn.get(key);
       if (o && (o.t !== t || o.g.dataset.big !== String(big))) {
@@ -183,10 +152,10 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
       }
       if (!o) {
         const g = svgEl('g');
-        const r = t === 'e' ? 9 : big ? 11 : 15;
+        const r = t === 'e' ? 9 : size.r;
         const c = PARTICLE_LOOK[t];
         g.dataset.big = String(big);
-        g.innerHTML = `<circle r="${r}" fill="${c.color}"/><circle r="${r}" fill="url(#shade)"/><text y="${t === 'e' ? 5 : big ? 5 : 6}" text-anchor="middle" font-size="${t === 'e' ? 15 : big ? 15 : 19}" fill="#17323a">${c.sign}</text>`;
+        g.innerHTML = ball({ r, color: `var(${PARTICLE_VAR[t]})`, ink: 'var(--pi)', label: c.sign, fontSize: t === 'e' ? 15 : size.r * 1.25, shade: 'shade' });
         $(t === 'e' ? 'ge' : 'gn').append(g);
         o = { g, t, i: Number(key.slice(1)), x: t === 'p' ? -110 : t === 'n' ? 0 : 110, y: 170 };
         drawn.set(key, o);
@@ -199,7 +168,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     const v = verdict(ctx.progress);
     const wob = !v.stable && ctx.progress.bench.p && !RM ? 2.6 : 0;
     const N = ctx.progress.bench.p + ctx.progress.bench.n;
-    const spacing = N > 20 ? 9.9 : 13.5;
+    const spacing = nucleusSize(N).spacing;
     $('fog').setAttribute('opacity', String(Math.min(1, ctx.progress.bench.e / 8)));
     for (const o of drawn.values()) {
       let x: number;
@@ -225,7 +194,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
 
   $('collect').addEventListener('click', () => {
     const recipe = { ...ctx.progress.bench };
-    const made = collectAtom(ctx.progress, count);
+    const made = collectAtom(ctx.progress, count.value);
     if (!made) return;
     last = recipe;
     lastSymbol = made.element.symbol;

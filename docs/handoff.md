@@ -2,19 +2,22 @@
 
 ## Where things stand
 
-The app is written in TypeScript and built with Vite. It has three tabs:
+The app is written in TypeScript and built with Vite. It has four tabs. On phones they sit in a bar at the bottom of the screen, within reach of a thumb, and a sticky bar at the top always shows the inventory: protons, neutrons, electrons, atoms and molecules.
 
-1. **Particle Collector.** A shooter-style game. Particles fly into a formation and swoop at the player's collector, which fires by itself. At most 4 shots can be on screen; it holds fire until one hits or leaves the top. Every hit adds a proton, neutron or electron to the inventory. Diving particles knock out one of three shields.
-2. **Atom Builder.** Adding a particle to the atom takes it from the inventory, and "Start over" gives it back. Collecting an atom adds one to the inventory and uses up its particles. A "How many" count (−, +, Min and Max) collects several copies at once, building the extra ones from the inventory; Max is as many as the particles allow. "Build another" rebuilds the last atom from the inventory in one tap. All 20 elements can be crafted and collected. An element's name and symbol stay hidden ("Element 8") until it is crafted, in the tile, the messages and the goals. Crafting a new element opens a celebration overlay (`src/celebrate.ts`) that reveals it.
-3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart.
+1. **Particle Collector.** A shooter-style game. Particles fly into a formation and swoop at the player's collector, which fires by itself. At most 4 shots can be on screen; it holds fire until one hits or leaves the top. Every hit adds a proton, neutron or electron to the inventory. Diving particles knock out one of three shields. The formation sways side to side and breathes, spreading out and drawing in (`FORMATION` in `src/collector/game.ts`), and stars stream down so the collector seems to fly upward. Both stop under reduced motion.
+2. **Atom Builder.** Adding a particle to the atom takes it from the inventory, and "Start over" gives it back. Collecting an atom adds one to the inventory and uses up its particles. A "How many" count (−, +, Min and Max) collects several copies at once, building the extra ones from the inventory; Max is as many as the particles allow. "Build another" rebuilds the last atom from the inventory in one tap. All 118 elements can be crafted and collected. Elements with no stable form (technetium, promethium, and bismuth onwards) are crafted as their longest-lasting isotope, and the message says how long it lasts. An element's name and symbol stay hidden ("Element 8") until it is crafted, in the tile, the messages and the goals. Crafting a new element opens a celebration overlay (`src/celebrate.ts`) that reveals it.
+3. **Molecule Builder.** Atoms with connection points can be joined into all 25 starter molecules, with single, double and triple bonds. Molecules are matched by how the atoms connect, so ethanol and dimethyl ether are told apart. Building a molecule for the first time opens a discovery celebration, like the one for elements. Once a molecule is known, "Make more" crafts copies straight from atoms in the inventory, with the same count control as the Atom Builder (`src/craft.ts` and `src/makeMore.ts`).
+4. **Collection.** The atom and molecule grids, the theme setting, the data credit and the reset button.
 
-**Levels.** A panel at the top shows the current level of five, its explanation, a checklist of goals and the next thing to do, with a button that opens the right tab. It opens when a new level starts and folds to one line on phones. Goals are hints only and never lock anything. Finishing a level shows a celebration with what it taught, queued after any element discovery. After level 5 the panel shows free play. Level 1 counts particles collected over all runs, and levels 1 and 2 also check things the player has tried: making an ion, seeing an unstable nucleus and collecting two isotopes of one element.
+**Levels.** A panel at the top shows the current level of five, its explanation, a checklist of goals and the next thing to do, with no shortcut buttons: the tabs are the way around. It opens when a new level starts and folds to one line on phones. Goals are hints only and never lock anything. Finishing a level shows a celebration with what it taught, queued after any element discovery. After level 5 the panel shows free play. Level 1 counts particles collected over all runs, and levels 1 and 2 also check things the player has tried: making an ion, seeing an unstable nucleus and collecting two isotopes of one element.
 
 **3D view.** A finished molecule's card and its shelf slot open a 3D view. Atoms are placed with ideal bond angles from the electron-domain model (`src/geometry.ts`), drawn as shaded spheres in SVG and sorted by depth. The view turns by itself unless reduced motion is on, and the player can turn it by dragging or with the arrow keys. It names the shape, such as tetrahedral or bent, and adds a short fact from `data/molecules.json`. Lone pairs shape the angles but are not drawn, since valence electrons come in v2.
 
+**Themes.** Six looks can be picked in the Collection tab: Classic, Vector Glow, Four Colour, Pocket Green, Arcade Neon and 16-bit Sunset. Each is one entry in `THEMES` in `src/theme.ts`: a set of colour and font tokens, written to CSS variables, plus traits such as `pixel` or `glow` that the stylesheet and the canvas read. Themes with a small palette snap element colours to it. The choice is saved under `atom-workshop-theme`. Labels that could outgrow their button in a wide font are shrunk to fit by `src/fit.ts`.
+
 Sound effects are synthesised with the Web Audio API in `src/sound.ts`, so there are no audio files. Each sound is a short recipe of tones and noise. A speaker button in the header mutes them, and the choice is saved under `atom-workshop-sound`. Audio starts on the first tap or key press, as browsers require.
 
-Unit tests cover every element and every molecule. Browser tests craft every element and build every molecule through the interface on a phone-sized screen. The owner has tried it on a real phone. It has not been tested with players.
+Unit tests cover every element and every molecule. Browser tests craft every element and build every molecule through the interface on a phone-sized screen; for elements above calcium the particles start on the bench, to save hundreds of presses. A browser test opens every screen in every theme at 360 px wide. The owner has tried it on a real phone. It has not been tested with players.
 
 ## Decisions made
 
@@ -25,17 +28,20 @@ Unit tests cover every element and every molecule. Browser tests craft every ele
 - **V1 is about simple molecules.** Shells and valence electrons come in v2.
 - **Atoms and molecules are quantities (owner, December 2026).** Each craft adds one atom to the inventory, and the same element can be crafted again at any time. Placing an atom in the Molecule Builder uses it, and taking it off gives it back. A finished molecule adds one to its count and keeps its atoms. This replaces the earlier rule that crafting unlocked an atom for good.
 - **Every action has a sound (owner, December 2026).** Buttons without their own effect use the shared tap sound.
+- **All 118 elements (owner, December 2026).** Every element can be crafted. What to do about very short-lived elements is a decision for later.
+- **Themes and data-driven features (owner, December 2026).** Features are data plus one shared system, and themes are a system. See `AGENTS.md`.
+- **Molecules are crafted (owner, December 2026).** A molecule is first discovered by building it by hand, then more can be made from atoms in the inventory.
 - **Goals are hints only.** They never stop the player crafting any element.
 - **Connection points stand in for valence electrons.** Hydrogen has one, oxygen two, nitrogen three and carbon four. A molecule is complete when every point is used.
 
 ## Assumptions the owner has not confirmed
 
 - Progress is saved on the device, with no accounts in v1.
-- Collecting an atom uses up its particles. Crafting all 20 elements once takes about 650 particles. If that feels like a grind in playtests, make collecting free and keep the particles in the atom.
+- Collecting an atom uses up its particles. Crafting the first 20 elements once takes about 650 particles, and all 118 take tens of thousands. If that feels like a grind in playtests, make collecting free and keep the particles in the atom.
 
 ## V1 scope
 
-The first 20 elements, 25 molecules and five levels:
+All 118 elements, 25 molecules and five levels:
 
 1. **Build your first atoms.** Protons set the element, and matching electrons make it neutral.
 2. **Stabilise the nucleus.** Find the neutron counts that hold together.
@@ -69,6 +75,7 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 - Saved progress is `{particles, bench, atoms, own, molecules, found, placed}`. `atoms` and `molecules` are counts, while `own` and `found` list what has been discovered. `placed` lists the atoms on the Molecule Builder workspace, which a reload gives back. `collected`, `flags` and `isotopes` feed the level goals, and `levelsShown` counts levels already celebrated. Saves from before levels existed don't celebrate levels they had already finished. Saves from before atoms were counted get two of each discovered element. The earlier format was `{particles, bench, own, found}` in `localStorage` under `atom-workshop-v1`. Found molecules are saved by id (the name, lowercased with dashes). Old saves that used formulas are converted.
 - In the Molecule Builder, atoms are `{id, el, x, y}` and bonds `{a, b, o}`, where `o` is the bond order. `step()` runs every frame to keep bond lengths and angles and push loose atoms apart. `show()` rebuilds the SVG after a change, and `draw()` only moves existing shapes.
 - The Particle Collector simulates in fixed game units (360 × 480) with a seeded random number generator, and `view.ts` scales it to the canvas. With reduced motion, the formation stops swaying, the stars stop moving and dives slow down.
+- `data/elements.json` is generated by `tools/build_elements.py` from the IAEA LiveChart of Nuclides and the `mendeleev` package (names, groups, colours). `craftNeutrons()` in `src/data.ts` gives the neutron counts that count as stable for crafting: the stable isotopes, or the longest-lived one.
 - The JSON data is imported at build time, so no local server is needed for data.
 
 ## Build order
@@ -81,7 +88,7 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 
 ## Done when
 
-- [x] All 20 elements can be crafted and collected.
+- [x] All 118 elements can be crafted and collected.
 - [x] All 25 starter molecules can be built and are named correctly.
 - [x] Ethanol and dimethyl ether are recognised as different molecules.
 - [x] Every failed join says which atom caused it and why.
@@ -93,6 +100,8 @@ If playtesters ask early why oxygen makes two bonds, consider an optional "why?"
 ## Open questions
 
 - [ ] Are the assumptions above right?
-- [ ] Should the game go past calcium? Krypton (36) ends the fourth row. Elements above 83 have no stable form, so they need radioactive decay first.
+- [ ] What should happen with very short-lived elements? Oganesson lasts under a millisecond, yet it can be collected like any other.
+- [ ] Heavy elements need hundreds of particles each. Should the Particle Collector give more per hit later in the game?
 - [ ] Does a first-time player finish water without help? Test this before adding many more molecules.
 - [ ] Which licence should this repository use?
+- [ ] Port to a native app? See `docs/native-port.md`. Add game feel? See `docs/game-feel.md`.

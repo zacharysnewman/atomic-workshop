@@ -1,5 +1,5 @@
 // Pure chemistry rules: no DOM here, so every rule can be unit tested.
-import { BY_PROTONS, MAX_PROTONS, MOLECULES, points, type ElementData, type MoleculeData } from './data';
+import { BY_PROTONS, MAX_PROTONS, MOLECULES, craftNeutrons, points, type ElementData, type MoleculeData } from './data';
 
 const SUBSCRIPTS = '₀₁₂₃₄₅₆₇₈₉';
 export const sub = (text: string | number): string => String(text).replace(/\d/g, (d) => SUBSCRIPTS[+d]);
@@ -21,14 +21,38 @@ export interface AtomVerdict {
   element: ElementData | null;
   massNumber: number;
   charge: number;
+  /** The nucleus holds together: a stable isotope, or the longest-lived one of an element with none. */
   stable: boolean;
+  /** The nucleus holds together but is radioactive (the element has no stable isotope). */
+  radioactive: boolean;
   /** Symbol the player can collect now. */
   collect: string | null;
   message: string;
 }
 
+/** True for the neutron counts the game accepts: see craftNeutrons in data.ts. */
 export function isStable(element: ElementData, neutrons: number): boolean {
-  return element.stableNeutrons.includes(neutrons);
+  return craftNeutrons(element).includes(neutrons);
+}
+
+const ROUND = (n: number) => (n >= 100 ? Math.round(n).toLocaleString('en') : String(+n.toPrecision(2)));
+
+/** A half-life in words, such as "4.5 billion years" or "0.58 milliseconds". */
+export function halfLifeText(seconds: number): string {
+  const YEAR = 31_557_600;
+  const units: [number, string][] = [
+    [YEAR * 1e9, 'billion years'],
+    [YEAR * 1e6, 'million years'],
+    [YEAR, 'years'],
+    [86_400, 'days'],
+    [3_600, 'hours'],
+    [60, 'minutes'],
+    [1, 'seconds'],
+    [1e-3, 'milliseconds'],
+  ];
+  if (seconds >= YEAR * 1e12) return `${ROUND(seconds / YEAR / 1e18)} billion billion years`;
+  for (const [size, word] of units) if (seconds >= size) return `${ROUND(seconds / size)} ${word}`;
+  return `${ROUND(seconds * 1e6)} microseconds`;
 }
 
 export function isotopeName(element: ElementData, neutrons: number): string {
@@ -39,7 +63,7 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
   const element = BY_PROTONS.get(protons) ?? null;
   const massNumber = protons + neutrons;
   const charge = protons - electrons;
-  const base = { element, massNumber, charge, collect: null };
+  const base = { element, massNumber, charge, collect: null, radioactive: false };
   if (!protons || !element) {
     return {
       ...base,
@@ -54,7 +78,8 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
   // Until the player has crafted an element, its name stays a surprise.
   const known = owned.has(element.symbol);
   const label = known ? element.name.toLowerCase() : `element ${protons}`;
-  const stableCounts = element.stableNeutrons;
+  const stableCounts = craftNeutrons(element);
+  const lasting = element.longestLived;
   const lo = Math.min(...stableCounts);
   const hi = Math.max(...stableCounts);
   if (neutrons < lo) {
@@ -62,7 +87,7 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
       ...base,
       status: 'too-few-neutrons',
       stable: false,
-      message: `${known ? `${element.name}'s` : 'This'} nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together.`,
+      message: `${known ? `${element.name}'s` : 'This'} nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together.${lasting && neutrons >= lo - 3 ? ` ${known ? element.name : 'This element'} has no stable form; its longest-lasting one has ${lo} neutrons.` : ''}`,
     };
   }
   if (neutrons > hi) {
@@ -70,7 +95,7 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
       ...base,
       status: 'too-many-neutrons',
       stable: false,
-      message: `Too many neutrons. This ${known ? `${label} ` : ''}nucleus is unstable, so take some away.`,
+      message: `Too many neutrons. This ${known ? `${label} ` : ''}nucleus is unstable, so take some away.${lasting && neutrons <= hi + 3 ? ` Its longest-lasting form has ${hi} neutrons.` : ''}`,
     };
   }
   if (!isStable(element, neutrons)) {
@@ -81,12 +106,15 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
       message: `${known ? isotopeName(element, neutrons) : 'This nucleus'} is unstable, even though ${label} has stable forms on either side. Stable ${label} has ${listOr(stableCounts)} neutrons, so add or take away one.`,
     };
   }
+  const radioactive = !!lasting;
+  const decay = lasting ? ` It is radioactive: half of any sample decays in ${halfLifeText(lasting.halfLifeSeconds)}.` : '';
   if (charge) {
     const start = known ? `This is ${label}, but it has` : 'This atom has';
     return {
       ...base,
       status: 'charged',
       stable: true,
+      radioactive,
       message:
         charge > 0
           ? `${start} ${plural(charge, 'more proton')} than electrons. Add electrons to make it neutral.`
@@ -98,16 +126,22 @@ export function judgeAtom(protons: number, neutrons: number, electrons: number, 
       ...base,
       status: 'ready',
       stable: true,
+      radioactive,
       collect: element.symbol,
-      message: `That's ${isotopeName(element, neutrons)}, stable and neutral. Collect it to add another ${label} atom to your inventory.`,
+      message: radioactive
+        ? `That's ${isotopeName(element, neutrons)}, neutral and the longest-lasting form of ${label}.${decay} Collect it to add another ${label} atom to your inventory.`
+        : `That's ${isotopeName(element, neutrons)}, stable and neutral. Collect it to add another ${label} atom to your inventory.`,
     };
   }
   return {
     ...base,
     status: 'ready',
     stable: true,
+    radioactive,
     collect: element.symbol,
-    message: `You made a stable, neutral atom with ${plural(protons, 'proton')} and mass number ${massNumber}. Collect it to discover which element it is.`,
+    message: radioactive
+      ? `You made a neutral atom with ${plural(protons, 'proton')} and mass number ${massNumber}. This element has no stable form, but this is the one that lasts longest.${decay} Collect it to discover which element it is.`
+      : `You made a stable, neutral atom with ${plural(protons, 'proton')} and mass number ${massNumber}. Collect it to discover which element it is.`,
   };
 }
 

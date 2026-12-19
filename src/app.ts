@@ -2,7 +2,7 @@ import type { Celebrate } from './celebrate';
 import type { Progress } from './store';
 import type { OpenViewer } from './viewer';
 
-export type Tab = 'C' | 'A' | 'M';
+export type Tab = 'C' | 'A' | 'M' | 'I';
 
 /** What every part of the app shares. Created in main.ts. */
 export interface Ctx {

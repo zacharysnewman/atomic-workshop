@@ -5,15 +5,21 @@ import { PARTICLES } from './collector/game';
 import { initCollector } from './collector/view';
 import { sub } from './chem';
 import { BY_SYMBOL, ELEMENTS, MOLECULES, moleculeId } from './data';
-import { ELEMENT_LOOK, PARTICLE_LOOK } from './look';
+import { PARTICLE_LOOK } from './look';
+import { PARTICLE_VAR, THEMES, applyTheme, elementLook, loadTheme, onTheme, theme } from './theme';
 import { initCelebration } from './celebrate';
-import { LEVELS, currentLevel, levelsComplete, nextGoal, type Where } from './levels';
+import { LEVELS, currentLevel, levelsComplete, nextGoal } from './levels';
+import { initFit } from './fit';
+import { initMakeMore } from './makeMore';
 import { initMoleculeBuilder } from './moleculeBuilder';
 import { initViewer } from './viewer';
-import { initSoundToggle } from './sound';
+import { initSoundToggle, sound } from './sound';
 import { freshProgress, loadProgress, saveProgress } from './store';
 
-const TABS: Tab[] = ['C', 'A', 'M'];
+const TABS: Tab[] = ['C', 'A', 'M', 'I'];
+
+// Apply the saved theme before anything is drawn.
+applyTheme(loadTheme(), false);
 
 const ctx: Ctx = {
   progress: loadProgress(),
@@ -34,15 +40,14 @@ const ctx: Ctx = {
 const collector = initCollector(ctx);
 const atomBuilder = initAtomBuilder(ctx);
 const molecules = initMoleculeBuilder(ctx);
+const makeMore = initMakeMore(ctx);
 
-const WHERE: Record<Where, string> = { C: 'Open the Particle Collector', A: 'Open the Atom Builder', M: 'Open the Molecule Builder' };
 let shownLevel = -1;
 
 /** Draws the level panel: the level, its goals and the next thing to do. */
 function quest(): void {
   const p = ctx.progress;
   const level = currentLevel(p);
-  const goto = $<HTMLButtonElement>('goto');
   if (!level) {
     $('levelTitle').textContent = 'Free play';
     $('levelCount').textContent = `${p.own.length}/${ELEMENTS.length} · ${p.found.length}/${MOLECULES.length}`;
@@ -52,7 +57,6 @@ function quest(): void {
       p.own.length >= ELEMENTS.length && p.found.length >= MOLECULES.length
         ? `<b>All done.</b> You crafted all ${ELEMENTS.length} elements and found all ${MOLECULES.length} molecules.`
         : `<b>Free play:</b> ${p.own.length} of ${ELEMENTS.length} elements and ${p.found.length} of ${MOLECULES.length} molecules found.`;
-    goto.hidden = true;
     return;
   }
   const doneCount = level.goals.filter((g) => g.done(p)).length;
@@ -67,10 +71,6 @@ function quest(): void {
     .join('');
   const goal = nextGoal(level, p)!;
   $('quest').innerHTML = `<b>Next:</b> ${goal.hint(p)}`;
-  const where = goal.where(p);
-  goto.hidden = where === ctx.tab;
-  goto.textContent = WHERE[where];
-  goto.dataset.tab = where;
   // Open the panel when a new level starts, so its explanation is read. On load, open it only if the level is untouched.
   if (shownLevel !== level.number) {
     setExpanded(shownLevel !== -1 || doneCount === 0);
@@ -94,7 +94,7 @@ function checkLevels(): void {
     ctx.celebrate({
       kicker: `Level ${level.number} complete`,
       title: level.title,
-      tile: { big: String(level.number), small: 'Level', fill: '#ffd84a', ink: '#17323a' },
+      tile: { big: String(level.number), small: 'Level', fill: 'var(--go)', ink: 'var(--go-ink)' },
       lines: [level.learned, next ? `Next: level ${next.number}, ${next.title.toLowerCase()}.` : 'That was the last level. Keep exploring in free play.'],
       button: next ? 'Next level' : 'Keep playing',
       sfx: 'level',
@@ -113,15 +113,22 @@ function craftHint(symbol: string): string {
 function shelf(): void {
   const { own, found, particles, atoms, molecules: made } = ctx.progress;
   const keep = document.activeElement?.id;
-  $('parts').innerHTML = PARTICLES.map((k) => {
-    const l = PARTICLE_LOOK[k];
-    return `<div class="pslot"><span class="dot big" style="background:${l.color}">${l.sign}</span><span><b id="have-${k}">${particles[k]}</b><small>${l.name}</small></span></div>`;
-  }).join('');
+  // Always on screen at the top, so counts can be read without scrolling. Nothing here needs a tap.
+  const total = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
+  const chip = (id: string, n: number, label: string, mark: string) =>
+    `<span class="chip"><span>${mark}<b id="${id}">${n}</b></span><small>${label}</small></span>`;
+  $('parts').innerHTML =
+    PARTICLES.map((k) => {
+      const l = PARTICLE_LOOK[k];
+      return chip(`have-${k}`, particles[k], l.name.toLowerCase(), `<span class="dot" style="background:var(${PARTICLE_VAR[k]})" aria-hidden="true"></span>`);
+    }).join('') +
+    chip('have-atoms', total(atoms), 'atoms', '<span class="dot ring" aria-hidden="true"></span>') +
+    chip('have-mols', total(made), 'molecules', '<span class="dot ring double" aria-hidden="true"></span>');
   $('atoms').innerHTML = ELEMENTS.map((e) => {
     const on = own.includes(e.symbol);
-    const k = ELEMENT_LOOK[e.symbol];
+    const k = elementLook(e.symbol);
     const n = atoms[e.symbol] ?? 0;
-    return `<button class="slot el${on ? '' : ' off'}${on && !n ? ' empty' : ''}" id="get-${e.symbol}" aria-label="${on ? `${e.name}, ${n} in your inventory` : `Element ${e.protons}, not crafted yet`}"><i style="${on ? `background:${k.fill};color:${k.ink}` : 'border:2px dashed'}">${on ? e.symbol : e.protons}</i>${on ? `<em class="qty" id="qty-${e.symbol}">×${n}</em>` : ''}<small>${on ? e.name : 'Not crafted'}</small></button>`;
+    return `<button class="slot el${on ? '' : ' off'}${on && !n ? ' empty' : ''}" id="get-${e.symbol}" aria-label="${on ? `${e.name}, ${n} in your inventory` : `Element ${e.protons}, not crafted yet`}"><i style="${on ? `background:${k.fill};color:${k.ink}` : 'border:2px dashed'}">${on ? e.symbol : e.protons}</i>${on ? `<em class="qty" id="qty-${e.symbol}">×${n}</em>` : ''}${on ? `<small>${e.name}</small>` : ''}</button>`;
   }).join('');
   $('mols').innerHTML = MOLECULES.map((m) => {
     const id = moleculeId(m);
@@ -135,12 +142,12 @@ function shelf(): void {
   $('palette').innerHTML = bonding.length
     ? bonding
         .map((e) => {
-          const k = ELEMENT_LOOK[e.symbol];
+          const k = elementLook(e.symbol);
           const n = atoms[e.symbol] ?? 0;
           return `<button id="add-${e.symbol}" class="${n ? '' : 'empty'}" style="background:${k.fill};color:${k.ink}" aria-label="Add ${e.name.toLowerCase()}, ${n} left">${e.symbol}<em class="qty">${n}</em></button>`;
         })
         .join('')
-    : '<p>Atoms you craft appear here.</p>';
+    : '';
   for (const m of MOLECULES) {
     const id = moleculeId(m);
     if (!found.includes(id)) continue;
@@ -159,6 +166,7 @@ function shelf(): void {
       document.getElementById(`get-${e.symbol}`)?.focus({ preventScroll: true });
     });
   }
+  makeMore.show();
   // Rebuilding the inventory would drop keyboard focus, so put it back.
   if (keep && keep !== document.activeElement?.id) document.getElementById(keep)?.focus({ preventScroll: true });
 }
@@ -177,7 +185,7 @@ function showTab(t: Tab): void {
     if (!$('msgM').textContent) {
       molecules.say(
         ctx.progress.own.length
-          ? 'Tap an atom below to place it. Yellow knobs are connection points. A molecule is finished when none are left free.'
+          ? 'Yellow knobs are connection points. A molecule is finished when none are left free.'
           : 'You need atoms first. Craft one in the Atom Builder.',
       );
     }
@@ -229,8 +237,34 @@ function loop(time: number): void {
 }
 
 initSoundToggle($<HTMLButtonElement>('sound'));
+
+/** The theme picker, built from THEMES. Each button shows a few of its theme's colours. */
+function themePicker(): void {
+  $('themes').innerHTML = THEMES.map((t) => {
+    const k = t.tokens;
+    const swatch = [k.pp, k.pn, k.pe].map((c) => `<i style="background:${c}"></i>`).join('');
+    return `<button id="theme-${t.id}" class="theme" aria-pressed="${t.id === theme().id}" style="--tb:${k.bg};--tbi:${k.bgImage};--tg:${k.go};--tgi:${k.goInk};--tf:${k.font}"><span class="tswatch" aria-hidden="true">${swatch}<em>Go</em></span><b>${t.name}</b><small>${t.about}</small></button>`;
+  }).join('');
+  for (const t of THEMES) {
+    $(`theme-${t.id}`).addEventListener('click', () => {
+      applyTheme(t);
+      sound.play('toggle');
+      $(`theme-${t.id}`).focus({ preventScroll: true });
+    });
+  }
+}
+// Drawings that bake in colours redraw when the theme changes.
+onTheme(() => {
+  themePicker();
+  refit();
+  shelf();
+  atomBuilder.show();
+  // The Molecule Builder measures its workspace, so only redraw it while it is on screen. Opening the tab redraws it.
+  if (ctx.tab === 'M') molecules.show();
+});
+themePicker();
+const refit = initFit(document.body);
 $('levelToggle').addEventListener('click', () => setExpanded($('levelToggle').getAttribute('aria-expanded') !== 'true'));
-$('goto').addEventListener('click', () => showTab($('goto').dataset.tab as Tab));
 shelf();
 atomBuilder.show();
 showTab('C');

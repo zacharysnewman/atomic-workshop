@@ -4,16 +4,13 @@ import { countAtoms, parseSmiles, sub } from './chem';
 import { BY_SYMBOL, MOLECULE_BY_ID, moleculeId, type MoleculeData } from './data';
 import type { Progress } from './store';
 
-export type Where = 'C' | 'A' | 'M';
-
 export interface Goal {
   id: string;
   done(p: Progress): boolean;
   /** What to do. Element names stay hidden until discovered. */
   label(p: Progress): string;
-  /** Where to go and what to do next, shown while this is the next goal. */
+  /** What to do next, shown while this is the next goal. */
   hint(p: Progress): string;
-  where(p: Progress): Where;
 }
 
 export interface Level {
@@ -57,11 +54,6 @@ function craft(symbols: string[]): Goal {
       return `Craft ${list}`;
     },
     hint: (p) => craftHint(p, symbols.find((s) => !known(p, s)) ?? symbols[0]),
-    where: (p) => {
-      const s = symbols.find((x) => !known(p, x)) ?? symbols[0];
-      const el = BY_SYMBOL.get(s)!;
-      return enoughParticles(p, el.protons, Math.min(...el.stableNeutrons)) ? 'A' : 'C';
-    },
   };
 }
 
@@ -92,7 +84,6 @@ function make(ids: string[], tip = ''): Goal {
       if (missing.length) return `${m.name} takes atoms you don't have yet. Build ${missing.join(' and ')} more in the Atom Builder.`;
       return `In the Molecule Builder, make ${m.name.toLowerCase()}: ${sub(m.formula)}.${tip}`;
     },
-    where: (p) => (Object.keys(atomsShort(p, next(p))).length ? 'A' : 'M'),
   };
 }
 
@@ -120,7 +111,6 @@ export const LEVELS: readonly Level[] = [
         done: (p) => p.collected >= FIRST_PARTICLES,
         label: () => `Collect ${FIRST_PARTICLES} particles`,
         hint: (p) => `In the Particle Collector, start a run. ${Math.max(0, FIRST_PARTICLES - p.collected)} to go.`,
-        where: () => 'C',
       },
       craft(['H']),
       {
@@ -128,7 +118,6 @@ export const LEVELS: readonly Level[] = [
         done: (p) => p.flags.includes('ion'),
         label: () => 'Make an ion: an atom with more or fewer electrons than protons',
         hint: () => 'In the Atom Builder, give an atom one electron more or less than its protons. It becomes an ion, with an electric charge.',
-        where: () => 'A',
       },
       craft(['He']),
     ],
@@ -145,7 +134,6 @@ export const LEVELS: readonly Level[] = [
         done: (p) => p.flags.includes('unstable'),
         label: () => 'Find an unstable nucleus',
         hint: () => 'In the Atom Builder, give an atom too few or too many neutrons and watch the nucleus wobble.',
-        where: () => 'A',
       },
       {
         id: 'isotopes',
@@ -153,7 +141,6 @@ export const LEVELS: readonly Level[] = [
         label: () => 'Collect two isotopes of one element',
         hint: () =>
           'Isotopes have the same protons but different neutrons. Build an element you know with a different stable neutron count, then collect it. Hydrogen with one neutron works.',
-        where: (p) => (p.particles.p + p.particles.n + p.particles.e >= 3 ? 'A' : 'C'),
       },
       craft(['C', 'N', 'O']),
     ],

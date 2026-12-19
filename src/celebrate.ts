@@ -1,8 +1,9 @@
 // The celebration overlay, used when the player discovers an element or completes a level.
 // Celebrations queue, so two at once are shown one after the other.
 import { $ } from './app';
-import type { ElementData } from './data';
-import { ELEMENT_LOOK, PARTICLE_LOOK } from './look';
+import { sub } from './chem';
+import type { ElementData, MoleculeData } from './data';
+import { elementLook } from './theme';
 import { sound, type Sfx } from './sound';
 
 export interface Celebration {
@@ -18,7 +19,7 @@ export interface Celebration {
 const word = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 export function discovery(element: ElementData, neutrons: number, count: number, total: number, onClose?: () => void): Celebration {
-  const look = ELEMENT_LOOK[element.symbol];
+  const look = elementLook(element.symbol);
   return {
     kicker: 'You discovered a new Atomic Element',
     title: element.name,
@@ -27,6 +28,19 @@ export function discovery(element: ElementData, neutrons: number, count: number,
       `${element.name}-${element.protons + neutrons}: ${word(element.protons, 'proton')}, ${word(neutrons, 'neutron')} and ${word(element.protons, 'electron')}.`,
       count >= total ? `That's all ${total} elements in the workshop.` : `${count} of ${total} elements discovered.`,
     ],
+    button: 'Continue',
+    sfx: 'discover',
+    onClose,
+  };
+}
+
+/** The celebration for a molecule built for the first time. */
+export function moleculeDiscovery(m: MoleculeData, count: number, total: number, onClose?: () => void): Celebration {
+  return {
+    kicker: 'You discovered a new Molecule',
+    title: m.name,
+    tile: { big: sub(m.formula), small: '', fill: 'var(--glow)', ink: 'var(--ink)' },
+    lines: [m.fact, count >= total ? `That's all ${total} molecules in the workshop.` : `${count} of ${total} molecules discovered.`],
     button: 'Continue',
     sfx: 'discover',
     onClose,
@@ -75,6 +89,7 @@ export function initCelebration(reducedMotion: boolean): Celebrate {
     $('c-sym').textContent = c.tile.big;
     $('c-z').textContent = c.tile.small;
     const tile = $('c-tile');
+    tile.classList.toggle('wide', c.tile.big.length > 2);
     tile.style.background = c.tile.fill;
     tile.style.color = c.tile.ink;
     $('c-iso').textContent = c.lines[0];
@@ -83,7 +98,7 @@ export function initCelebration(reducedMotion: boolean): Celebrate {
 
     confetti.replaceChildren();
     if (!reducedMotion) {
-      const colours = [PARTICLE_LOOK.p.color, PARTICLE_LOOK.n.color, PARTICLE_LOOK.e.color, c.tile.fill, '#fff7e6'];
+      const colours = ['var(--pp)', 'var(--pn)', 'var(--pe)', 'var(--sun)', 'var(--card)'];
       for (let i = 0; i < 48; i++) {
         const bit = document.createElement('span');
         const angle = (i / 48) * Math.PI * 2 + Math.random() * 0.3;
