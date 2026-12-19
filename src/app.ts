@@ -1,3 +1,4 @@
+import type { Celebrate } from './celebrate';
 import type { Progress } from './store';
 
 export type Tab = 'C' | 'A' | 'M';
@@ -11,6 +12,8 @@ export interface Ctx {
   /** Redraw the inventory and the goal line. */
   refresh(): void;
   showTab(tab: Tab): void;
+  /** Shows a celebration, after any already showing. */
+  celebrate: Celebrate;
 }
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {

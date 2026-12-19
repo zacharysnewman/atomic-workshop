@@ -33,8 +33,25 @@ header h1 { flex: 1 1 auto; }
 .tabs { display: flex; background: var(--stage); border-radius: 16px; padding: 4px; gap: 4px; flex: 1 1 320px; max-width: 460px; }
 .tabs button { flex: 1; background: none; color: #fff; padding: 8px 6px; }
 .tabs [aria-selected='true'] { background: var(--card); color: var(--dark); }
-#quest { color: var(--soft); font-size: 17px; min-height: 2.9em; }
+/* Level panel */
+.level { background: var(--stage); border-radius: 20px; padding: 6px 6px 10px; display: grid; gap: 6px; }
+.level-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; background: none; color: #fff; text-align: left; padding: 6px 10px; font-weight: 600; }
+.level-head::after { content: '▾'; flex: none; transition: transform 0.2s; }
+.level-head[aria-expanded='true']::after { transform: rotate(180deg); }
+#levelTitle { flex: 1; }
+#levelCount { flex: none; color: var(--sun); font-size: 15px; }
+.level-body { padding: 0 10px; display: grid; gap: 8px; }
+#levelIntro { color: var(--soft); font-size: 15px; }
+#levelGoals { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 15px; }
+#levelGoals li { display: flex; gap: 8px; }
+#levelGoals li span:first-child { flex: none; width: 1.1em; color: var(--soft); }
+#levelGoals li.done { color: var(--soft); }
+#levelGoals li.done span:first-child { color: var(--sun); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.level-next { padding: 0 10px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+#quest { color: var(--soft); font-size: 16px; flex: 1 1 220px; }
 #quest b { color: var(--sun); font-weight: 600; }
+.goto { background: var(--sun); min-height: 40px; padding: 6px 14px; font-size: 15px; }
 
 .view { display: grid; gap: 12px; }
 .stage { position: relative; border-radius: 26px; overflow: hidden; background: radial-gradient(circle at 50% 45%, var(--glow), var(--stage) 72%); height: clamp(270px, 42vh, 440px); }

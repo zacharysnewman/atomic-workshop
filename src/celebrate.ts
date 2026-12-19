@@ -1,33 +1,58 @@
-// The overlay shown when the player discovers a new element.
+// The celebration overlay, used when the player discovers an element or completes a level.
+// Celebrations queue, so two at once are shown one after the other.
 import { $ } from './app';
 import type { ElementData } from './data';
 import { ELEMENT_LOOK, PARTICLE_LOOK } from './look';
+import { sound, type Sfx } from './sound';
 
-export interface Discovery {
-  element: ElementData;
-  neutrons: number;
-  /** Elements discovered so far, including this one. */
-  count: number;
-  total: number;
+export interface Celebration {
+  kicker: string;
+  title: string;
+  tile: { big: string; small: string; fill: string; ink: string };
+  lines: [string, string];
+  button: string;
+  sfx: Sfx;
+  onClose?: () => void;
 }
 
 const word = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-export function initCelebration(reducedMotion: boolean): (d: Discovery, onClose?: () => void) => void {
+export function discovery(element: ElementData, neutrons: number, count: number, total: number, onClose?: () => void): Celebration {
+  const look = ELEMENT_LOOK[element.symbol];
+  return {
+    kicker: 'You discovered a new Atomic Element',
+    title: element.name,
+    tile: { big: element.symbol, small: String(element.protons), fill: look.fill, ink: look.ink },
+    lines: [
+      `${element.name}-${element.protons + neutrons}: ${word(element.protons, 'proton')}, ${word(neutrons, 'neutron')} and ${word(element.protons, 'electron')}.`,
+      count >= total ? `That's all ${total} elements in the workshop.` : `${count} of ${total} elements discovered.`,
+    ],
+    button: 'Continue',
+    sfx: 'discover',
+    onClose,
+  };
+}
+
+export type Celebrate = (c: Celebration) => void;
+
+export function initCelebration(reducedMotion: boolean): Celebrate {
   const overlay = $('celebrate');
   const close = $<HTMLButtonElement>('celebrate-close');
   const confetti = $('confetti');
   const main = document.querySelector('main')!;
-  let after: (() => void) | undefined;
+  const queue: Celebration[] = [];
+  let current: Celebration | null = null;
 
   function hide(): void {
-    if (overlay.hidden) return;
+    if (!current) return;
+    const done = current;
+    current = null;
     overlay.hidden = true;
     main.inert = false;
     confetti.replaceChildren();
     document.body.classList.remove('locked');
-    after?.();
-    after = undefined;
+    done.onClose?.();
+    if (queue.length) show(queue.shift()!);
   }
 
   close.addEventListener('click', hide);
@@ -43,22 +68,22 @@ export function initCelebration(reducedMotion: boolean): (d: Discovery, onClose?
     }
   });
 
-  return (d, onClose) => {
-    const { element, neutrons } = d;
-    const look = ELEMENT_LOOK[element.symbol];
-    $('c-name').textContent = element.name;
-    $('c-sym').textContent = element.symbol;
-    $('c-z').textContent = String(element.protons);
+  function show(c: Celebration): void {
+    current = c;
+    $('celebrate-title').textContent = c.kicker;
+    $('c-name').textContent = c.title;
+    $('c-sym').textContent = c.tile.big;
+    $('c-z').textContent = c.tile.small;
     const tile = $('c-tile');
-    tile.style.background = look.fill;
-    tile.style.color = look.ink;
-    $('c-iso').textContent = `${element.name}-${element.protons + neutrons}: ${word(element.protons, 'proton')}, ${word(neutrons, 'neutron')} and ${word(element.protons, 'electron')}.`;
-    $('c-count').textContent =
-      d.count >= d.total ? `That's all ${d.total} elements in the workshop.` : `${d.count} of ${d.total} elements discovered.`;
+    tile.style.background = c.tile.fill;
+    tile.style.color = c.tile.ink;
+    $('c-iso').textContent = c.lines[0];
+    $('c-count').textContent = c.lines[1];
+    close.textContent = c.button;
 
     confetti.replaceChildren();
     if (!reducedMotion) {
-      const colours = [PARTICLE_LOOK.p.color, PARTICLE_LOOK.n.color, PARTICLE_LOOK.e.color, look.fill, '#fff7e6'];
+      const colours = [PARTICLE_LOOK.p.color, PARTICLE_LOOK.n.color, PARTICLE_LOOK.e.color, c.tile.fill, '#fff7e6'];
       for (let i = 0; i < 48; i++) {
         const bit = document.createElement('span');
         const angle = (i / 48) * Math.PI * 2 + Math.random() * 0.3;
@@ -71,10 +96,15 @@ export function initCelebration(reducedMotion: boolean): (d: Discovery, onClose?
         confetti.append(bit);
       }
     }
-    after = onClose;
+    sound.play(c.sfx);
     main.inert = true;
     document.body.classList.add('locked');
     overlay.hidden = false;
     close.focus();
+  }
+
+  return (c) => {
+    if (current) queue.push(c);
+    else show(c);
   };
 }

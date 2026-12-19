@@ -5,7 +5,11 @@ import { closeCelebration, expectText, open, placedAtoms, press } from './helper
 test('collect particles in the Particle Collector', async ({ page }) => {
   const errors = await open(page);
   await expect(page.locator('#tabC')).toHaveAttribute('aria-selected', 'true');
-  await expectText(page, 'quest', 'collect at least one proton and one electron');
+  await expectText(page, 'levelTitle', 'Level 1 of 5: Build your first atoms');
+  await expectText(page, 'quest', 'start a run. 10 to go');
+  // A brand-new player sees the level's explanation.
+  await expect(page.locator('#levelBody')).toBeVisible();
+  await expect(page.locator('#goto')).toBeHidden();
   await press(page, 'play');
   await expect(page.locator('#arcadeCard')).toBeHidden();
   // The collector fires by itself, so it collects particles without help.
@@ -30,9 +34,9 @@ test('collect particles in the Particle Collector', async ({ page }) => {
 });
 
 test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
-  const errors = await open(page, { particles: { p: 10, n: 8, e: 10 } });
+  const errors = await open(page, { particles: { p: 10, n: 8, e: 10 }, collected: 10 });
   await press(page, 'tabA');
-  await expectText(page, 'quest', 'craft your first atom');
+  await expectText(page, 'quest', 'give it 1 proton and 1 electron');
   await press(page, 'more-p');
   await expectText(page, 'msgA', 'This atom has 1 more proton than electrons. Add electrons to make it neutral');
   await expect(page.locator('#nam')).toHaveText('Element 1');
@@ -58,7 +62,6 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('#celebrate')).toBeHidden();
   await expect(page.locator('#sym')).toHaveText('?');
-  await expectText(page, 'quest', 'make water');
 
   // Drag atoms together with a mouse.
   await press(page, 'tabM');

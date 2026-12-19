@@ -2,7 +2,7 @@
 import { $, svgEl, type Ctx } from './app';
 import { buildAgain, collectAtom, emptyBench, moveParticle, verdict } from './bench';
 import type { Particle } from './collector/game';
-import { initCelebration } from './celebrate';
+import { discovery } from './celebrate';
 import { BY_SYMBOL, ELEMENTS } from './data';
 import { PARTICLE_LOOK } from './look';
 import { sound } from './sound';
@@ -23,7 +23,6 @@ export interface AtomBuilder {
 
 export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   const KINDS = ['p', 'n', 'e'] as const;
-  const celebrate = initCelebration(ctx.reducedMotion);
   // The last atom collected, so it can be built again in one tap.
   let last: Record<Particle, number> | null = null;
   let lastSymbol = '';
@@ -101,6 +100,15 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     const known = !!v.element && ctx.progress.own.includes(v.element.symbol);
     $('sym').textContent = known ? v.element!.symbol : '?';
     $('nam').textContent = known ? v.element!.name : v.element ? `Element ${v.element.protons}` : 'No element';
+    // Remember what the player has tried, for the level goals.
+    const flag = (f: string) => {
+      if (!ctx.progress.flags.includes(f)) {
+        ctx.progress.flags.push(f);
+        ctx.save();
+      }
+    };
+    if (bench.p && !v.stable && v.element) flag('unstable');
+    if (bench.p && bench.e && v.stable && v.charge) flag('ion');
     const q = v.charge;
     $('facts').innerHTML = `Mass number ${v.massNumber}<br>Charge ${q > 0 ? '+' + q : q < 0 ? '−' + -q : 0}<br>${!bench.p ? 'No nucleus yet' : v.stable ? 'Stable' : 'Unstable'}`;
     say(v.message);
@@ -190,10 +198,8 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
       sound.play('craft');
       return;
     }
-    sound.play('discover');
-    celebrate(
-      { element: made.element, neutrons: made.neutrons, count: ctx.progress.own.length, total: ELEMENTS.length },
-      () => $('again').focus({ preventScroll: true }),
+    ctx.celebrate(
+      discovery(made.element, made.neutrons, ctx.progress.own.length, ELEMENTS.length, () => $('again').focus({ preventScroll: true })),
     );
   });
   $('again').addEventListener('click', () => {

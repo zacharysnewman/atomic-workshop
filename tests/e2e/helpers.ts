@@ -8,6 +8,10 @@ export interface Seed {
   own?: string[];
   molecules?: Record<string, number>;
   found?: string[];
+  collected?: number;
+  flags?: string[];
+  isotopes?: string[];
+  levelsShown?: number;
 }
 
 /** Ten of every element in this list, all discovered. */
@@ -61,5 +65,8 @@ export async function closeCelebration(page: Page, name?: string): Promise<void>
   if (name) await expect(page.locator('#c-name')).toHaveText(name);
   await expect(page.locator('#celebrate-close')).toBeFocused();
   await page.click('#celebrate-close');
-  await expect(overlay).toBeHidden();
+  // It closes, unless a queued celebration, such as a level complete, takes its place.
+  await expect
+    .poll(async () => (await overlay.isHidden()) || !(await overlay.textContent())?.includes('You discovered a new Atomic Element'))
+    .toBe(true);
 }

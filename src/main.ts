@@ -6,6 +6,8 @@ import { initCollector } from './collector/view';
 import { sub } from './chem';
 import { BY_SYMBOL, ELEMENTS, MOLECULES, moleculeId } from './data';
 import { ELEMENT_LOOK, PARTICLE_LOOK } from './look';
+import { initCelebration } from './celebrate';
+import { LEVELS, currentLevel, levelsComplete, nextGoal, type Where } from './levels';
 import { initMoleculeBuilder } from './moleculeBuilder';
 import { initSoundToggle } from './sound';
 import { freshProgress, loadProgress, saveProgress } from './store';
@@ -20,44 +22,83 @@ const ctx: Ctx = {
   refresh: () => {
     shelf();
     quest();
+    // After the current action, so an element discovery shows before a level celebration.
+    queueMicrotask(checkLevels);
   },
   showTab: (t) => showTab(t),
+  celebrate: initCelebration(matchMedia('(prefers-reduced-motion: reduce)').matches),
 };
 
 const collector = initCollector(ctx);
 const atomBuilder = initAtomBuilder(ctx);
 const molecules = initMoleculeBuilder(ctx);
 
+const WHERE: Record<Where, string> = { C: 'Open the Particle Collector', A: 'Open the Atom Builder', M: 'Open the Molecule Builder' };
+let shownLevel = -1;
+
+/** Draws the level panel: the level, its goals and the next thing to do. */
 function quest(): void {
-  const { own, found, particles, bench } = ctx.progress;
-  const t = ctx.tab;
-  let text: string;
-  if (!own.includes('H')) {
-    const canBuild = particles.p + bench.p >= 1 && particles.e + bench.e >= 1;
-    text = !canBuild
-      ? t === 'C'
-        ? '<b>Goal 1:</b> start a run and collect at least one proton and one electron.'
-        : '<b>Goal 1:</b> collect protons and electrons in the Particle Collector.'
-      : t === 'A'
-        ? '<b>Goal 2:</b> craft your first atom, the simplest there is: one proton and one electron.'
-        : '<b>Goal 2:</b> open the Atom Builder and craft your first atom.';
-  } else if (!own.includes('O')) {
-    text = '<b>Goal 3:</b> craft the element with 8 protons. Its nucleus also has neutrons to hold it together.';
-  } else if (!found.includes('water')) {
-    // Atoms on the workspace count too.
-    const has = (s: string) => (ctx.progress.atoms[s] ?? 0) + ctx.progress.placed.filter((x) => x === s).length;
-    text =
-      has('H') < 2 || has('O') < 1
-        ? `<b>Goal 4:</b> water takes two hydrogen atoms and one oxygen. Build ${has('H') < 2 ? 'another hydrogen' : 'another oxygen'} in the Atom Builder.`
-        : t === 'M'
-          ? '<b>Goal 4:</b> make water from two hydrogens and one oxygen.'
-          : '<b>Goal 4:</b> open the Molecule Builder and make water.';
-  } else if (own.length < ELEMENTS.length || found.length < MOLECULES.length) {
-    text = `<b>Keep going:</b> ${own.length} of ${ELEMENTS.length} atoms and ${found.length} of ${MOLECULES.length} molecules found.`;
-  } else {
-    text = `<b>All done.</b> You crafted all ${ELEMENTS.length} atoms and found all ${MOLECULES.length} molecules.`;
+  const p = ctx.progress;
+  const level = currentLevel(p);
+  const goto = $<HTMLButtonElement>('goto');
+  if (!level) {
+    $('levelTitle').textContent = 'Free play';
+    $('levelCount').textContent = `${p.own.length}/${ELEMENTS.length} · ${p.found.length}/${MOLECULES.length}`;
+    $('levelIntro').textContent = 'All five levels are complete. Keep exploring: craft every element and make every molecule.';
+    $('levelGoals').innerHTML = '';
+    $('quest').innerHTML =
+      p.own.length >= ELEMENTS.length && p.found.length >= MOLECULES.length
+        ? `<b>All done.</b> You crafted all ${ELEMENTS.length} elements and found all ${MOLECULES.length} molecules.`
+        : `<b>Free play:</b> ${p.own.length} of ${ELEMENTS.length} elements and ${p.found.length} of ${MOLECULES.length} molecules found.`;
+    goto.hidden = true;
+    return;
   }
-  $('quest').innerHTML = text;
+  const doneCount = level.goals.filter((g) => g.done(p)).length;
+  $('levelTitle').textContent = `Level ${level.number} of ${LEVELS.length}: ${level.title}`;
+  $('levelCount').textContent = `${doneCount}/${level.goals.length}`;
+  $('levelIntro').textContent = level.intro;
+  $('levelGoals').innerHTML = level.goals
+    .map((g) => {
+      const done = g.done(p);
+      return `<li class="${done ? 'done' : ''}"><span aria-hidden="true">${done ? '✓' : '○'}</span>${g.label(p)}<span class="sr">${done ? ', done' : ''}</span></li>`;
+    })
+    .join('');
+  const goal = nextGoal(level, p)!;
+  $('quest').innerHTML = `<b>Next:</b> ${goal.hint(p)}`;
+  const where = goal.where(p);
+  goto.hidden = where === ctx.tab;
+  goto.textContent = WHERE[where];
+  goto.dataset.tab = where;
+  // Open the panel when a new level starts, so its explanation is read. On load, open it only if the level is untouched.
+  if (shownLevel !== level.number) {
+    setExpanded(shownLevel !== -1 || doneCount === 0);
+    shownLevel = level.number;
+  }
+}
+
+function setExpanded(open: boolean): void {
+  $('levelToggle').setAttribute('aria-expanded', String(open));
+  $('levelBody').hidden = !open;
+}
+
+/** Celebrates each newly completed level, in order. */
+function checkLevels(): void {
+  const p = ctx.progress;
+  const complete = levelsComplete(p);
+  while (p.levelsShown < complete) {
+    const level = LEVELS[p.levelsShown];
+    p.levelsShown++;
+    const next = LEVELS[p.levelsShown];
+    ctx.celebrate({
+      kicker: `Level ${level.number} complete`,
+      title: level.title,
+      tile: { big: String(level.number), small: 'Level', fill: '#ffd84a', ink: '#17323a' },
+      lines: [level.learned, next ? `Next: level ${next.number}, ${next.title.toLowerCase()}.` : 'That was the last level. Keep exploring in free play.'],
+      button: next ? 'Next level' : 'Keep playing',
+      sfx: 'level',
+    });
+  }
+  ctx.save();
 }
 
 function craftHint(symbol: string): string {
@@ -179,6 +220,8 @@ function loop(time: number): void {
 }
 
 initSoundToggle($<HTMLButtonElement>('sound'));
+$('levelToggle').addEventListener('click', () => setExpanded($('levelToggle').getAttribute('aria-expanded') !== 'true'));
+$('goto').addEventListener('click', () => showTab($('goto').dataset.tab as Tab));
 shelf();
 atomBuilder.show();
 showTab('C');

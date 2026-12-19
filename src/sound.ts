@@ -18,6 +18,7 @@ export type Sfx =
   | 'ready'
   | 'discover'
   | 'craft'
+  | 'level'
   | 'tap'
   | 'place'
   | 'bond'
@@ -95,6 +96,15 @@ export const RECIPES: Record<Sfx, Part[]> = {
     { freq: G5, dur: 0.6, type: 'sine', vol: 0.12, delay: 0.36 },
     { freq: 2093, to: 3136, dur: 0.25, type: 'sine', vol: 0.06, delay: 0.5 },
     { freq: 2637, to: 3951, dur: 0.25, type: 'sine', vol: 0.05, delay: 0.62 },
+  ],
+  level: [
+    { freq: 392, dur: 0.12, type: 'square', vol: 0.09 },
+    { freq: C5, dur: 0.12, type: 'square', vol: 0.09, delay: 0.12 },
+    { freq: E5, dur: 0.12, type: 'square', vol: 0.09, delay: 0.24 },
+    { freq: G5, dur: 0.12, type: 'square', vol: 0.09, delay: 0.36 },
+    { freq: E5, dur: 0.1, type: 'square', vol: 0.09, delay: 0.5 },
+    { freq: G5, dur: 0.5, type: 'triangle', vol: 0.22, delay: 0.62 },
+    { freq: C6, dur: 0.5, type: 'triangle', vol: 0.2, delay: 0.62 },
   ],
   craft: [
     { freq: G5, dur: 0.07, type: 'triangle', vol: 0.2 },

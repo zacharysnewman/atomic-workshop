@@ -1,6 +1,7 @@
 // Saved progress: particles, atoms and molecules in the inventory, and what has been discovered.
 import { BY_SYMBOL, MAX_ELECTRONS, MAX_NEUTRONS, MAX_PROTONS, MOLECULES, MOLECULE_BY_ID, moleculeId } from './data';
 import type { Particle } from './collector/game';
+import { levelsComplete } from './levels';
 
 export const SAVE_KEY = 'atom-workshop-v1';
 
@@ -19,6 +20,14 @@ export interface Progress {
   found: string[];
   /** Atoms sitting in the Molecule Builder. A reload gives them back to the inventory. */
   placed: string[];
+  /** Particles collected over all runs. */
+  collected: number;
+  /** Things the player has tried, for level goals: 'ion' and 'unstable'. */
+  flags: string[];
+  /** Every isotope collected, such as "H-2". */
+  isotopes: string[];
+  /** Levels whose completion has been celebrated. */
+  levelsShown: number;
 }
 
 export const freshProgress = (): Progress => ({
@@ -29,7 +38,14 @@ export const freshProgress = (): Progress => ({
   molecules: {},
   found: [],
   placed: [],
+  collected: 0,
+  flags: [],
+  isotopes: [],
+  levelsShown: 0,
 });
+
+const strings = (v: unknown, valid: (s: string) => boolean): string[] =>
+  Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === 'string' && valid(s)))] : [];
 
 /** Atoms given for each element discovered in a save from before atoms were counted. */
 export const MIGRATED_ATOMS = 2;
@@ -80,6 +96,11 @@ export function parseProgress(raw: string | null): Progress {
     // Anything in the inventory counts as discovered.
     for (const s of Object.keys(progress.atoms)) if (!progress.own.includes(s)) progress.own.push(s);
     for (const id of Object.keys(progress.molecules)) if (!progress.found.includes(id)) progress.found.push(id);
+    progress.collected = count(o.collected);
+    progress.flags = strings(o.flags, (s) => s === 'ion' || s === 'unstable');
+    progress.isotopes = strings(o.isotopes, (s) => /^[A-Z][a-z]?-\d+$/.test(s) && BY_SYMBOL.has(s.split('-')[0]));
+    // Saves from before levels existed don't celebrate the levels they had already finished.
+    progress.levelsShown = o.levelsShown === undefined ? levelsComplete(progress) : Math.min(count(o.levelsShown), levelsComplete(progress));
   } catch {
     // A broken save starts fresh.
   }
