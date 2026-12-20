@@ -1,5 +1,5 @@
 //! The data files both apps read, so the app does not keep its own copies: elements, molecules, levels,
-//! themes, sounds, feedback and all on-screen text.
+//! themes, sounds, feedback, all on-screen text and the tuning numbers.
 use serde_json::{json, Value};
 
 fn parse(name: &str, text: &str) -> Value {
@@ -15,5 +15,6 @@ pub fn all() -> Value {
         "sounds": parse("sounds.json", include_str!("../../data/sounds.json")),
         "feedback": parse("feedback.json", include_str!("../../data/feedback.json")),
         "text": parse("text.json", include_str!("../../data/text.json")),
+        "rules": parse("rules.json", include_str!("../../data/rules.json")),
     })
 }

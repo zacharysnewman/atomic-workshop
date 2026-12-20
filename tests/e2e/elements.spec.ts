@@ -23,8 +23,9 @@ for (const el of elements.elements) {
     await expect(page.locator('#sym')).toHaveText('?');
     await expect(page.locator('#nam')).toHaveText(`Element ${p}`);
     await expectText(page, 'facts', `Mass number ${p + n}`);
-    if (el.stableNeutrons.length) await expectText(page, 'msgA', `stable, neutral atom with ${p} proton`);
-    else await expectText(page, 'msgA', 'lasts longest. It is radioactive');
+    if (el.stableNeutrons.length) await expectText(page, 'msgA', 'This atom holds together');
+    else await expectText(page, 'msgA', 'this one lasts longest. It is radioactive');
+    await expect(page.locator('#sa')).toHaveAttribute('data-ready', 'true');
     await expect(page.locator('#viewA')).not.toContainText(el.name);
 
     // Every particle is now on the bench, so adding one more says where to get more.

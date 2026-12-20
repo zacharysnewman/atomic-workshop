@@ -30,5 +30,7 @@ it('keeps to the plain-wording rules', () => {
   const all = JSON.stringify(rest);
   expect(all).not.toMatch(/\b(atoms?|nucle(us|i)|it|they) (wants?|needs?)\b/i);
   expect(all).not.toMatch(/\b(wants?|needs?) (an? |more |to (gain|lose|share) )?electrons?\b/i);
-  expect(all).not.toMatch(/shell|valence/i);
+  // Shells are drawn now, but valence electrons come later, and atoms never "want" a full shell.
+  expect(all).not.toMatch(/valence/i);
+  expect(all).not.toMatch(/\b(wants?|needs?) (an? )?(full|complete) shell/i);
 });

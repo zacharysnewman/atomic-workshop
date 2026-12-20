@@ -213,47 +213,19 @@
     "start": "Add a proton to start an atom. The number of protons decides the element.",
     "unknownLabel": "element {protons}",
     "isotope": "{name}-{mass}",
-    "form": {
-      "lasting": "longest-lasting",
-      "stable": "stable"
-    },
-    "reachMore": {
-      "one": "One more neutron reaches",
-      "many": "{n} more neutrons reach"
-    },
-    "noStableNote": " {name} has no stable form; its longest-lasting one has {lo} neutrons.",
-    "thisElement": "This element",
-    "whoseKnown": "{name}'s",
-    "whoseUnknown": "This",
-    "tooFew": "{whose} nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together. {reach} the lightest {form} form.{note}",
-    "reachLess": {
-      "one": "Taking away one reaches",
-      "many": "Taking away {n} reaches"
-    },
-    "lastingNote": " Its longest-lasting form has {hi} neutrons.",
-    "tooManyKnown": "Too many neutrons. This {label} nucleus is unstable, so take some away. {reach} the heaviest {form} form.{note}",
-    "tooManyUnknown": "Too many neutrons. This nucleus is unstable, so take some away. {reach} the heaviest {form} form.{note}",
+    "tooFew": "Too few neutrons: the protons push each other apart, so the nucleus shakes. Add neutrons until it settles.",
+    "tooMany": "Too many neutrons: the extra ones don't hold on, so the nucleus shakes. Take some away until it settles.",
     "thisNucleus": "This nucleus",
-    "gap": "{who} is unstable, even though {label} has stable forms on either side. Stable {label} has {counts} neutrons, so add or take away one.",
+    "gap": "{who} is unstable, between two stable forms. Add or take away one neutron.",
     "decay": " It is radioactive: half of any sample decays in {time}.",
     "startKnown": "This is {label}, but it has",
     "startUnknown": "This atom has",
-    "moreProtons": {
-      "one": "{start} 1 more proton than electrons. Add electrons to make it neutral.",
-      "many": "{start} {n} more protons than electrons. Add electrons to make it neutral."
-    },
-    "extraElectrons": {
-      "one": "{start} 1 extra electron. Take some away to make it neutral.",
-      "many": "{start} {n} extra electrons. Take some away to make it neutral."
-    },
-    "readyKnownLasting": "That's {isotope}, neutral and the longest-lasting form of {label}.{decay} Collect it to add another {label} atom to your inventory.",
-    "readyKnown": "That's {isotope}, stable and neutral. Collect it to add another {label} atom to your inventory.",
-    "protons": {
-      "one": "1 proton",
-      "many": "{n} protons"
-    },
-    "readyNewLasting": "You made a neutral atom with {protons} and mass number {mass}. This element has no stable form, but this is the one that lasts longest.{decay} Collect it to discover which element it is.",
-    "readyNew": "You made a stable, neutral atom with {protons} and mass number {mass}. Collect it to discover which element it is."
+    "moreProtons": "{start} a positive charge. Add electrons to fill the empty places.",
+    "extraElectrons": "{start} a negative charge. Take away the loose electrons.",
+    "readyKnownLasting": "That's {isotope}, the longest-lasting form of {label}.{decay} Collect it to add another {label} atom to your inventory.",
+    "readyKnown": "That's {isotope}. Collect it to add another {label} atom to your inventory.",
+    "readyNewLasting": "This element has no stable form, but this one lasts longest.{decay} Collect it to discover which element it is.",
+    "readyNew": "This atom holds together. Collect it to discover which element it is."
   },
   "bench": {
     "protonLimit": "This game stops at {max} protons, which is {heaviest}. Take some away to make a lighter element.",
@@ -292,7 +264,7 @@
     },
     "craftBuild": {
       "one": "In the Atom Builder, give it 1 proton and 1 electron.",
-      "many": "In the Atom Builder, give it {n} protons and {n} electrons, then add neutrons until the nucleus is stable."
+      "many": "In the Atom Builder, give it {n} protons and {n} electrons, then add neutrons until the nucleus stops shaking."
     },
     "atomsShort": "{Name} takes atoms you don't have yet. Build {missing} more in the Atom Builder.",
     "atomCount": "{n} {name}",

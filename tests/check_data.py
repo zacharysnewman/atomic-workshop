@@ -54,6 +54,12 @@ assert isinstance(w["history"], int) and w["history"] >= 1
 assert w["maxBondOrder"] in (1, 2, 3)
 assert w["bondLength"]["gap"] > (w["maxBondOrder"] - 1) * w["bondLength"]["shorterPerOrder"]
 assert all(0 < a <= 180 for a in w["angles"].values())
+a = rules["atom"]
+assert 0 < a["shake"]["least"] < 1 and a["shake"]["most"] > 0 and a["shake"]["scale"] > 0, "one neutron off must shake, less than the most"
+assert 0 < a["pitch"]["far"] < a["pitch"]["near"], "the pitch rises as the atom gets closer"
+assert a["shells"]["outer"] > a["nucleusSize"] + a["shells"]["gap"], "the shells need room around the nucleus"
+assert 0 < a["electronRadius"]["least"] <= a["electronRadius"]["most"]
+assert isinstance(a["maxGhosts"], int) and a["maxGhosts"] >= 1
 assert all(isinstance(v, int) and v >= 0 for v in rules["bench"].values())
 assert isinstance(rules["save"]["migratedAtoms"], int) and rules["save"]["migratedAtoms"] >= 0
 

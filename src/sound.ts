@@ -93,6 +93,18 @@ class SoundBoard {
         this.master = this.ctx.createGain();
         this.master.gain.value = 0.6;
         this.master.connect(comp).connect(this.ctx.destination);
+        // The audio state, on the page, so tests can check that a touch starts sound.
+        // Never let this break sound itself.
+        const ctx = this.ctx;
+        const mark = () => {
+          if (typeof document !== 'undefined') document.documentElement.setAttribute('data-audio', ctx.state);
+        };
+        try {
+          ctx.onstatechange = mark;
+          mark();
+        } catch {
+          // Only a test aid.
+        }
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
     } catch {
@@ -168,7 +180,11 @@ export function initSoundToggle(button: HTMLButtonElement): void {
     render();
   });
   // Buttons with no sound of their own get the shared tap from initFeel() in src/feel.ts.
+  // Browsers only let audio start from a user gesture. A touch's pointerdown does not count as one (only a mouse's
+  // does), so also listen for the end of a touch and for clicks, or phones stay silent.
   const unlock = () => sound.unlock();
-  for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, unlock, { capture: true, passive: true });
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const) {
+    window.addEventListener(type, unlock, { capture: true, passive: true });
+  }
   render();
 }

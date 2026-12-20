@@ -226,11 +226,13 @@ class GameState extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    final ready = verdict['collect'] != null;
-    if (ready && !wasReady) {
+    final v = verdict;
+    // The pitch rises as the neutrons, or the electrons, get closer to right.
+    final pitch = k == 'n' ? (v['neutronPitch'] as num).toDouble() : k == 'e' ? (v['electronPitch'] as num).toDouble() : 1.0;
+    if (v['collect'] != null && !wasReady) {
       feel('ready');
     } else {
-      feel(d > 0 ? 'add-$k' : 'remove');
+      feel(d > 0 ? 'add-$k' : 'remove', pitch: pitch);
     }
     _afterBench();
     return true;

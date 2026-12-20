@@ -11,6 +11,9 @@ import { ball, shadeGradient } from './sprite';
 import { PARTICLE_VAR } from './theme';
 import { feel } from './feel';
 import { t } from './text';
+import rulesFile from '../data/rules.json' with { type: 'json' };
+
+const LOOK = rulesFile.atom;
 
 interface Drawn {
   g: SVGElement;
@@ -18,6 +21,14 @@ interface Drawn {
   i: number;
   x: number;
   y: number;
+}
+
+/** Where an electron, or an empty place, sits: its shell, its place around the shell, and whether it is loose. */
+interface Seat {
+  shell: number;
+  slot: number;
+  of: number;
+  loose: boolean;
 }
 
 export interface AtomBuilder {
@@ -50,9 +61,11 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
       say(problem);
       return false;
     }
-    const ready = !!verdict(ctx.progress).collect;
-    if (ready && !wasReady) feel('ready', { el: document.querySelector('#viewA .stage') });
-    else feel(d > 0 ? `add-${k}` : 'remove');
+    const v = verdict(ctx.progress);
+    // The pitch rises as the neutrons, or the electrons, get closer to right.
+    const pitch = k === 'n' ? v.neutronPitch : k === 'e' ? v.electronPitch : 1;
+    if (v.collect && !wasReady) feel('ready', { el: document.querySelector('#viewA .stage') });
+    else feel(d > 0 ? `add-${k}` : 'remove', { pitch });
     ctx.save();
     show();
     ctx.refresh();
@@ -81,8 +94,17 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
   });
 
   const sa = $('sa');
-  sa.innerHTML = `<defs>${shadeGradient('shade')}<radialGradient id="cloud"><stop offset=".15" style="stop-color:var(--pe)" stop-opacity=".5"/><stop offset="1" style="stop-color:var(--pe)" stop-opacity="0"/></radialGradient></defs><ellipse id="fog" cy="12" rx="150" ry="122" fill="url(#cloud)"/><g id="gn"></g><g id="ge"></g>`;
+  sa.innerHTML = `<defs>${shadeGradient('shade')}<radialGradient id="halo"><stop offset=".35" style="stop-color:var(--sun)" stop-opacity=".75"/><stop offset="1" style="stop-color:var(--sun)" stop-opacity="0"/></radialGradient></defs><circle id="halo-c" cy="12" r="0" fill="url(#halo)" opacity="0"/><g id="rings" fill="none"></g><path id="spikes" fill="none" style="stroke:var(--red)" stroke-width="2" stroke-linejoin="round"/><g id="gn"></g><g id="gg" fill="none" style="stroke:var(--pe)" stroke-width="2.5" stroke-dasharray="4 3"></g><g id="ge"></g>`;
   const drawn = new Map<string, Drawn>();
+  const ghosts = new Map<string, Drawn>();
+  /** Where each electron sits, by its index, and the empty places, by key. */
+  let seats: Seat[] = [];
+  let ghostSeats = new Map<string, Seat>();
+  let shellCount = 0;
+  let ringR: number[] = [];
+  let look = { shake: 0, off: 0, stable: false, ready: false, nucleusR: 0, electronR: LOOK.electronRadius.most };
+  let settledAt = -1e9;
+  let wasStable = false;
 
   /** Protons and neutrons mixed in a stable order, so the nucleus doesn't reshuffle as it grows. */
   function nucleusOrder(p: number, n: number): Particle[] {
@@ -94,12 +116,12 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     return out;
   }
 
-  /** Particle radius and spacing for a nucleus of n particles: 15 and 13.5 for small ones, shrinking to fit up to ~300. */
+  /** Particle radius and spacing for a nucleus of n particles: 15 and 13.5 for small ones, shrinking for big ones,
+   * so the shells have room around even the heaviest nucleus. */
   function nucleusSize(n: number): { r: number; spacing: number } {
-    const spacing = Math.min(13.5, 100 / Math.sqrt(n + 1));
+    const spacing = Math.min(13.5, LOOK.nucleusSize / Math.sqrt(n + 1));
     return { r: Math.max(4, Math.min(15, Math.round(spacing * 1.1))), spacing };
   }
-
   function show(): void {
     const { bench } = ctx.progress;
     const v = verdict(ctx.progress);
@@ -123,6 +145,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     again.hidden = !last;
     if (last) again.textContent = t('atom.buildAnother', { name: BY_SYMBOL.get(lastSymbol)!.name.toLowerCase() });
 
+    seatElectrons();
     // Keep one drawn node per particle, so new ones fly in from below.
     const want: [string, Particle][] = [
       ...nucleusOrder(bench.p, bench.n).map((t, i): [string, Particle] => [`k${i}`, t]),
@@ -140,17 +163,17 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     const big = size.r;
     for (const [key, t] of want) {
       let o = drawn.get(key);
-      if (o && (o.t !== t || o.g.dataset.big !== String(big))) {
+      if (o && (o.t !== t || o.g.dataset.big !== String(t === 'e' ? Math.round(look.electronR) : big))) {
         o.g.remove();
         drawn.delete(key);
         o = undefined;
       }
       if (!o) {
         const g = svgEl('g');
-        const r = t === 'e' ? 9 : size.r;
+        const r = t === 'e' ? Math.round(look.electronR) : size.r;
         const c = PARTICLE_LOOK[t];
-        g.dataset.big = String(big);
-        g.innerHTML = ball({ r, color: `var(${PARTICLE_VAR[t]})`, ink: 'var(--pi)', label: c.sign, fontSize: t === 'e' ? 15 : size.r * 1.25, shade: 'shade' });
+        g.dataset.big = String(t === 'e' ? r : big);
+        g.innerHTML = ball({ r, color: `var(${PARTICLE_VAR[t]})`, ink: 'var(--pi)', label: r >= 7 ? c.sign : '', fontSize: t === 'e' ? r * 1.6 : size.r * 1.25, shade: 'shade' });
         $(t === 'e' ? 'ge' : 'gn').append(g);
         o = { g, t, i: Number(key.slice(1)), x: t === 'p' ? -110 : t === 'n' ? 0 : 110, y: 170 };
         drawn.set(key, o);
@@ -158,33 +181,163 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     }
   }
 
+  /** Seats every electron and empty place on its shell, and makes one dashed circle per empty place. */
+  function seatElectrons(): void {
+    const v = verdict(ctx.progress);
+    seats = [];
+    ghostSeats = new Map();
+    v.shells.forEach((sh, k) => {
+      const of = sh.held + sh.loose + sh.empty;
+      for (let j = 0; j < sh.held + sh.loose; j++) seats.push({ shell: k, slot: j, of, loose: j >= sh.held });
+      for (let j = 0; j < sh.empty; j++) ghostSeats.set(`g${k}-${j}`, { shell: k, slot: sh.held + sh.loose + j, of, loose: false });
+    });
+    shellCount = v.shells.length;
+    const nucleus = ctx.progress.bench.p + ctx.progress.bench.n;
+    const size = nucleusSize(nucleus);
+    look = {
+      ...look,
+      shake: v.shake,
+      off: v.neutronsOff,
+      stable: v.stable && ctx.progress.bench.p > 0,
+      ready: !!v.collect,
+      nucleusR: nucleus < 2 ? size.r : size.spacing * Math.sqrt(nucleus + 0.6) + size.r,
+    };
+    // Electrons shrink when a shell is crowded, so even the heaviest atoms fit.
+    const room = v.shells.map((sh, k) => (2 * Math.PI * shellRadius(k)) / Math.max(1, sh.held + sh.loose + sh.empty) / 2.4);
+    if (shellCount > 1) room.push((shellRadius(1) - shellRadius(0)) * 0.48);
+    look.electronR = Math.max(LOOK.electronRadius.least, Math.min(LOOK.electronRadius.most, ...room));
+    const rings = $('rings');
+    while (rings.children.length > shellCount) rings.lastChild!.remove();
+    while (rings.children.length < shellCount) {
+      const c = svgEl('circle');
+      c.setAttribute('cy', '12');
+      rings.append(c);
+    }
+    for (const [key, o] of ghosts) {
+      if (!ghostSeats.has(key)) {
+        o.g.remove();
+        ghosts.delete(key);
+      }
+    }
+    for (const [key, seat] of ghostSeats) {
+      let o = ghosts.get(key);
+      if (o && o.g.getAttribute('r') !== look.electronR.toFixed(1)) {
+        o.g.remove();
+        o = undefined;
+      }
+      if (!o) {
+        const g = svgEl('circle');
+        g.setAttribute('r', look.electronR.toFixed(1));
+        $('gg').append(g);
+        o = { g, t: 'e', i: seat.slot, x: 0, y: 12 };
+        ghosts.set(key, o);
+      }
+    }
+    if (look.stable && !wasStable) settledAt = performance.now();
+    wasStable = look.stable;
+    sa.dataset.shake = v.shake.toFixed(2);
+    sa.dataset.stable = String(look.stable);
+    sa.dataset.ready = String(look.ready);
+    sa.dataset.empty = String(ghostSeats.size);
+    sa.dataset.loose = String(seats.filter((x) => x.loose).length);
+  }
+
+  /** The radius of each shell: evenly spaced between the nucleus and the edge of the stage. */
+  function shellRadius(k: number): number {
+    const inner = look.nucleusR + LOOK.shells.gap;
+    const step = shellCount > 1 ? Math.min(34, (LOOK.shells.outer - inner) / (shellCount - 1)) : 0;
+    return Math.min(LOOK.shells.outer, inner + Math.max(0, step) * k + (shellCount === 1 ? 18 : 0));
+  }
+
+  /** A spiky outline around an unsettled nucleus, for players who turn motion off: the spikes grow with the shake. */
+  function spikes(r: number, depth: number): string {
+    if (depth <= 0) return '';
+    const n = 18;
+    const pts: string[] = [];
+    for (let i = 0; i < n * 2; i++) {
+      const a = (i / (n * 2)) * Math.PI * 2;
+      const rr = r + (i % 2 ? depth : 0);
+      pts.push(`${(Math.cos(a) * rr).toFixed(1)},${(12 + Math.sin(a) * rr).toFixed(1)}`);
+    }
+    return `M${pts.join('L')}Z`;
+  }
+
   function draw(time: number): void {
     const RM = ctx.reducedMotion;
-    const v = verdict(ctx.progress);
-    const wob = !v.stable && ctx.progress.bench.p && !RM ? 2.6 : 0;
-    const N = ctx.progress.bench.p + ctx.progress.bench.n;
+    const { bench } = ctx.progress;
+    const N = bench.p + bench.n;
     const spacing = nucleusSize(N).spacing;
-    $('fog').setAttribute('opacity', String(Math.min(1, ctx.progress.bench.e / 8)));
+    const order = nucleusOrder(bench.p, bench.n);
+    // Shaking grows with how far the neutrons are from stable, and stops the moment they are right.
+    const jig = RM ? 0 : look.shake * LOOK.shake.most;
+    // Too few neutrons: the protons push apart. Too many: the extra neutrons sit loosely on the surface.
+    const spread = look.off < 0 ? 1 + LOOK.protonSpread * look.shake : 1;
+    let extra = look.off > 0 ? look.off : 0;
+    const loose = new Set<number>();
+    for (let i = order.length - 1; i >= 0 && extra > 0; i--) {
+      if (order[i] === 'n') {
+        loose.add(i);
+        extra--;
+      }
+    }
+    const k = RM ? 1 : 0.14;
+    // Rings: one per shell, gold once the whole atom is stable and neutral.
+    ringR.length = shellCount;
+    const rings = $('rings').children;
+    for (let s = 0; s < shellCount; s++) {
+      const want = shellRadius(s);
+      ringR[s] = ringR[s] === undefined ? want : ringR[s] + (want - ringR[s]) * k;
+      const c = rings[s] as SVGElement;
+      c.setAttribute('r', ringR[s].toFixed(1));
+      c.setAttribute('style', look.ready ? 'stroke:var(--sun)' : 'stroke:var(--pe)');
+      c.setAttribute('stroke-width', look.ready ? '2.5' : '1.5');
+      c.setAttribute('opacity', look.ready ? '0.9' : '0.4');
+    }
+    const seatAt = (seat: Seat, wobble: number) => {
+      const turn = RM ? 0 : time * LOOK.shells.spin * (seat.shell % 2 ? 1 : -1) / (1 + seat.shell * 0.35);
+      const a = turn + (seat.slot / seat.of) * Math.PI * 2 + seat.shell * 0.7;
+      const r = (ringR[seat.shell] ?? shellRadius(seat.shell)) + (seat.loose ? LOOK.looseElectronOut + wobble : 0);
+      return { x: Math.cos(a) * r, y: 12 + Math.sin(a) * r };
+    };
     for (const o of drawn.values()) {
       let x: number;
       let y: number;
       if (o.t === 'e') {
-        const s = o.i * 2.399;
-        const a = s + (RM ? 0 : time * (0.00022 + 0.00005 * (o.i % 4)) * (o.i % 2 ? 1 : -1));
-        const r = 92 + 22 * Math.sin(s * 3 + (RM ? 0 : time * 0.0007));
-        x = Math.cos(a) * r * 1.18;
-        y = 12 + Math.sin(a) * r * 0.92;
+        const seat = seats[o.i];
+        if (!seat) continue;
+        // Loose electrons drift and flicker: they are not held as firmly as the rest.
+        const drift = RM ? 0 : Math.sin(time * 0.006 + o.i) * 3;
+        ({ x, y } = seatAt(seat, drift));
+        o.g.setAttribute('opacity', seat.loose ? (RM ? '0.55' : (0.55 + 0.3 * Math.sin(time * 0.02 + o.i)).toFixed(2)) : '1');
       } else {
-        const r = N < 2 ? 0 : spacing * Math.sqrt(o.i + 0.6);
+        const isLoose = loose.has(o.i);
+        const r = (N < 2 ? 0 : spacing * Math.sqrt(o.i + 0.6)) * (o.t === 'p' ? spread : 1);
+        const out = isLoose ? Math.max(look.nucleusR * LOOK.looseNeutronOut - r, 6) : 0;
         const a = o.i * 2.399;
-        x = Math.cos(a) * r + wob * Math.sin(time * 0.04 + o.i * 2);
-        y = 12 + Math.sin(a) * r + wob * Math.cos(time * 0.05 + o.i);
+        const j = jig * (isLoose ? 1.6 : 1);
+        x = Math.cos(a) * (r + out) + j * Math.sin(time * 0.04 + o.i * 2);
+        y = 12 + Math.sin(a) * (r + out) + j * Math.cos(time * 0.05 + o.i);
       }
-      const k = RM ? 1 : 0.14;
       o.x += (x - o.x) * k;
       o.y += (y - o.y) * k;
       o.g.setAttribute('transform', `translate(${o.x.toFixed(1)} ${o.y.toFixed(1)})`);
     }
+    for (const [key, o] of ghosts) {
+      const seat = ghostSeats.get(key)!;
+      const { x, y } = seatAt(seat, 0);
+      o.g.setAttribute('cx', x.toFixed(1));
+      o.g.setAttribute('cy', y.toFixed(1));
+      o.g.setAttribute('opacity', RM ? '0.85' : (0.7 + 0.25 * Math.sin(time * 0.004 + seat.slot)).toFixed(2));
+    }
+    // A golden glow behind a stable nucleus. It pops in, so settling is easy to see.
+    const halo = $('halo-c');
+    if (look.stable) {
+      const age = (performance.now() - settledAt) / 300;
+      const pop = RM || age >= 1 ? 1 : 1 + LOOK.glow.pop * (1 - age);
+      halo.setAttribute('r', (look.nucleusR * LOOK.glow.nucleus * pop).toFixed(1));
+      halo.setAttribute('opacity', '1');
+    } else halo.setAttribute('opacity', '0');
+    $('spikes').setAttribute('d', RM && bench.p ? spikes(look.nucleusR + 4, look.shake * 10) : '');
   }
 
   $('collect').addEventListener('click', () => {

@@ -1,7 +1,8 @@
 //! Chemistry rules: judging an atom on the bench, reading SMILES, and recognising molecules.
 use crate::data::{craft_neutrons, data, points, Element, Molecule};
-use crate::text::{half_life_text, list_or};
-use crate::words::{n, t};
+use crate::text::half_life_text;
+use crate::rules::rules;
+use crate::words::t;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashSet};
 
@@ -33,6 +34,66 @@ pub struct AtomVerdict {
     /// Symbol the player can collect now.
     pub collect: Option<String>,
     pub message: String,
+    /// Neutrons minus the nearest stable count: negative for too few, positive for too many, 0 when stable.
+    pub neutrons_off: i64,
+    /// How hard the nucleus shakes, from 0 (stable) to 1. One neutron off already shakes clearly.
+    pub shake: f64,
+    /// Sound pitches that rise as the neutrons, and the electrons, get closer to right.
+    pub neutron_pitch: f64,
+    pub electron_pitch: f64,
+    /// The electron shells, innermost first: electrons held, empty places a neutral atom fills, and extra electrons.
+    pub shells: Vec<ShellView>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ShellView {
+    pub held: u32,
+    pub empty: u32,
+    pub loose: u32,
+}
+
+/// From 0 when `off` is 0, jumping to `least` at one step off and growing towards 1.
+pub fn closeness_shake(off: i64) -> f64 {
+    let s = &rules().atom.shake;
+    if off == 0 {
+        return 0.0;
+    }
+    let d = off.unsigned_abs() as f64 - 1.0;
+    s.least + (1.0 - s.least) * (1.0 - (-d / s.scale).exp())
+}
+
+fn closeness_pitch(off: i64) -> f64 {
+    let p = &rules().atom.pitch;
+    p.near - (p.near - p.far) * closeness_shake(off)
+}
+
+/// The electron shells, innermost first. A neutral atom's electrons fill them as the element's do; an ion has
+/// electrons taken from, or added to, the outermost shells. Empty places show where taken electrons were.
+pub fn shell_view(protons: u32, electrons: u32) -> Vec<ShellView> {
+    let neutral: Vec<u32> = data().by_protons(protons).map(|e| e.shells.clone()).unwrap_or_default();
+    let mut view: Vec<ShellView> = neutral.iter().map(|&full| ShellView { held: full, empty: 0, loose: 0 }).collect();
+    let total: u32 = neutral.iter().sum();
+    if electrons >= total {
+        if view.is_empty() {
+            view.push(ShellView { held: 0, empty: 0, loose: 0 });
+        }
+        view.last_mut().unwrap().loose = electrons - total;
+        return view;
+    }
+    let mut missing = total - electrons;
+    for shell in view.iter_mut().rev() {
+        let take = missing.min(shell.held);
+        shell.held -= take;
+        shell.empty = take;
+        missing -= take;
+    }
+    // Too many empty places would crowd the stage: show the outermost ones only.
+    let mut ghosts_left = rules().atom.max_ghosts;
+    for shell in view.iter_mut().rev() {
+        shell.empty = shell.empty.min(ghosts_left);
+        ghosts_left -= shell.empty;
+    }
+    view
 }
 
 /// True for the neutron counts the game accepts: see `craft_neutrons`.
@@ -58,6 +119,11 @@ pub fn judge_atom(protons: i64, neutrons: i64, electrons: i64, owned: &HashSet<S
     };
     let mass_number = protons + neutrons;
     let charge = protons - electrons;
+    let neutrons_off = element.map_or(0, |el| {
+        craft_neutrons(el).iter().map(|&c| neutrons - c as i64).min_by_key(|off| off.abs()).unwrap_or(0)
+    });
+    let counts = |n: i64| n.clamp(0, u32::MAX as i64) as u32;
+    let shells = shell_view(counts(protons), counts(electrons));
     let verdict = |status, stable, radioactive, collect: Option<String>, message: String| AtomVerdict {
         status,
         element: element.map(|e| e.symbol.clone()),
@@ -67,6 +133,11 @@ pub fn judge_atom(protons: i64, neutrons: i64, electrons: i64, owned: &HashSet<S
         radioactive,
         collect,
         message,
+        neutrons_off,
+        shake: closeness_shake(neutrons_off),
+        neutron_pitch: closeness_pitch(neutrons_off),
+        electron_pitch: closeness_pitch(charge),
+        shells: shells.clone(),
     };
     let Some(element) = element else {
         let message = if protons > d.max_protons as i64 {
@@ -87,33 +158,11 @@ pub fn judge_atom(protons: i64, neutrons: i64, electrons: i64, owned: &HashSet<S
     let lasting = element.longest_lived.as_ref();
     let lo = *stable_counts.iter().min().unwrap() as i64;
     let hi = *stable_counts.iter().max().unwrap() as i64;
-    let form = t(if lasting.is_some() { "verdict.form.lasting" } else { "verdict.form.stable" }, &[]);
     if neutrons < lo {
-        let reach = n("verdict.reachMore", lo - neutrons, &[]);
-        let note = if lasting.is_some() && neutrons + 3 >= lo {
-            let name = if known { element.name.clone() } else { t("verdict.thisElement", &[]) };
-            t("verdict.noStableNote", &[("name", name), ("lo", lo.to_string())])
-        } else {
-            String::new()
-        };
-        let whose = if known {
-            t("verdict.whoseKnown", &[("name", element.name.clone())])
-        } else {
-            t("verdict.whoseUnknown", &[])
-        };
-        let message = t("verdict.tooFew", &[("whose", whose), ("reach", reach), ("form", form), ("note", note)]);
-        return verdict(AtomStatus::TooFewNeutrons, false, false, None, message);
+        return verdict(AtomStatus::TooFewNeutrons, false, false, None, t("verdict.tooFew", &[]));
     }
     if neutrons > hi {
-        let reach = n("verdict.reachLess", neutrons - hi, &[]);
-        let note = if lasting.is_some() && neutrons <= hi + 3 {
-            t("verdict.lastingNote", &[("hi", hi.to_string())])
-        } else {
-            String::new()
-        };
-        let key = if known { "verdict.tooManyKnown" } else { "verdict.tooManyUnknown" };
-        let message = t(key, &[("label", label), ("reach", reach), ("form", form), ("note", note)]);
-        return verdict(AtomStatus::TooManyNeutrons, false, false, None, message);
+        return verdict(AtomStatus::TooManyNeutrons, false, false, None, t("verdict.tooMany", &[]));
     }
     if !stable_counts.iter().any(|&c| c as i64 == neutrons) {
         let who = if known {
@@ -121,8 +170,7 @@ pub fn judge_atom(protons: i64, neutrons: i64, electrons: i64, owned: &HashSet<S
         } else {
             t("verdict.thisNucleus", &[])
         };
-        let message = t("verdict.gap", &[("who", who), ("label", label), ("counts", list_or(&stable_counts))]);
-        return verdict(AtomStatus::UnstableGap, false, false, None, message);
+        return verdict(AtomStatus::UnstableGap, false, false, None, t("verdict.gap", &[("who", who)]));
     }
     let radioactive = lasting.is_some();
     let decay = lasting.map_or(String::new(), |l| t("verdict.decay", &[("time", half_life_text(l.half_life_seconds))]));
@@ -132,11 +180,8 @@ pub fn judge_atom(protons: i64, neutrons: i64, electrons: i64, owned: &HashSet<S
         } else {
             t("verdict.startUnknown", &[])
         };
-        let message = if charge > 0 {
-            n("verdict.moreProtons", charge, &[("start", start)])
-        } else {
-            n("verdict.extraElectrons", -charge, &[("start", start)])
-        };
+        let key = if charge > 0 { "verdict.moreProtons" } else { "verdict.extraElectrons" };
+        let message = t(key, &[("start", start)]);
         return verdict(AtomStatus::Charged, true, radioactive, None, message);
     }
     let collect = Some(element.symbol.clone());
@@ -145,14 +190,7 @@ pub fn judge_atom(protons: i64, neutrons: i64, electrons: i64, owned: &HashSet<S
         t(key, &[("isotope", isotope_name(element, neutrons as u32)), ("label", label), ("decay", decay)])
     } else {
         let key = if radioactive { "verdict.readyNewLasting" } else { "verdict.readyNew" };
-        t(
-            key,
-            &[
-                ("protons", n("verdict.protons", protons, &[])),
-                ("mass", mass_number.to_string()),
-                ("decay", decay),
-            ],
-        )
+        t(key, &[("decay", decay)])
     };
     verdict(AtomStatus::Ready, true, radioactive, collect, message)
 }

@@ -43,7 +43,7 @@ test('a first craft of several atoms is still celebrated once', async ({ page })
   await press(page, 'more-p');
   await press(page, 'more-n');
   await press(page, 'more-e');
-  await expectText(page, 'msgA', 'stable, neutral atom with 1 proton');
+  await expectText(page, 'msgA', 'This atom holds together');
   // The name is still hidden in the limit message.
   await press(page, 'count-max');
   await press(page, 'count-max');
