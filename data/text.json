@@ -2,9 +2,9 @@
   "note": "Everything the screens say, shared by the web game (src/text.ts) and the app. {name} marks a value filled in by the code. Messages from the game rules (atoms, molecules, collecting, levels) are in core/ instead. Plain adult wording: never say atoms want or need electrons.",
   "numbers": ["zero", "one", "two", "three", "four"],
   "particles": {
-    "p": { "name": "Protons", "one": "proton", "sign": "+" },
-    "n": { "name": "Neutrons", "one": "neutron", "sign": "" },
-    "e": { "name": "Electrons", "one": "electron", "sign": "−" }
+    "p": { "name": "Protons", "one": "proton", "many": "protons", "sign": "+" },
+    "n": { "name": "Neutrons", "one": "neutron", "many": "neutrons", "sign": "" },
+    "e": { "name": "Electrons", "one": "electron", "many": "electrons", "sign": "−" }
   },
   "app": {
     "title": "Atomic Sailor",
@@ -190,5 +190,139 @@
     "model": "3D model of the molecule. Drag, or use the arrow keys, to turn it.",
     "hint": "Drag, or use the arrow keys, to turn it. Sizes are not to scale.",
     "close": "Close"
+  },
+  "words": {
+    "or": " or ",
+    "and": " and ",
+    "comma": ", "
+  },
+  "halfLife": {
+    "billionBillionYears": "{n} billion billion years",
+    "billionYears": "{n} billion years",
+    "millionYears": "{n} million years",
+    "years": "{n} years",
+    "days": "{n} days",
+    "hours": "{n} hours",
+    "minutes": "{n} minutes",
+    "seconds": "{n} seconds",
+    "milliseconds": "{n} milliseconds",
+    "microseconds": "{n} microseconds"
+  },
+  "verdict": {
+    "tooHeavy": "This game stops at {max} protons. Take some away.",
+    "start": "Add a proton to start an atom. The number of protons decides the element.",
+    "unknownLabel": "element {protons}",
+    "isotope": "{name}-{mass}",
+    "form": {
+      "lasting": "longest-lasting",
+      "stable": "stable"
+    },
+    "reachMore": {
+      "one": "One more neutron reaches",
+      "many": "{n} more neutrons reach"
+    },
+    "noStableNote": " {name} has no stable form; its longest-lasting one has {lo} neutrons.",
+    "thisElement": "This element",
+    "whoseKnown": "{name}'s",
+    "whoseUnknown": "This",
+    "tooFew": "{whose} nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together. {reach} the lightest {form} form.{note}",
+    "reachLess": {
+      "one": "Taking away one reaches",
+      "many": "Taking away {n} reaches"
+    },
+    "lastingNote": " Its longest-lasting form has {hi} neutrons.",
+    "tooManyKnown": "Too many neutrons. This {label} nucleus is unstable, so take some away. {reach} the heaviest {form} form.{note}",
+    "tooManyUnknown": "Too many neutrons. This nucleus is unstable, so take some away. {reach} the heaviest {form} form.{note}",
+    "thisNucleus": "This nucleus",
+    "gap": "{who} is unstable, even though {label} has stable forms on either side. Stable {label} has {counts} neutrons, so add or take away one.",
+    "decay": " It is radioactive: half of any sample decays in {time}.",
+    "startKnown": "This is {label}, but it has",
+    "startUnknown": "This atom has",
+    "moreProtons": {
+      "one": "{start} 1 more proton than electrons. Add electrons to make it neutral.",
+      "many": "{start} {n} more protons than electrons. Add electrons to make it neutral."
+    },
+    "extraElectrons": {
+      "one": "{start} 1 extra electron. Take some away to make it neutral.",
+      "many": "{start} {n} extra electrons. Take some away to make it neutral."
+    },
+    "readyKnownLasting": "That's {isotope}, neutral and the longest-lasting form of {label}.{decay} Collect it to add another {label} atom to your inventory.",
+    "readyKnown": "That's {isotope}, stable and neutral. Collect it to add another {label} atom to your inventory.",
+    "protons": {
+      "one": "1 proton",
+      "many": "{n} protons"
+    },
+    "readyNewLasting": "You made a neutral atom with {protons} and mass number {mass}. This element has no stable form, but this is the one that lasts longest.{decay} Collect it to discover which element it is.",
+    "readyNew": "You made a stable, neutral atom with {protons} and mass number {mass}. Collect it to discover which element it is."
+  },
+  "bench": {
+    "protonLimit": "This game stops at {max} protons, which is {heaviest}. Take some away to make a lighter element.",
+    "neutronLimit": "{max} neutrons is the most this game allows: even the heaviest element, {heaviest}, needs only {most}. Take some away; the message above says how many.",
+    "electronLimit": "That's as many {name} as this game allows. Take some away.",
+    "noneLeft": "You have no {name} left. Collect more in the Particle Collector, or take some off this atom.",
+    "noneOnAtom": "This atom has no {name} to take away. Add some first.",
+    "firstOne": "{Name} is in your inventory. Building it used {used}. Build it again to make more.",
+    "firstMany": "{Name} is in your inventory. You made {made} atoms, which used {used}.",
+    "againOne": "Another {name} atom. You now have {have}. Building it used {used}.",
+    "againMany": "{made} more {name} atoms. You now have {have}. Building them used {used}.",
+    "buildAgainShort": "You are {missing} short of building that again. Collect more in the Particle Collector."
+  },
+  "craft": {
+    "atoms": {
+      "one": "{n} {name} atom",
+      "many": "{n} {name} atoms"
+    },
+    "short": {
+      "one": "You are {short} short of 1 more {name} molecule. Collect fewer, or build more atoms in the Atom Builder.",
+      "many": "You are {short} short of {n} more {name} molecules. Collect fewer, or build more atoms in the Atom Builder."
+    },
+    "collectedMany": "You collected {want} {name} molecules: the one you built, plus {extra} made from {atoms}. You now have {have}.",
+    "collectedOne": "{Name} is in your inventory. You now have {have}."
+  },
+  "goal": {
+    "collect": "Collect {count} particles",
+    "craft": "Craft {elements}",
+    "make": "Make {molecules}",
+    "molecule": "{name} ({formula})",
+    "unknownName": "Element {protons}",
+    "collectHint": "In the Particle Collector, start a run. {left} to go.",
+    "craftCollect": {
+      "one": "Collect more particles first. {Name} takes 1 proton, 1 electron and some neutrons.",
+      "many": "Collect more particles first. {Name} takes {n} protons, {n} electrons and some neutrons."
+    },
+    "craftBuild": {
+      "one": "In the Atom Builder, give it 1 proton and 1 electron.",
+      "many": "In the Atom Builder, give it {n} protons and {n} electrons, then add neutrons until the nucleus is stable."
+    },
+    "atomsShort": "{Name} takes atoms you don't have yet. Build {missing} more in the Atom Builder.",
+    "atomCount": "{n} {name}",
+    "makeHint": "In the Molecule Builder, make {name}: {formula}.{tip}"
+  },
+  "shape": {
+    "names": {
+      "linear": {
+        "name": "Linear",
+        "inline": "linear"
+      },
+      "trigonalPlanar": {
+        "name": "Trigonal planar",
+        "inline": "trigonal planar"
+      },
+      "bent": {
+        "name": "Bent",
+        "inline": "bent"
+      },
+      "tetrahedral": {
+        "name": "Tetrahedral",
+        "inline": "tetrahedral"
+      },
+      "trigonalPyramidal": {
+        "name": "Trigonal pyramidal",
+        "inline": "trigonal pyramidal"
+      }
+    },
+    "twoAtoms": "Linear: two atoms always sit on a straight line.",
+    "one": "{shape}, with bonds about {angle}° apart.",
+    "many": "Each inner atom has its own shape: {shapes}. Turn it to see them."
   }
 }

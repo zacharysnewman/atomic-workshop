@@ -34,6 +34,66 @@ fn levels_name_real_elements_and_molecules_and_read_plainly() {
     assert_eq!(current_level(&p).unwrap().goals[0].hint, "In the Particle Collector, start a run. 10 to go.");
 }
 
+/// Every text key the core names exists in data/text.json, and a key read by count has `one` and `many` forms.
+#[test]
+fn every_text_key_the_core_uses_exists() {
+    let text: serde_json::Value = serde_json::from_str(include_str!("../../data/text.json")).unwrap();
+    let find = |key: &str| key.split('.').try_fold(&text, |node, part| node.get(part));
+    let sources = [
+        include_str!("../src/bench.rs"),
+        include_str!("../src/chem.rs"),
+        include_str!("../src/craft.rs"),
+        include_str!("../src/geometry.rs"),
+        include_str!("../src/levels.rs"),
+        include_str!("../src/progress.rs"),
+        include_str!("../src/text.rs"),
+        include_str!("../src/workspace.rs"),
+    ];
+    let mut checked = 0;
+    for src in sources {
+        for call in ["t(", "n(", "n_(", "item("] {
+            for (at, _) in src.match_indices(call) {
+                if src[..at].chars().last().is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                    continue;
+                }
+                let Some(rest) = src[at + call.len()..].trim_start().strip_prefix('"') else {
+                    continue;
+                };
+                let key = &rest[..rest.find('"').unwrap()];
+                let node = find(key).unwrap_or_else(|| panic!("{key} is missing from data/text.json"));
+                if call.starts_with('n') {
+                    assert!(node["one"].is_string() && node["many"].is_string(), "{key} needs one and many");
+                } else if call == "t(" {
+                    assert!(node.is_string(), "{key} is not a single text");
+                }
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 60, "only {checked} keys found");
+    // Keys the core builds from parts.
+    for k in ["p", "n", "e"] {
+        assert!(find(&format!("particles.{k}.one")).is_some() && find(&format!("particles.{k}.many")).is_some());
+    }
+    for unit in [
+        "billionBillionYears",
+        "billionYears",
+        "millionYears",
+        "years",
+        "days",
+        "hours",
+        "minutes",
+        "seconds",
+        "milliseconds",
+        "microseconds",
+    ] {
+        assert!(find(&format!("halfLife.{unit}")).is_some(), "halfLife.{unit}");
+    }
+    for shape in ["linear", "trigonalPlanar", "bent", "tetrahedral", "trigonalPyramidal"] {
+        assert!(find(&format!("shape.names.{shape}.name")).is_some() && find(&format!("shape.names.{shape}.inline")).is_some());
+    }
+}
+
 #[test]
 fn saves_are_read_safely() {
     assert_eq!(parse_progress(None), Progress::default());
@@ -118,19 +178,6 @@ mod workspace {
     }
 
     #[test]
-    fn every_text_key_it_uses_exists() {
-        let src = include_str!("../src/workspace.rs");
-        let text: serde_json::Value = serde_json::from_str(include_str!("../../data/text.json")).unwrap();
-        let mut n = 0;
-        for part in src.split("\"molecule.").skip(1) {
-            let key = &part[..part.find('"').unwrap()];
-            assert!(text["molecule"].get(key).is_some(), "molecule.{key} is missing from data/text.json");
-            n += 1;
-        }
-        assert!(n > 20);
-    }
-
-    #[test]
     fn builds_and_collects_water() {
         let mut p = with_atoms(&[("H", 4), ("O", 3)]);
         let mut ws = Workspace::default();
@@ -143,7 +190,10 @@ mod workspace {
         assert_eq!(p.atoms["H"], 2);
         let r = ws.act(&mut p, Action::Join { a: 1, b: 2 });
         assert_eq!(r.feel.as_deref(), Some("bond"));
-        assert!(r.say.unwrap().starts_with("Joined, but not finished. Oxygen still has one free connection point."));
+        assert!(r
+            .say
+            .unwrap()
+            .starts_with("Joined, but not finished. Oxygen still has one free connection point."));
         let r = ws.act(&mut p, Action::TapAtom { id: 3 });
         assert_eq!(ws.sel, Some(3));
         assert_eq!(r.say.unwrap(), "Hydrogen selected. Tap another atom to join them.");

@@ -15,11 +15,22 @@ fn find(key: &str) -> &'static Value {
 
 /// The text for a key, with `{name}` placeholders filled from `vars`.
 pub fn t(key: &str, vars: &[(&str, String)]) -> String {
-    let mut s = find(key).as_str().unwrap_or_else(|| panic!("\"{key}\" in data/text.json is not a single text")).to_string();
+    let mut s = find(key)
+        .as_str()
+        .unwrap_or_else(|| panic!("\"{key}\" in data/text.json is not a single text"))
+        .to_string();
     for (name, value) in vars {
         s = s.replace(&format!("{{{name}}}"), value);
     }
     s
+}
+
+/// The `one` or `many` text under a key, picked by `n`, with `{n}` and the other placeholders filled.
+pub fn n(key: &str, n: i64, vars: &[(&str, String)]) -> String {
+    let form = if n == 1 { "one" } else { "many" };
+    let mut all: Vec<(&str, String)> = vec![("n", n.to_string())];
+    all.extend(vars.iter().cloned());
+    t(&format!("{key}.{form}"), &all)
 }
 
 /// One item of a list of texts, such as the bond order words.
@@ -30,7 +41,11 @@ pub fn item(key: &str, i: usize) -> String {
 /// "one connection point", "two connection points", "5 connection points".
 pub fn counted(n: u32, word: &str) -> String {
     let numbers = find("numbers").as_array().map_or(0, Vec::len);
-    let number = if n > 0 && (n as usize) < numbers { item("numbers", n as usize) } else { n.to_string() };
+    let number = if n > 0 && (n as usize) < numbers {
+        item("numbers", n as usize)
+    } else {
+        n.to_string()
+    };
     format!("{number} {word}{}", if n == 1 { "" } else { "s" })
 }
 
@@ -40,7 +55,10 @@ mod tests {
 
     #[test]
     fn fills_placeholders_and_counts() {
-        assert_eq!(t("molecule.full", &[("max", "12".into())]), "The workspace holds 12 atoms. Clear it or remove an atom first.");
+        assert_eq!(
+            t("molecule.full", &[("max", "12".into())]),
+            "The workspace holds 12 atoms. Clear it or remove an atom first."
+        );
         assert_eq!(counted(1, "connection point"), "one connection point");
         assert_eq!(counted(3, "connection point"), "three connection points");
         assert_eq!(counted(7, "bond"), "7 bonds");

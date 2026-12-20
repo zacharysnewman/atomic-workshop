@@ -13,6 +13,7 @@ pub mod data;
 pub mod geometry;
 pub mod levels;
 pub mod progress;
+pub mod rules;
 pub mod text;
 pub mod words;
 pub mod workspace;

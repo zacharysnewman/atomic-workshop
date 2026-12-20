@@ -2,6 +2,7 @@
 use crate::data::{craft_neutrons, data, Molecule};
 use crate::progress::Progress;
 use crate::text::{and_list, sub};
+use crate::words::{n as n_, t};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -75,7 +76,17 @@ fn element_name(p: &Progress, s: &str) -> String {
     if known(p, s) {
         el.name.to_lowercase()
     } else {
-        format!("element {}", el.protons)
+        t("verdict.unknownLabel", &[("protons", el.protons.to_string())])
+    }
+}
+
+/// The element's name at the start of a sentence.
+fn element_title(p: &Progress, s: &str) -> String {
+    let el = data().by_symbol(s).expect("level element");
+    if known(p, s) {
+        el.name.clone()
+    } else {
+        t("goal.unknownName", &[("protons", el.protons.to_string())])
     }
 }
 
@@ -85,14 +96,6 @@ fn molecule(id: &str) -> &'static Molecule {
         .unwrap_or_else(|| panic!("data/levels.json names an unknown molecule: {id}"))
 }
 
-fn s_if(n: u32) -> &'static str {
-    if n > 1 {
-        "s"
-    } else {
-        ""
-    }
-}
-
 fn craft_hint(p: &Progress, s: &str) -> String {
     let el = data().by_symbol(s).expect("level element");
     let z = el.protons;
@@ -100,18 +103,9 @@ fn craft_hint(p: &Progress, s: &str) -> String {
     let (z64, part, bench) = (z as u64, &p.particles, &p.bench);
     let enough = part.p + bench.p >= z64 && part.e + bench.e >= z64 && part.n + bench.n >= n;
     if !enough {
-        let mut name = element_name(p, s);
-        if let Some(rest) = name.strip_prefix('e') {
-            name = format!("E{rest}");
-        }
-        return format!(
-            "Collect more particles first. {name} takes {z} proton{}, {z} electron{} and some neutrons.",
-            s_if(z),
-            s_if(z)
-        );
+        return n_("goal.craftCollect", z as i64, &[("Name", element_title(p, s))]);
     }
-    let more = if z > 1 { ", then add neutrons until the nucleus is stable" } else { "" };
-    format!("In the Atom Builder, give it {z} proton{} and {z} electron{}{more}.", s_if(z), s_if(z))
+    n_("goal.craftBuild", z as i64, &[])
 }
 
 /// Atoms still to build before this molecule can be made, counting atoms on the workspace, in formula order.
@@ -159,16 +153,19 @@ impl GoalData {
     /// What to do. Element names stay hidden until discovered.
     pub fn label(&self, p: &Progress) -> String {
         match self {
-            GoalData::Collect { count } => format!("Collect {count} particles"),
-            GoalData::Craft { elements } => format!("Craft {}", and_list(&elements.iter().map(|s| element_name(p, s)).collect::<Vec<_>>())),
+            GoalData::Collect { count } => t("goal.collect", &[("count", count.to_string())]),
+            GoalData::Craft { elements } => t(
+                "goal.craft",
+                &[("elements", and_list(&elements.iter().map(|s| element_name(p, s)).collect::<Vec<_>>()))],
+            ),
             GoalData::Flag { label, .. } | GoalData::Isotopes { label, .. } => label.clone(),
             GoalData::Make { molecules, .. } => {
                 let names: Vec<String> = molecules
                     .iter()
                     .map(|id| molecule(id))
-                    .map(|m| format!("{} ({})", m.name.to_lowercase(), sub(&m.formula)))
+                    .map(|m| t("goal.molecule", &[("name", m.name.to_lowercase()), ("formula", sub(&m.formula))]))
                     .collect();
-                format!("Make {}", and_list(&names))
+                t("goal.make", &[("molecules", and_list(&names))])
             }
         }
     }
@@ -176,21 +173,24 @@ impl GoalData {
     /// What to do next, shown while this is the next goal.
     pub fn hint(&self, p: &Progress) -> String {
         match self {
-            GoalData::Collect { count } => format!("In the Particle Collector, start a run. {} to go.", count.saturating_sub(p.collected)),
+            GoalData::Collect { count } => t("goal.collectHint", &[("left", count.saturating_sub(p.collected).to_string())]),
             GoalData::Craft { elements } => craft_hint(p, elements.iter().find(|s| !known(p, s)).unwrap_or(&elements[0])),
             GoalData::Flag { hint, .. } | GoalData::Isotopes { hint, .. } => hint.clone(),
             GoalData::Make { molecules, tip } => {
                 let mols: Vec<&Molecule> = molecules.iter().map(|id| molecule(id)).collect();
                 let m = mols.iter().find(|m| !p.found.contains(&crate::data::molecule_id(m))).unwrap_or(&mols[0]);
-                let missing: Vec<String> = atoms_short(p, m).iter().map(|(s, n)| format!("{n} {}", element_name(p, s))).collect();
+                let missing: Vec<String> = atoms_short(p, m)
+                    .iter()
+                    .map(|(s, n)| t("goal.atomCount", &[("n", n.to_string()), ("name", element_name(p, s))]))
+                    .collect();
                 if !missing.is_empty() {
-                    return format!(
-                        "{} takes atoms you don't have yet. Build {} more in the Atom Builder.",
-                        m.name,
-                        missing.join(" and ")
-                    );
+                    let missing = missing.join(&t("words.and", &[]));
+                    return t("goal.atomsShort", &[("Name", m.name.clone()), ("missing", missing)]);
                 }
-                format!("In the Molecule Builder, make {}: {}.{tip}", m.name.to_lowercase(), sub(&m.formula))
+                t(
+                    "goal.makeHint",
+                    &[("name", m.name.to_lowercase()), ("formula", sub(&m.formula)), ("tip", tip.clone())],
+                )
             }
         }
     }

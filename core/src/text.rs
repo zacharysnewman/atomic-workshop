@@ -1,5 +1,7 @@
 //! Wording helpers, matching the TypeScript exactly so both games say the same thing.
 
+use crate::words::t;
+
 const SUBSCRIPTS: [char; 10] = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
 
 /// Writes digits as subscripts, as in H₂O.
@@ -7,31 +9,23 @@ pub fn sub(text: &str) -> String {
     text.chars().map(|c| c.to_digit(10).map_or(c, |d| SUBSCRIPTS[d as usize])).collect()
 }
 
-/// "1 proton", "2 protons".
-pub fn plural(n: i64, word: &str) -> String {
-    format!("{n} {word}{}", if n == 1 { "" } else { "s" })
+/// Joins words as "a", "a or b" or "a, b or c", with the joining words from data/text.json.
+fn join(words: &[String], last: &str) -> String {
+    match words.len() {
+        0 => String::new(),
+        1 => words[0].clone(),
+        n => format!("{}{}{}", words[..n - 1].join(&t("words.comma", &[])), t(last, &[]), words[n - 1]),
+    }
 }
 
 /// Lists numbers as "18 or 20" or "20, 22 or 24".
 pub fn list_or(values: &[u32]) -> String {
-    match values.len() {
-        0 => String::new(),
-        1 => values[0].to_string(),
-        n => format!(
-            "{} or {}",
-            values[..n - 1].iter().map(u32::to_string).collect::<Vec<_>>().join(", "),
-            values[n - 1]
-        ),
-    }
+    join(&values.iter().map(u32::to_string).collect::<Vec<_>>(), "words.or")
 }
 
 /// Joins words as "a", "a and b" or "a, b and c".
 pub fn and_list(words: &[String]) -> String {
-    match words.len() {
-        0 => String::new(),
-        1 => words[0].clone(),
-        n => format!("{} and {}", words[..n - 1].join(", "), words[n - 1]),
-    }
+    join(words, "words.and")
 }
 
 /// Like JavaScript's `+n.toPrecision(2)` printed with `String()`: two significant figures, no trailing zeros.
@@ -81,8 +75,8 @@ fn round(n: f64) -> String {
 pub fn half_life_text(seconds: f64) -> String {
     const YEAR: f64 = 31_557_600.0;
     let units: [(f64, &str); 8] = [
-        (YEAR * 1e9, "billion years"),
-        (YEAR * 1e6, "million years"),
+        (YEAR * 1e9, "billionYears"),
+        (YEAR * 1e6, "millionYears"),
         (YEAR, "years"),
         (86_400.0, "days"),
         (3_600.0, "hours"),
@@ -90,15 +84,16 @@ pub fn half_life_text(seconds: f64) -> String {
         (1.0, "seconds"),
         (1e-3, "milliseconds"),
     ];
+    let say = |unit: &str, n: f64| t(&format!("halfLife.{unit}"), &[("n", round(n))]);
     if seconds >= YEAR * 1e12 {
-        return format!("{} billion billion years", round(seconds / YEAR / 1e18));
+        return say("billionBillionYears", seconds / YEAR / 1e18);
     }
-    for (size, word) in units {
+    for (size, unit) in units {
         if seconds >= size {
-            return format!("{} {word}", round(seconds / size));
+            return say(unit, seconds / size);
         }
     }
-    format!("{} microseconds", round(seconds * 1e6))
+    say("microseconds", seconds * 1e6)
 }
 
 #[cfg(test)]

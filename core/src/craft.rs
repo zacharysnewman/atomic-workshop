@@ -3,6 +3,7 @@ use crate::chem::{count_atoms, parse_smiles};
 use crate::data::{data, molecule_id, Molecule};
 use crate::progress::Progress;
 use crate::text::and_list;
+use crate::words::{n as n_, t};
 use serde::Serialize;
 
 /// The atoms one molecule uses, in the order its formula writes them: (symbol, count).
@@ -31,11 +32,7 @@ fn formula_symbols(formula: &str) -> Vec<String> {
 }
 
 fn atom_word(symbol: &str, n: u64) -> String {
-    format!(
-        "{n} {} atom{}",
-        data().by_symbol(symbol).unwrap().name.to_lowercase(),
-        if n == 1 { "" } else { "s" }
-    )
+    n_("craft.atoms", n as i64, &[("name", data().by_symbol(symbol).unwrap().name.to_lowercase())])
 }
 
 /// What one molecule uses, such as "2 hydrogen atoms and 1 oxygen atom".
@@ -84,11 +81,7 @@ pub fn collect_molecules(progress: &mut Progress, m: &Molecule, count: u64) -> C
             made: None,
             first: None,
             have: None,
-            message: format!(
-                "You are {} short of {extra} more {name} molecule{}. Collect fewer, or build more atoms in the Atom Builder.",
-                and_list(&short),
-                if extra == 1 { "" } else { "s" }
-            ),
+            message: n_("craft.short", extra as i64, &[("short", and_list(&short)), ("name", name)]),
         };
     }
     if extra > 0 {
@@ -103,12 +96,19 @@ pub fn collect_molecules(progress: &mut Progress, m: &Molecule, count: u64) -> C
     let have = progress.molecules.get(&id).copied().unwrap_or(0) + want;
     progress.molecules.insert(id, have);
     let message = if extra > 0 {
-        format!(
-            "You collected {want} {name} molecules: the one you built, plus {extra} made from {}. You now have {have}.",
-            and_list(&r.iter().map(|(s, n)| atom_word(s, n * extra)).collect::<Vec<_>>())
+        let atoms = and_list(&r.iter().map(|(s, n)| atom_word(s, n * extra)).collect::<Vec<_>>());
+        t(
+            "craft.collectedMany",
+            &[
+                ("want", want.to_string()),
+                ("name", name),
+                ("extra", extra.to_string()),
+                ("atoms", atoms),
+                ("have", have.to_string()),
+            ],
         )
     } else {
-        format!("{} is in your inventory. You now have {have}.", m.name)
+        t("craft.collectedOne", &[("Name", m.name.clone()), ("have", have.to_string())])
     };
     Collected {
         ok: true,

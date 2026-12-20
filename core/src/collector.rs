@@ -1,57 +1,30 @@
 //! Particle Collector simulation, like `src/collector/game.ts`. Deterministic for a given seed.
 //! Particles fly in, settle into a formation and swoop at the collector. Every particle the player hits is collected.
 use crate::progress::{Counts, Particle};
+use crate::rules;
 use serde::{Deserialize, Serialize};
 
-pub const WIDTH: f64 = 360.0;
-pub const HEIGHT: f64 = 480.0;
-pub const SHIP_Y: f64 = HEIGHT - 44.0;
-pub const SHIP_RADIUS: f64 = 15.0;
-pub const SHIELDS: i64 = 3;
-const SHIP_SPEED_KEYS: f64 = 300.0;
-const SHIP_SPEED_POINTER: f64 = 520.0;
-const SHOT_SPEED: f64 = 560.0;
-const SHOT_INTERVAL: f64 = 0.24;
-/// The collector holds fire while this many shots are on screen.
-pub const MAX_SHOTS: usize = 4;
-const INVULNERABLE: f64 = 1.5;
-const WAVE_PAUSE: f64 = 1.4;
-pub const COLS: usize = 8;
-const COL_GAP: f64 = 38.0;
-const ROW_GAP: f64 = 36.0;
-pub const TOP: f64 = 56.0;
+fn c() -> &'static rules::Collector {
+    &rules::rules().collector
+}
 
 pub fn radius(k: Particle) -> f64 {
+    let r = &c().radius;
     match k {
-        Particle::Electron => 8.0,
-        _ => 12.0,
+        Particle::Proton => r.proton,
+        Particle::Neutron => r.neutron,
+        Particle::Electron => r.electron,
     }
 }
 
-/// Electrons are light and quick, neutrons slow.
 fn dive_speed(k: Particle) -> f64 {
+    let s = &c().dive_speed;
     match k {
-        Particle::Proton => 1.0,
-        Particle::Neutron => 0.85,
-        Particle::Electron => 1.3,
+        Particle::Proton => s.proton,
+        Particle::Neutron => s.neutron,
+        Particle::Electron => s.electron,
     }
 }
-
-/// How the formation moves while it waits: it sways side to side and breathes, spreading out and drawing in.
-pub struct Formation {
-    /// Side-to-side sway, in game units, and its speed in radians per second.
-    pub sway: f64,
-    pub sway_speed: f64,
-    /// How far the grid spreads at its widest, as a fraction of its size, and the breathing speed.
-    pub breathe: f64,
-    pub breathe_speed: f64,
-}
-pub const FORMATION: Formation = Formation {
-    sway: 16.0,
-    sway_speed: 0.8,
-    breathe: 0.12,
-    breathe_speed: 1.3,
-};
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Point {
@@ -158,8 +131,8 @@ pub fn create_game(seed: i32, calm: bool) -> Game {
         calm,
         time: 0.0,
         seed,
-        ship_x: WIDTH / 2.0,
-        shields: SHIELDS,
+        ship_x: c().width / 2.0,
+        shields: c().shields,
         invulnerable: 0.0,
         wave: 0,
         wave_pause: 0.0,
@@ -199,7 +172,7 @@ pub fn spawn_wave(game: &mut Game) {
     let rows = if game.wave == 1 { 3 } else { 4 };
     let mut order = 0.0;
     for r in 0..rows {
-        for c in 0..COLS {
+        for col in 0..c().cols {
             let roll = random(game);
             let kind = if roll < 1.0 / 3.0 {
                 Particle::Proton
@@ -208,10 +181,10 @@ pub fn spawn_wave(game: &mut Game) {
             } else {
                 Particle::Electron
             };
-            let hx = WIDTH / 2.0 + (c as f64 - (COLS as f64 - 1.0) / 2.0) * COL_GAP;
-            let hy = TOP + r as f64 * ROW_GAP;
-            let from_left = (r + c) % 2 == 0;
-            let sx = if from_left { -30.0 } else { WIDTH + 30.0 };
+            let hx = c().width / 2.0 + (col as f64 - (c().cols as f64 - 1.0) / 2.0) * c().col_gap;
+            let hy = c().top + r as f64 * c().row_gap;
+            let from_left = (r + col) % 2 == 0;
+            let sx = if from_left { -30.0 } else { c().width + 30.0 };
             let id = game.next_id;
             game.next_id += 1;
             game.enemies.push(Enemy {
@@ -228,8 +201,8 @@ pub fn spawn_wave(game: &mut Game) {
                 path: vec![
                     Point { x: sx, y: -30.0 },
                     Point {
-                        x: if from_left { WIDTH * 0.8 } else { WIDTH * 0.2 },
-                        y: HEIGHT * 0.45,
+                        x: if from_left { c().width * 0.8 } else { c().width * 0.2 },
+                        y: c().height * 0.45,
                     },
                     Point { x: hx, y: hy },
                 ],
@@ -245,10 +218,10 @@ pub fn slot(game: &Game, hx: f64, hy: f64) -> Point {
     if game.calm {
         return Point { x: hx, y: hy };
     }
-    let spread = 1.0 + FORMATION.breathe * (0.5 - 0.5 * (game.time * FORMATION.breathe_speed).cos());
+    let spread = 1.0 + c().formation.breathe * (0.5 - 0.5 * (game.time * c().formation.breathe_speed).cos());
     Point {
-        x: WIDTH / 2.0 + (hx - WIDTH / 2.0) * spread + (game.time * FORMATION.sway_speed).sin() * FORMATION.sway,
-        y: TOP + (hy - TOP) * spread,
+        x: c().width / 2.0 + (hx - c().width / 2.0) * spread + (game.time * c().formation.sway_speed).sin() * c().formation.sway,
+        y: c().top + (hy - c().top) * spread,
     }
 }
 
@@ -266,10 +239,13 @@ fn start_dive(game: &mut Game, i: usize) {
             x: e.x + side * 70.0,
             y: e.y - 50.0,
         },
-        Point { x: ship_x, y: HEIGHT * 0.62 },
+        Point {
+            x: ship_x,
+            y: c().height * 0.62,
+        },
         Point {
             x: ship_x - side * 50.0,
-            y: HEIGHT + 40.0,
+            y: c().height + 40.0,
         },
     ];
 }
@@ -297,25 +273,25 @@ pub fn step(game: &mut Game, dt: f64, input: Input) -> Vec<GameEvent> {
     match input.target_x {
         Some(tx) => {
             let d = tx - game.ship_x;
-            game.ship_x += sign(d) * d.abs().min(SHIP_SPEED_POINTER * dt);
+            game.ship_x += sign(d) * d.abs().min(c().ship_speed_pointer * dt);
         }
-        None => game.ship_x += input.dir * SHIP_SPEED_KEYS * dt,
+        None => game.ship_x += input.dir * c().ship_speed_keys * dt,
     }
-    game.ship_x = (WIDTH - SHIP_RADIUS - 4.0).min(game.ship_x).max(SHIP_RADIUS + 4.0);
+    game.ship_x = (c().width - c().ship_radius - 4.0).min(game.ship_x).max(c().ship_radius + 4.0);
     game.invulnerable = (game.invulnerable - dt).max(0.0);
 
     // Fire automatically, so one thumb is enough to play.
     game.fire_timer -= dt;
-    if game.fire_timer <= 0.0 && game.shots.len() < MAX_SHOTS && game.wave_pause <= 0.0 {
+    if game.fire_timer <= 0.0 && game.shots.len() < c().max_shots && game.wave_pause <= 0.0 {
         game.shots.push(Shot {
             x: game.ship_x,
-            y: SHIP_Y - SHIP_RADIUS,
+            y: c().ship_y() - c().ship_radius,
         });
-        game.fire_timer = SHOT_INTERVAL;
+        game.fire_timer = c().shot_interval;
         events.push(GameEvent::Shoot);
     }
     for s in &mut game.shots {
-        s.y -= SHOT_SPEED * dt;
+        s.y -= c().shot_speed * dt;
     }
     game.shots.retain(|s| s.y > -10.0);
 
@@ -398,15 +374,15 @@ pub fn step(game: &mut Game, dt: f64, input: Input) -> Vec<GameEvent> {
 
     // Diving particles knock out a shield.
     if game.invulnerable <= 0.0 {
-        let (sx, sy) = (game.ship_x, SHIP_Y);
+        let (sx, sy) = (game.ship_x, c().ship_y());
         let crash = game
             .enemies
             .iter()
-            .position(|e| e.mode == Mode::Dive && (e.x - sx).hypot(e.y - sy) < radius(e.kind) + SHIP_RADIUS - 3.0);
-        if let Some(c) = crash {
-            game.enemies.remove(c);
+            .position(|e| e.mode == Mode::Dive && (e.x - sx).hypot(e.y - sy) < radius(e.kind) + c().ship_radius - 3.0);
+        if let Some(hit) = crash {
+            game.enemies.remove(hit);
             game.shields -= 1;
-            game.invulnerable = INVULNERABLE;
+            game.invulnerable = c().invulnerable;
             events.push(GameEvent::Hit { shields: game.shields });
             if game.shields <= 0 {
                 game.status = Status::Over;
@@ -420,7 +396,7 @@ pub fn step(game: &mut Game, dt: f64, input: Input) -> Vec<GameEvent> {
     // Next wave.
     if game.enemies.is_empty() {
         if game.wave_pause <= 0.0 {
-            game.wave_pause = WAVE_PAUSE;
+            game.wave_pause = c().wave_pause;
         } else {
             game.wave_pause -= dt;
             if game.wave_pause <= 0.0 {

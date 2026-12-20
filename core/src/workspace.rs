@@ -11,8 +11,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::f64::consts::PI;
 
-pub const MAX_ATOMS: usize = 12;
-const HISTORY: usize = 60;
+fn rule() -> &'static crate::rules::Workspace {
+    &crate::rules::rules().workspace
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -168,7 +169,7 @@ impl Workspace {
     }
     fn len(&self, b: &WBond) -> f64 {
         let r = |id| self.at(id).map_or(40.0, |a| radius(&a.el));
-        r(b.a) + r(b.b) + 21.0 - (b.o as f64 - 1.0) * 8.0
+        r(b.a) + r(b.b) + rule().bond_length.gap - (b.o as f64 - 1.0) * rule().bond_length.shorter_per_order
     }
     fn live(&self) -> Vec<Atom> {
         self.atoms.iter().filter(|a| a.done.is_none()).cloned().collect()
@@ -183,7 +184,7 @@ impl Workspace {
         let ids: HashSet<u32> = live.iter().map(|a| a.id).collect();
         let bonds = self.bonds.iter().filter(|b| ids.contains(&b.a)).copied().collect();
         self.hist.push(Snapshot { atoms: live, bonds });
-        if self.hist.len() > HISTORY {
+        if self.hist.len() > rule().history {
             self.hist.remove(0);
         }
         self.won = None;
@@ -212,7 +213,13 @@ impl Workspace {
             bonds: self
                 .bonds
                 .iter()
-                .filter_map(|b| Some(Bond { a: index(b.a)?, b: index(b.b)?, o: b.o }))
+                .filter_map(|b| {
+                    Some(Bond {
+                        a: index(b.a)?,
+                        b: index(b.b)?,
+                        o: b.o,
+                    })
+                })
                 .collect(),
         }
     }
@@ -314,8 +321,8 @@ impl Workspace {
             return Reply::feel("deny", 1.0, None).saying(t("molecule.noneLeft", &[("name", lower(el))]));
         }
         self.sweep_done();
-        if self.atoms.len() >= MAX_ATOMS {
-            return Reply::feel("deny", 1.0, None).saying(t("molecule.full", &[("max", MAX_ATOMS.to_string())]));
+        if self.atoms.len() >= rule().max_atoms {
+            return Reply::feel("deny", 1.0, None).saying(t("molecule.full", &[("max", rule().max_atoms.to_string())]));
         }
         self.push();
         *progress.atoms.get_mut(el).expect("checked above") -= 1;
@@ -361,7 +368,7 @@ impl Workspace {
             }
         }
         let old = self.bonds.iter().position(|q| (q.a == i && q.b == k) || (q.a == k && q.b == i));
-        if old.is_some_and(|o| self.bonds[o].o >= 3) {
+        if old.is_some_and(|o| self.bonds[o].o >= rule().max_bond_order) {
             return self.deny(a.id, t("molecule.triple", &[]));
         }
         self.push();
@@ -395,7 +402,7 @@ impl Workspace {
                 let pair = self
                     .bonds
                     .iter()
-                    .find(|b| ids.contains(&b.a) && b.o < 3 && self.free(b.a) > 0 && self.free(b.b) > 0);
+                    .find(|b| ids.contains(&b.a) && b.o < rule().max_bond_order && self.free(b.a) > 0 && self.free(b.b) > 0);
                 let hint = match pair {
                     Some(p) => t(
                         "molecule.makeStronger",
@@ -443,7 +450,10 @@ impl Workspace {
                 self.sel = if self.sel == Some(id) { None } else { Some(id) };
                 let mut reply = Reply::feel("tap", if self.sel.is_none() { 0.85 } else { 1.0 }, None);
                 if self.sel.is_some() {
-                    reply.say = Some(t("molecule.selected", &[("name", name_of(&self.at(id).map(|a| a.el.clone()).unwrap_or_default()))]));
+                    reply.say = Some(t(
+                        "molecule.selected",
+                        &[("name", name_of(&self.at(id).map(|a| a.el.clone()).unwrap_or_default()))],
+                    ));
                 }
                 reply
             }
@@ -460,7 +470,7 @@ impl Workspace {
         if a.done.is_some() {
             return self.deny(a.id, Self::finished_text(&a));
         }
-        if self.free(a.id) > 0 && self.free(c.id) > 0 && b.o < 3 {
+        if self.free(a.id) > 0 && self.free(c.id) > 0 && b.o < rule().max_bond_order {
             return self.join(progress, b.a, b.b);
         }
         self.push();
@@ -516,7 +526,11 @@ impl Workspace {
     fn collect(&mut self, progress: &mut Progress, count: u64) -> Reply {
         let Some(r) = self.ready() else {
             self.won = None;
-            let key = if self.live().is_empty() { "molecule.nothingPlaced" } else { "molecule.nothingYet" };
+            let key = if self.live().is_empty() {
+                "molecule.nothingPlaced"
+            } else {
+                "molecule.nothingYet"
+            };
             return Reply::feel("deny", 1.0, None).saying(t(key, &[]));
         };
         let m = data().molecule(&r.molecule).expect("ready returns known molecules");
@@ -652,11 +666,11 @@ impl Workspace {
                     }
                     // Straight with a triple bond or two double bonds, bent like water for oxygen and sulfur, otherwise 120°.
                     let angle = if self.used(id) >= 4 {
-                        180.0
+                        rule().angles.straight
                     } else if points(&self.atoms[ai].el) == 2 {
-                        104.5
+                        rule().angles.bent_like_water
                     } else {
-                        120.0
+                        rule().angles.flat
                     };
                     let d = chord(self.len(&bs[0]), self.len(&bs[1]), angle);
                     if let (Some(iu), Some(iv)) = (idx(self, u), idx(self, v)) {
@@ -723,11 +737,7 @@ impl Workspace {
             }
             return (0..f).map(|i| -PI / 2.0 + i as f64 * 2.0 * PI / f as f64).collect();
         }
-        let dirs: Vec<f64> = neighbours
-            .iter()
-            .filter_map(|&n| self.at(n))
-            .map(|o| (o.y - a.y).atan2(o.x - a.x))
-            .collect();
+        let dirs: Vec<f64> = neighbours.iter().filter_map(|&n| self.at(n)).map(|o| (o.y - a.y).atan2(o.x - a.x)).collect();
         if points(&a.el) == 2 && neighbours.len() == 1 && f == 1 {
             return vec![dirs[0] + 1.824];
         }
@@ -766,7 +776,11 @@ impl Workspace {
                     let el = |id| self.at(id).map(|a| a.el.clone()).unwrap_or_default();
                     t(
                         "molecule.bondLabel",
-                        &[("order", item("molecule.orders", b.o as usize)), ("a", name_of(&el(b.a))), ("b", name_of(&el(b.b)))],
+                        &[
+                            ("order", item("molecule.orders", b.o as usize)),
+                            ("a", name_of(&el(b.a))),
+                            ("b", name_of(&el(b.b))),
+                        ],
                     )
                 })
                 .collect(),

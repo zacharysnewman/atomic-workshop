@@ -1,0 +1,37 @@
+{
+  "collector": {
+    "width": 360,
+    "height": 480,
+    "shipFromBottom": 44,
+    "shipRadius": 15,
+    "shields": 3,
+    "shipSpeedKeys": 300,
+    "shipSpeedPointer": 520,
+    "shotSpeed": 560,
+    "shotInterval": 0.24,
+    "maxShots": 4,
+    "invulnerable": 1.5,
+    "wavePause": 1.4,
+    "cols": 8,
+    "colGap": 38,
+    "rowGap": 36,
+    "top": 56,
+    "formation": { "sway": 16, "swaySpeed": 0.8, "breathe": 0.12, "breatheSpeed": 1.3 },
+    "radius": { "proton": 12, "neutron": 12, "electron": 8 },
+    "diveSpeed": { "proton": 1, "neutron": 0.85, "electron": 1.3 }
+  },
+  "workspace": {
+    "maxAtoms": 12,
+    "history": 60,
+    "maxBondOrder": 3,
+    "bondLength": { "gap": 21, "shorterPerOrder": 8 },
+    "angles": { "straight": 180, "bentLikeWater": 104.5, "flat": 120 }
+  },
+  "bench": {
+    "extraNeutrons": 2,
+    "extraElectrons": 2
+  },
+  "save": {
+    "migratedAtoms": 2
+  }
+}
