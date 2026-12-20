@@ -75,7 +75,7 @@ pub fn data() -> &'static Data {
         let by_protons = elements.iter().enumerate().map(|(i, e)| (e.protons, i)).collect();
         let by_id = molecules.iter().enumerate().map(|(i, m)| (molecule_id(m), i)).collect();
         let max_protons = elements.iter().map(|e| e.protons).max().unwrap_or(0);
-        let max_neutrons = elements.iter().flat_map(craft_neutrons).max().unwrap_or(0) + 2;
+        let max_neutrons = elements.iter().flat_map(craft_neutrons).max().unwrap_or(0) + crate::rules::rules().bench.extra_neutrons;
         Data {
             elements,
             molecules,
@@ -84,7 +84,7 @@ pub fn data() -> &'static Data {
             by_id,
             max_protons,
             max_neutrons,
-            max_electrons: max_protons + 2,
+            max_electrons: max_protons + crate::rules::rules().bench.extra_electrons,
         }
     })
 }

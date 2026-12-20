@@ -36,4 +36,25 @@ for m in molecules:
     structures.add(Chem.MolToSmiles(mol))
 assert len(structures) == 25, "two molecules have the same structure"
 
+rules = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
+c = rules["collector"]
+for k in ("width", "height", "shipFromBottom", "shipRadius", "shipSpeedKeys", "shipSpeedPointer", "shotSpeed", "shotInterval",
+          "invulnerable", "wavePause", "colGap", "rowGap", "top"):
+    assert c[k] > 0, k
+for k in ("shields", "maxShots", "cols"):
+    assert isinstance(c[k], int) and c[k] >= 1, k
+assert c["shipFromBottom"] > c["shipRadius"] and c["top"] < c["height"] / 2
+assert (c["cols"] - 1) * c["colGap"] + 2 * max(c["radius"].values()) <= c["width"], "the formation is wider than the screen"
+for part in ("proton", "neutron", "electron"):
+    assert c["radius"][part] > 0 and c["diveSpeed"][part] > 0, part
+assert all(v >= 0 for v in c["formation"].values())
+w = rules["workspace"]
+assert isinstance(w["maxAtoms"], int) and 2 <= w["maxAtoms"]
+assert isinstance(w["history"], int) and w["history"] >= 1
+assert w["maxBondOrder"] in (1, 2, 3)
+assert w["bondLength"]["gap"] > (w["maxBondOrder"] - 1) * w["bondLength"]["shorterPerOrder"]
+assert all(0 < a <= 180 for a in w["angles"].values())
+assert all(isinstance(v, int) and v >= 0 for v in rules["bench"].values())
+assert isinstance(rules["save"]["migratedAtoms"], int) and rules["save"]["migratedAtoms"] >= 0
+
 print("Data checks passed")

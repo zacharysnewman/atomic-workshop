@@ -3,6 +3,7 @@
 //! geometry but are never drawn: valence electrons are planned for v2.
 use crate::chem::Graph;
 use crate::data::points;
+use crate::words::t;
 use serde::Serialize;
 use std::collections::VecDeque;
 
@@ -63,29 +64,43 @@ pub fn ideal_angle(symbol: &str, neighbours: usize) -> f64 {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Shape {
-    pub name: &'static str,
+    pub name: String,
     pub angle: f64,
+    /// The shape's key under `shape.names` in data/text.json.
+    #[serde(skip)]
+    pub id: &'static str,
+}
+
+impl Shape {
+    fn new(id: &'static str, angle: f64) -> Shape {
+        Shape {
+            name: t(&format!("shape.names.{id}.name"), &[]),
+            angle,
+            id,
+        }
+    }
+    /// The name in the middle of a sentence, such as "trigonal planar".
+    pub fn inline(&self) -> String {
+        t(&format!("shape.names.{}.inline", self.id), &[])
+    }
 }
 
 /// Shape around one atom, named as in docs/research.md.
 pub fn shape_around(symbol: &str, neighbours: usize) -> Shape {
     let a = ideal_angle(symbol, neighbours);
     let domains = neighbours + lone_pairs(symbol);
-    let name = if domains <= 2 {
-        return Shape { name: "Linear", angle: 180.0 };
+    let id = if domains <= 2 {
+        return Shape::new("linear", 180.0);
     } else if domains == 3 {
-        return Shape {
-            name: if neighbours == 3 { "Trigonal planar" } else { "Bent" },
-            angle: 120.0,
-        };
+        return Shape::new(if neighbours == 3 { "trigonalPlanar" } else { "bent" }, 120.0);
     } else if neighbours >= 4 {
-        "Tetrahedral"
+        "tetrahedral"
     } else if neighbours == 3 {
-        "Trigonal pyramidal"
+        "trigonalPyramidal"
     } else {
-        "Bent"
+        "bent"
     };
-    Shape { name, angle: a }
+    Shape::new(id, a)
 }
 
 /// Unit vectors for k bonds with the given angle between them, spread around the -z axis.
@@ -183,7 +198,7 @@ pub fn describe_shape(g: &Graph) -> String {
         adj[b.b].insert(b.a);
     }
     if g.atoms.len() == 2 {
-        return "Linear: two atoms always sit on a straight line.".into();
+        return t("shape.twoAtoms", &[]);
     }
     let centres: Vec<(&str, usize)> = g
         .atoms
@@ -199,14 +214,14 @@ pub fn describe_shape(g: &Graph) -> String {
         } else {
             shape.angle.to_string()
         };
-        return format!("{}, with bonds about {a}° apart.", shape.name);
+        return t("shape.one", &[("shape", shape.name), ("angle", a)]);
     }
     let mut names: Vec<String> = vec![];
     for (s, k) in centres {
-        let name = shape_around(s, k).name.to_lowercase();
+        let name = shape_around(s, k).inline();
         if !names.contains(&name) {
             names.push(name);
         }
     }
-    format!("Each inner atom has its own shape: {}. Turn it to see them.", names.join(", "))
+    t("shape.many", &[("shapes", names.join(&t("words.comma", &[])))])
 }

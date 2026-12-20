@@ -18,19 +18,21 @@ pub const PARTICLES: [Particle; 3] = [Particle::Proton, Particle::Neutron, Parti
 
 impl Particle {
     /// The plural name, lower case: "protons".
-    pub fn name(self) -> &'static str {
+    /// The particle's key in saves and in data/text.json.
+    pub fn key(self) -> &'static str {
         match self {
-            Particle::Proton => "protons",
-            Particle::Neutron => "neutrons",
-            Particle::Electron => "electrons",
+            Particle::Proton => "p",
+            Particle::Neutron => "n",
+            Particle::Electron => "e",
         }
     }
-    pub fn one(self) -> &'static str {
-        match self {
-            Particle::Proton => "proton",
-            Particle::Neutron => "neutron",
-            Particle::Electron => "electron",
-        }
+    /// "protons", from data/text.json.
+    pub fn name(self) -> String {
+        crate::words::t(&format!("particles.{}.many", self.key()), &[])
+    }
+    /// "proton", from data/text.json.
+    pub fn one(self) -> String {
+        crate::words::t(&format!("particles.{}.one", self.key()), &[])
     }
 }
 
@@ -92,9 +94,6 @@ pub struct Progress {
 
 /// The localStorage key the web game saves under.
 pub const SAVE_KEY: &str = "atom-workshop-v1";
-
-/// Atoms given for each element discovered in a save from before atoms were counted.
-pub const MIGRATED_ATOMS: u64 = 2;
 
 /// A positive whole number, or 0 for anything else, like `count()` in `src/store.ts`.
 fn count(v: Option<&Value>) -> u64 {
@@ -185,7 +184,7 @@ pub fn parse_progress(raw: Option<&str>) -> Progress {
         // Older saves unlocked atoms for good. Give a few of each instead.
         None => {
             for s in &progress.own {
-                progress.atoms.insert(s.clone(), MIGRATED_ATOMS);
+                progress.atoms.insert(s.clone(), crate::rules::rules().save.migrated_atoms);
             }
         }
         atoms => progress.atoms = counts(atoms, known),

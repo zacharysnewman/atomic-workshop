@@ -2,7 +2,9 @@
 use crate::chem::{judge_atom, AtomVerdict};
 use crate::data::data;
 use crate::progress::{particle_word, Counts, Particle, Progress, PARTICLES};
+use crate::rules::rules;
 use crate::text::and_list;
+use crate::words::t;
 use serde::Serialize;
 use std::collections::HashSet;
 
@@ -54,30 +56,26 @@ pub fn move_particle(progress: &mut Progress, k: Particle, add: bool) -> Option<
     if add {
         if progress.bench.get(k) >= limit(k) {
             return Some(match k {
-                Particle::Proton => format!(
-                    "This game stops at {} protons, which is {}. Take some away to make a lighter element.",
-                    d.max_protons,
-                    heaviest()
+                Particle::Proton => t("bench.protonLimit", &[("max", d.max_protons.to_string()), ("heaviest", heaviest())]),
+                Particle::Neutron => t(
+                    "bench.neutronLimit",
+                    &[
+                        ("max", d.max_neutrons.to_string()),
+                        ("heaviest", heaviest()),
+                        ("most", (d.max_neutrons - rules().bench.extra_neutrons).to_string()),
+                    ],
                 ),
-                Particle::Neutron => format!(
-                    "{} neutrons is the most this game allows: even the heaviest element, {}, needs only {}. Take some away; the message above says how many.",
-                    d.max_neutrons,
-                    heaviest(),
-                    d.max_neutrons - 2
-                ),
-                Particle::Electron => format!("That's as many {name} as this game allows. Take some away."),
+                Particle::Electron => t("bench.electronLimit", &[("name", name)]),
             });
         }
         if progress.particles.get(k) == 0 {
-            return Some(format!(
-                "You have no {name} left. Collect more in the Particle Collector, or take some off this atom."
-            ));
+            return Some(t("bench.noneLeft", &[("name", name)]));
         }
         *progress.particles.get_mut(k) -= 1;
         *progress.bench.get_mut(k) += 1;
     } else {
         if progress.bench.get(k) == 0 {
-            return Some(format!("This atom has no {name} to take away. Add some first."));
+            return Some(t("bench.noneOnAtom", &[("name", name)]));
         }
         *progress.bench.get_mut(k) -= 1;
         *progress.particles.get_mut(k) += 1;
@@ -143,12 +141,22 @@ pub fn collect_atom(progress: &mut Progress, count: u64) -> Option<Collected> {
     }
     progress.bench = Counts::default();
     let name = el.name.to_lowercase();
-    let message = match (first, made) {
-        (true, 1) => format!("{} is in your inventory. Building it used {used_text}. Build it again to make more.", el.name),
-        (true, _) => format!("{} is in your inventory. You made {made} atoms, which used {used_text}.", el.name),
-        (false, 1) => format!("Another {name} atom. You now have {have}. Building it used {used_text}."),
-        (false, _) => format!("{made} more {name} atoms. You now have {have}. Building them used {used_text}."),
+    let key = match (first, made) {
+        (true, 1) => "bench.firstOne",
+        (true, _) => "bench.firstMany",
+        (false, 1) => "bench.againOne",
+        (false, _) => "bench.againMany",
     };
+    let message = t(
+        key,
+        &[
+            ("Name", el.name.clone()),
+            ("name", name),
+            ("used", used_text),
+            ("made", made.to_string()),
+            ("have", have.to_string()),
+        ],
+    );
     Some(Collected {
         element: symbol,
         neutrons,
@@ -168,10 +176,8 @@ pub fn build_again(progress: &mut Progress, recipe: Counts) -> Option<String> {
             .iter()
             .map(|&k| particle_word(k, recipe.get(k) - progress.particles.get(k)))
             .collect::<Vec<_>>()
-            .join(" and ");
-        return Some(format!(
-            "You are {missing} short of building that again. Collect more in the Particle Collector."
-        ));
+            .join(&t("words.and", &[]));
+        return Some(t("bench.buildAgainShort", &[("missing", missing)]));
     }
     for k in PARTICLES {
         *progress.particles.get_mut(k) -= recipe.get(k);

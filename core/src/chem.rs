@@ -1,6 +1,7 @@
 //! Chemistry rules: judging an atom on the bench, reading SMILES, and recognising molecules.
 use crate::data::{craft_neutrons, data, points, Element, Molecule};
-use crate::text::{half_life_text, list_or, plural};
+use crate::text::{half_life_text, list_or};
+use crate::words::{n, t};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashSet};
 
@@ -40,7 +41,10 @@ pub fn is_stable(element: &Element, neutrons: u32) -> bool {
 }
 
 pub fn isotope_name(element: &Element, neutrons: u32) -> String {
-    format!("{}-{}", element.name.to_lowercase(), element.protons + neutrons)
+    t(
+        "verdict.isotope",
+        &[("name", element.name.to_lowercase()), ("mass", (element.protons + neutrons).to_string())],
+    )
 }
 
 /// Judges the atom on the bench. `owned` lists the elements discovered so far: their names show; others stay a surprise.
@@ -66,123 +70,88 @@ pub fn judge_atom(protons: i64, neutrons: i64, electrons: i64, owned: &HashSet<S
     };
     let Some(element) = element else {
         let message = if protons > d.max_protons as i64 {
-            format!("This game stops at {} protons. Take some away.", d.max_protons)
+            t("verdict.tooHeavy", &[("max", d.max_protons.to_string())])
         } else {
-            "Add a proton to start an atom. The number of protons decides the element.".to_string()
+            t("verdict.start", &[])
         };
         return verdict(AtomStatus::Empty, false, false, None, message);
     };
     // Until the player has crafted an element, its name stays a surprise.
     let known = owned.contains(&element.symbol);
-    let label = if known { element.name.to_lowercase() } else { format!("element {protons}") };
+    let label = if known {
+        element.name.to_lowercase()
+    } else {
+        t("verdict.unknownLabel", &[("protons", protons.to_string())])
+    };
     let stable_counts = craft_neutrons(element);
     let lasting = element.longest_lived.as_ref();
     let lo = *stable_counts.iter().min().unwrap() as i64;
     let hi = *stable_counts.iter().max().unwrap() as i64;
-    let form = if lasting.is_some() { "longest-lasting" } else { "stable" };
+    let form = t(if lasting.is_some() { "verdict.form.lasting" } else { "verdict.form.stable" }, &[]);
     if neutrons < lo {
-        let gap = lo - neutrons;
-        let reach = if gap == 1 {
-            "One more neutron reaches".to_string()
-        } else {
-            format!("{gap} more neutrons reach")
-        };
+        let reach = n("verdict.reachMore", lo - neutrons, &[]);
         let note = if lasting.is_some() && neutrons + 3 >= lo {
-            format!(
-                " {} has no stable form; its longest-lasting one has {lo} neutrons.",
-                if known { element.name.as_str() } else { "This element" }
-            )
+            let name = if known { element.name.clone() } else { t("verdict.thisElement", &[]) };
+            t("verdict.noStableNote", &[("name", name), ("lo", lo.to_string())])
         } else {
             String::new()
         };
-        let whose = if known { format!("{}'s", element.name) } else { "This".to_string() };
-        return verdict(
-            AtomStatus::TooFewNeutrons,
-            false,
-            false,
-            None,
-            format!(
-                "{whose} nucleus is wobbling. Protons push each other apart, so add neutrons to help hold it together. {reach} the lightest {form} form.{note}"
-            ),
-        );
+        let whose = if known {
+            t("verdict.whoseKnown", &[("name", element.name.clone())])
+        } else {
+            t("verdict.whoseUnknown", &[])
+        };
+        let message = t("verdict.tooFew", &[("whose", whose), ("reach", reach), ("form", form), ("note", note)]);
+        return verdict(AtomStatus::TooFewNeutrons, false, false, None, message);
     }
     if neutrons > hi {
-        let gap = neutrons - hi;
-        let reach = if gap == 1 {
-            "Taking away one reaches".to_string()
-        } else {
-            format!("Taking away {gap} reaches")
-        };
+        let reach = n("verdict.reachLess", neutrons - hi, &[]);
         let note = if lasting.is_some() && neutrons <= hi + 3 {
-            format!(" Its longest-lasting form has {hi} neutrons.")
+            t("verdict.lastingNote", &[("hi", hi.to_string())])
         } else {
             String::new()
         };
-        let which = if known { format!("{label} ") } else { String::new() };
-        return verdict(
-            AtomStatus::TooManyNeutrons,
-            false,
-            false,
-            None,
-            format!("Too many neutrons. This {which}nucleus is unstable, so take some away. {reach} the heaviest {form} form.{note}"),
-        );
+        let key = if known { "verdict.tooManyKnown" } else { "verdict.tooManyUnknown" };
+        let message = t(key, &[("label", label), ("reach", reach), ("form", form), ("note", note)]);
+        return verdict(AtomStatus::TooManyNeutrons, false, false, None, message);
     }
     if !stable_counts.iter().any(|&c| c as i64 == neutrons) {
         let who = if known {
             isotope_name(element, neutrons as u32)
         } else {
-            "This nucleus".to_string()
+            t("verdict.thisNucleus", &[])
         };
-        return verdict(
-            AtomStatus::UnstableGap,
-            false,
-            false,
-            None,
-            format!(
-                "{who} is unstable, even though {label} has stable forms on either side. Stable {label} has {} neutrons, so add or take away one.",
-                list_or(&stable_counts)
-            ),
-        );
+        let message = t("verdict.gap", &[("who", who), ("label", label), ("counts", list_or(&stable_counts))]);
+        return verdict(AtomStatus::UnstableGap, false, false, None, message);
     }
     let radioactive = lasting.is_some();
-    let decay = lasting.map_or(String::new(), |l| {
-        format!(" It is radioactive: half of any sample decays in {}.", half_life_text(l.half_life_seconds))
-    });
+    let decay = lasting.map_or(String::new(), |l| t("verdict.decay", &[("time", half_life_text(l.half_life_seconds))]));
     if charge != 0 {
         let start = if known {
-            format!("This is {label}, but it has")
+            t("verdict.startKnown", &[("label", label)])
         } else {
-            "This atom has".to_string()
+            t("verdict.startUnknown", &[])
         };
         let message = if charge > 0 {
-            format!("{start} {} than electrons. Add electrons to make it neutral.", plural(charge, "more proton"))
+            n("verdict.moreProtons", charge, &[("start", start)])
         } else {
-            format!("{start} {}. Take some away to make it neutral.", plural(-charge, "extra electron"))
+            n("verdict.extraElectrons", -charge, &[("start", start)])
         };
         return verdict(AtomStatus::Charged, true, radioactive, None, message);
     }
     let collect = Some(element.symbol.clone());
     let message = if known {
-        if radioactive {
-            format!(
-                "That's {}, neutral and the longest-lasting form of {label}.{decay} Collect it to add another {label} atom to your inventory.",
-                isotope_name(element, neutrons as u32)
-            )
-        } else {
-            format!(
-                "That's {}, stable and neutral. Collect it to add another {label} atom to your inventory.",
-                isotope_name(element, neutrons as u32)
-            )
-        }
-    } else if radioactive {
-        format!(
-            "You made a neutral atom with {} and mass number {mass_number}. This element has no stable form, but this is the one that lasts longest.{decay} Collect it to discover which element it is.",
-            plural(protons, "proton")
-        )
+        let key = if radioactive { "verdict.readyKnownLasting" } else { "verdict.readyKnown" };
+        t(key, &[("isotope", isotope_name(element, neutrons as u32)), ("label", label), ("decay", decay)])
     } else {
-        format!(
-            "You made a stable, neutral atom with {} and mass number {mass_number}. Collect it to discover which element it is.",
-            plural(protons, "proton")
+        let key = if radioactive { "verdict.readyNewLasting" } else { "verdict.readyNew" };
+        t(
+            key,
+            &[
+                ("protons", n("verdict.protons", protons, &[])),
+                ("mass", mass_number.to_string()),
+                ("decay", decay),
+            ],
         )
     };
     verdict(AtomStatus::Ready, true, radioactive, collect, message)

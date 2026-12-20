@@ -3,7 +3,7 @@
 //! The JSON uses the same field names as the TypeScript (`camelCase`), so saves and game states pass straight through.
 //! The answer is `{"ok": value}`, or `{"error": message}` for a bad command or bad arguments.
 use crate::progress::{Counts, Particle, Progress};
-use crate::{bench, chem, collector, craft, data, geometry, levels, progress, text, workspace};
+use crate::{bench, chem, collector, craft, data, geometry, levels, progress, rules, text, workspace};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -33,7 +33,7 @@ pub fn run(command: &str, args: &Value) -> Result<Value, String> {
     let changed = |result: Value, p: &Progress| json!({ "result": result, "progress": p });
     Ok(match command {
         "limits" => {
-            json!({ "maxProtons": d.max_protons, "maxNeutrons": d.max_neutrons, "maxElectrons": d.max_electrons, "migratedAtoms": progress::MIGRATED_ATOMS })
+            json!({ "maxProtons": d.max_protons, "maxNeutrons": d.max_neutrons, "maxElectrons": d.max_electrons, "migratedAtoms": rules::rules().save.migrated_atoms })
         }
         "halfLifeText" => json!(text::half_life_text(arg(args, "seconds")?)),
         "judgeAtom" => {
@@ -97,11 +97,12 @@ pub fn run(command: &str, args: &Value) -> Result<Value, String> {
         "shapeAround" => json!(geometry::shape_around(&arg::<String>(args, "symbol")?, arg(args, "neighbours")?)),
         "describeShape" => json!(geometry::describe_shape(&arg(args, "graph")?)),
         "collectorConstants" => {
-            use collector::*;
-            let f = &FORMATION;
+            use collector::radius;
+            let c = &rules::rules().collector;
+            let f = &c.formation;
             json!({
-                "width": WIDTH, "height": HEIGHT, "shipY": SHIP_Y, "shipRadius": SHIP_RADIUS, "shields": SHIELDS, "maxShots": MAX_SHOTS,
-                "cols": COLS, "top": TOP,
+                "width": c.width, "height": c.height, "shipY": c.ship_y(), "shipRadius": c.ship_radius, "shields": c.shields, "maxShots": c.max_shots,
+                "cols": c.cols, "top": c.top,
                 "radius": { "p": radius(Particle::Proton), "n": radius(Particle::Neutron), "e": radius(Particle::Electron) },
                 "formation": { "sway": f.sway, "swaySpeed": f.sway_speed, "breathe": f.breathe, "breatheSpeed": f.breathe_speed },
             })
@@ -149,7 +150,10 @@ pub fn run(command: &str, args: &Value) -> Result<Value, String> {
         #[cfg(not(target_arch = "wasm32"))]
         "sharedData" => crate::shared::all(),
         #[cfg(not(target_arch = "wasm32"))]
-        "soundWav" => json!(crate::synth::sound_wav(&arg::<String>(args, "name")?, arg::<Option<f64>>(args, "pitch")?.unwrap_or(1.0))?),
+        "soundWav" => json!(crate::synth::sound_wav(
+            &arg::<String>(args, "name")?,
+            arg::<Option<f64>>(args, "pitch")?.unwrap_or(1.0)
+        )?),
         _ => return Err(format!("unknown command \"{command}\"")),
     })
 }
