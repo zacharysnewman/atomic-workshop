@@ -493,14 +493,18 @@ class _AtomPainter extends CustomPainter {
         extra--;
       }
     }
+    // Each particle is named by its kind and count ("p3" is the fourth proton), not by its place in the nucleus:
+    // adding a neutron shifts the places, and the particles then glide to their new spots instead of flying in again.
+    final seen = {'p': 0, 'n': 0};
     for (var i = 0; i < order.length; i++) {
+      final name = '${order[i]}${seen[order[i]] = seen[order[i]]! + 1}';
       final isLoose = looseN.contains(i);
       final d = (total < 2 ? 0.0 : spacing * math.sqrt(i + 0.6)) * (order[i] == 'p' ? spread : 1);
       final out = isLoose ? math.max(nucleusR * _num(look['looseNeutronOut']) - d, 6.0) : 0.0;
       final a = i * 2.399;
       final j = jig * (isLoose ? 1.6 : 1);
       place(
-        'k$i${order[i]}',
+        name,
         order[i],
         Offset(math.cos(a) * (d + out) + j * math.sin(time * 0.04 + i * 2), math.sin(a) * (d + out) + j * math.cos(time * 0.05 + i)),
         r,

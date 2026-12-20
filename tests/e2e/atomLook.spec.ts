@@ -64,3 +64,16 @@ test('the proton guide leads to the element the level asks for', async ({ page }
   await expect(guide).toHaveAttribute('aria-label', 'Protons: 2 of the 1 the next element to craft takes');
   expect(errors).toEqual([]);
 });
+
+test('adding a neutron moves the particles already there instead of replacing them', async ({ page }) => {
+  // Six protons and two neutrons: the next neutron goes in among the protons, and the nucleus grows.
+  await open(page, { particles: { p: 0, n: 40, e: 0 }, bench: { p: 6, n: 2, e: 0 } });
+  await press(page, 'tabA');
+  await page.evaluate(() => {
+    (window as unknown as { __kept: Element[] }).__kept = [...document.querySelectorAll('#gn > g')];
+  });
+  await press(page, 'more-n', 30);
+  const kept = await page.evaluate(() => (window as unknown as { __kept: Element[] }).__kept.every((g) => g.isConnected));
+  expect(kept).toBe(true);
+  await expect(page.locator('#gn > g')).toHaveCount(38);
+});

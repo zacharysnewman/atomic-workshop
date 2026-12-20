@@ -67,6 +67,8 @@ All 118 elements, 25 molecules and five levels:
 | V3 | Ions and a salt lattice mode | Why salt is not a molecule |
 | Later | Radioactive decay, balancing reactions, quarks | How atoms and molecules change, and what is inside a proton |
 
+More molecules are planned in `docs/molecules-plan.md` (plan only, not started).
+
 If playtesters ask early why oxygen makes two bonds, consider an optional "why?" panel before v2.
 
 ## Known limits
