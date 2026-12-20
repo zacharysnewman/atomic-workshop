@@ -71,20 +71,25 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final th = context.theme;
+    final sea = game.tab == Area.fishing;
     return Scaffold(
       body: DecoratedBox(
-        decoration: th.fill('bg'),
+        decoration: th.fill(sea ? 'seaDeep' : 'bg'),
         child: Effects(
           feel: game.feel,
           child: Stack(
             children: [
               SafeArea(
+                // Fishing fills the whole screen, under its own Back button, so it keeps clear of the edges itself.
+                top: !sea,
+                bottom: !sea,
+                left: !sea,
+                right: !sea,
                 child: Column(
                   children: [
-                    _header(context),
-                    _inventory(context),
-                    _levelPanel(context),
+                    if (!sea) ...[_header(context), _inventory(context), _levelPanel(context)],
                     Expanded(
+                      key: const ValueKey('screens'),
                       child: IndexedStack(
                         index: game.tab.index,
                         // Hidden tabs keep their state, but their animations stop.
@@ -100,7 +105,7 @@ class _HomeState extends State<Home> {
                         ],
                       ),
                     ),
-                    _tabs(context),
+                    if (!sea) _tabs(context),
                   ],
                 ),
               ),

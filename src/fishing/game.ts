@@ -27,7 +27,7 @@ export type Line =
   | { state: 'idle' }
   | { state: 'waiting'; x: number; y: number; wait: number }
   | { state: 'bite'; x: number; y: number; particle: Particle; left: number }
-  | { state: 'reeling'; x: number; y: number; particle: Particle; marker: number; zone: number; target: number; meter: number };
+  | { state: 'reeling'; x: number; y: number; particle: Particle; marker: number; dir: number; zone: number; hits: number; misses: number };
 
 export interface Game {
   calm: boolean;
@@ -48,10 +48,8 @@ export interface Game {
 export interface Input {
   /** While the screen (or an arrow key) is held: the drag from where the finger first touched, in pixels. */
   steer: Vec2 | null;
-  /** The main button was pressed this step. */
+  /** The main button was pressed this step: cast, pull in, hook, or reel when the marker is in the gold zone. */
   act: boolean;
-  /** The main button is held. */
-  reel: boolean;
 }
 
 export type FishEvent =
@@ -62,7 +60,9 @@ export type FishEvent =
   | { kind: 'stopped' }
   | { kind: 'bite'; particle: Particle }
   | { kind: 'missed'; particle: Particle }
-  | { kind: 'hook'; particle: Particle }
+  | { kind: 'hook'; particle: Particle; need: number }
+  | { kind: 'reelHit'; particle: Particle; left: number }
+  | { kind: 'reelMiss'; particle: Particle; left: number }
   | { kind: 'catch'; particle: Particle; amount: number }
   | { kind: 'escape'; particle: Particle };
 

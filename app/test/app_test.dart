@@ -7,6 +7,7 @@ import 'package:atomic_sailor/main.dart';
 import 'package:atomic_sailor/screens/collector.dart';
 import 'package:atomic_sailor/screens/fishing.dart';
 import 'package:atomic_sailor/ui/palette.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -201,17 +202,47 @@ void main() {
     expect(g.lineState, 'waiting');
     expect(find.text(t('fishing.pullIn')), findsOneWidget);
 
-    // A hooked particle, nearly landed, comes in while the button is held.
-    g.game['line'] = {'state': 'reeling', 'x': 0, 'y': 0, 'particle': 'e', 'marker': 0.5, 'zone': 0.5, 'target': 0.5, 'meter': 0.99};
+    // A hooked particle: the marker sweeps by itself, a press outside the zone is a miss, and presses inside land it.
+    Json reeling(double marker, double zone, int hits) => {
+      'state': 'reeling',
+      'x': 0,
+      'y': 0,
+      'particle': 'e',
+      'marker': marker,
+      'dir': 1,
+      'zone': zone,
+      'hits': hits,
+      'misses': 0,
+    };
+    g.game['line'] = reeling(0, 0.8, 0);
+    await frames(20);
+    final swept = (g.line['marker'] as num).toDouble();
+    expect(swept, greaterThan(0.2));
+    expect(find.text(t('fishing.reel')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fish-act')));
     await frames(1);
-    expect(find.text(t('fishing.hold')), findsOneWidget);
-    final reel = await tester.startGesture(tester.getCenter(find.byKey(const Key('fish-act'))));
-    await frames(10);
-    await reel.up();
+    expect(g.line['misses'], 1);
+    expect(sound.played, contains('deny'));
+    g.game['line'] = reeling(0.5, 0.5, 2);
+    await tester.tap(find.byKey(const Key('fish-act')));
     await frames(2);
     expect(sound.played, contains('catch'));
     expect(game.particlesHave['e'], 4);
     expect(g.message, contains('You caught 4 electrons'));
+
+    // The ocean fills the screen over the tabs; Back returns to the tab the player came from.
+    expect(find.byKey(const Key('tab-fishing')), findsNothing);
+    expect(tester.getSize(find.byKey(const Key('ocean'))).height, greaterThan(800));
+    await tester.tap(find.byKey(const Key('fish-back')));
+    await frames(2);
+    expect(game.tab, Area.collector);
+    await tester.tap(find.byKey(const Key('tab-atoms')));
+    await frames(1);
+    await tester.tap(find.byKey(const Key('tab-fishing')));
+    await frames(2);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await frames(2);
+    expect(game.tab, Area.atoms);
   });
 
   testWidgets('every theme fits a 360 px phone on every tab', (tester) async {
@@ -228,6 +259,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         final e = tester.takeException();
         expect(e, isNull, reason: '${th.id} ${tab.name}: ${e is FlutterError ? e.toStringDeep() : e}');
+        // Fishing covers the tabs: leave it with Back.
+        if (tab == Area.fishing) {
+          await tester.tap(find.byKey(const Key('fish-back')));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
       }
     }
   });

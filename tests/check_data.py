@@ -72,9 +72,10 @@ assert 0 < s["radius"]["least"] <= s["radius"]["most"] and 1 <= s["members"]["le
 assert s["radius"]["most"] * 2 * f["schoolsPerCell"]["most"] < f["cell"], "a cell's schools must fit in it"
 assert f["bite"]["openWater"] < f["bite"]["inSchool"], "schools bite more often than open water"
 r = f["reel"]
-assert 0 < r["start"] < 1 and all(0 < v < 1 for v in r["zone"].values())
+assert all(0 < v < 0.5 for v in r["zone"].values()), "the gold zone must leave room to miss"
+assert isinstance(r["hits"], int) and r["hits"] >= 1 and isinstance(r["misses"], int) and r["misses"] >= 1 and r["speedUp"] >= 0
 for k in ("proton", "neutron", "electron"):
-    assert f["kinds"][k] > 0 and f["catch"][k] >= 1 and r["gain"][k] > 0 and r["dart"][k] > 0
+    assert f["kinds"][k] > 0 and f["catch"][k] >= 1 and r["speed"][k] > 0
 v = f["view"]
 assert 0 < v["horizon"] < v["boatAt"] < 1
 

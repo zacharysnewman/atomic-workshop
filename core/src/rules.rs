@@ -189,17 +189,14 @@ pub struct Bite {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Reel {
-    /// Where the catch meter starts, from 0 to 1.
-    pub start: f64,
-    /// How fast the marker rises while reeling and falls otherwise, in meter lengths per second.
-    pub rise: f64,
-    pub fall: f64,
-    /// The gold zone's size, how fast it darts about, and how fast the meter fills while the marker is inside it.
+    /// The gold zone's size, as a fraction of the bar.
     pub zone: PerParticle,
-    pub dart: PerParticle,
-    pub gain: PerParticle,
-    /// How fast the meter empties while the marker is outside the zone.
-    pub loss: f64,
+    /// How fast the marker sweeps, in bar lengths per second, and how much faster it gets after each hit.
+    pub speed: PerParticle,
+    pub speed_up: f64,
+    /// Hits that land the particle, and misses that let it get away.
+    pub hits: u32,
+    pub misses: u32,
 }
 
 /// The Fishing tab: the endless ocean, the boat, bites and reeling. The `view` numbers are read by the web game and the app.

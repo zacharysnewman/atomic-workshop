@@ -24,6 +24,8 @@ test('every theme can be picked, is remembered, and fits a narrow phone', async 
           ),
         )
         .toEqual([]);
+      // Fishing fills the screen, over the tabs: leave it with Back.
+      if (tab === 'tabF') await press(page, 'fishBack');
     }
   }
   const last = THEMES[THEMES.length - 1].id;

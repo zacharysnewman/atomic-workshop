@@ -53,6 +53,9 @@ class GameState extends ChangeNotifier {
   Json progress;
   String? themeId;
   Area tab = Area.collector;
+
+  /// The tab to go back to when leaving Fishing, which fills the screen.
+  Area lastTab = Area.collector;
   String msgA = '';
   String msgM = '';
   late Json ws;
@@ -78,10 +81,14 @@ class GameState extends ChangeNotifier {
   }
 
   void showTab(Area t) {
+    if (tab != Area.fishing) lastTab = tab;
     tab = t;
     if (t == Area.molecules && msgM.isEmpty) msgM = own.isEmpty ? _t('molecule.noAtoms') : _t('molecule.first');
     notifyListeners();
   }
+
+  /// Leaves the full-screen ocean for the tab the player came from.
+  void leaveFishing() => showTab(lastTab == Area.fishing ? Area.collector : lastTab);
 
   String _t(String k) => t(k);
 
