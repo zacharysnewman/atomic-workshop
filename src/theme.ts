@@ -51,6 +51,16 @@ export interface Tokens {
   star: string;
   ship: string;
   bond: string;
+  /** The Fishing tab: the sky, the sea from the horizon to the foreground, foam and wakes, the shadows of schools,
+   * and the boat's hull, deck and sail. */
+  sky: string;
+  sea: string;
+  seaDeep: string;
+  foam: string;
+  shadow: string;
+  hull: string;
+  deck: string;
+  sail: string;
 }
 
 /**

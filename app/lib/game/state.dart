@@ -34,7 +34,7 @@ class Celebration {
   final String? symbol;
 }
 
-enum Area { collector, atoms, molecules, collection }
+enum Area { collector, fishing, atoms, molecules, collection }
 
 class GameState extends ChangeNotifier {
   GameState(this.prefs, this.feel) : progress = core.call<Json>('parseProgress', {'raw': prefs.getString(saveKey)}) {
@@ -207,10 +207,13 @@ class GameState extends ChangeNotifier {
   }
 
   // ---------- Particle Collector ----------
-  void collected(String k) {
+  void collected(String k) => caught(k, 1);
+
+  /// Adds particles to the inventory, from the Particle Collector or a catch in the Fishing tab.
+  void caught(String k, int amount) {
     final p = progress['particles'] as Map;
-    p[k] = (p[k] as num).toInt() + 1;
-    progress['collected'] = (progress['collected'] as num).toInt() + 1;
+    p[k] = (p[k] as num).toInt() + amount;
+    progress['collected'] = (progress['collected'] as num).toInt() + amount;
   }
 
   // ---------- Atom Builder ----------

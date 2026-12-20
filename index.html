@@ -19,6 +19,7 @@
 <div class="stock" id="parts" role="status" data-aria="app.inventory"></div>
 <nav class="tabs" role="tablist" data-aria="app.tabs">
   <button role="tab" id="tabC" aria-controls="viewC" data-text="app.tabC"></button>
+  <button role="tab" id="tabF" aria-controls="viewF" data-text="app.tabF"></button>
   <button role="tab" id="tabA" aria-controls="viewA" data-text="app.tabA"></button>
   <button role="tab" id="tabM" aria-controls="viewM" data-text="app.tabM"></button>
   <button role="tab" id="tabI" aria-controls="viewI" data-text="app.tabI"></button>
@@ -45,6 +46,25 @@
     <p class="msg" id="msgC" aria-live="polite"></p>
     <p class="note" data-text="collector.kept"></p>
     <div class="row"><button id="pause" data-text="collector.pause"></button></div>
+  </div>
+</section>
+
+<section class="view" id="viewF" role="tabpanel" aria-labelledby="tabF" hidden>
+  <div class="stage ocean">
+    <canvas id="ocean" tabindex="0" data-aria="fishing.ocean"></canvas>
+    <div class="trip" aria-live="off"><small data-text="fishing.trip"></small>
+      <span><span class="dot" style="background:var(--pp)" aria-hidden="true"></span><b id="trip-p">0</b></span>
+      <span><span class="dot" style="background:var(--pn)" aria-hidden="true"></span><b id="trip-n">0</b></span>
+      <span><span class="dot" style="background:var(--pe)" aria-hidden="true"></span><b id="trip-e">0</b></span>
+    </div>
+  </div>
+  <div class="side">
+    <div class="reel" id="reel" role="meter" aria-valuemin="0" aria-valuemax="100" data-aria="fishing.meter" hidden>
+      <div class="reel-track"><i id="reelZone"></i><b id="reelMarker"></b></div>
+      <div class="reel-fill"><i id="reelFill"></i></div>
+    </div>
+    <p class="msg" id="msgF" aria-live="polite"></p>
+    <div class="row"><button class="go" id="fishAct" data-text="fishing.cast"></button></div>
   </div>
 </section>
 

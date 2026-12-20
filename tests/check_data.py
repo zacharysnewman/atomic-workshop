@@ -62,5 +62,20 @@ assert 0 < a["electronRadius"]["least"] <= a["electronRadius"]["most"]
 assert isinstance(a["maxGhosts"], int) and a["maxGhosts"] >= 1
 assert all(isinstance(v, int) and v >= 0 for v in rules["bench"].values())
 assert isinstance(rules["save"]["migratedAtoms"], int) and rules["save"]["migratedAtoms"] >= 0
+f = rules["fishing"]
+b = f["boat"]
+assert 0 < b["slowDown"] < b["speedUp"], "the boat slows down more quickly than it speeds up"
+assert b["top"] > 0 and 0 <= b["turnStopped"] <= b["turn"] and 0 < b["stopped"] < b["top"]
+assert 0 <= f["schoolsPerCell"]["least"] <= f["schoolsPerCell"]["most"] and f["schoolsPerCell"]["most"] >= 1, "the start needs a school"
+s = f["school"]
+assert 0 < s["radius"]["least"] <= s["radius"]["most"] and 1 <= s["members"]["least"] <= s["members"]["most"]
+assert s["radius"]["most"] * 2 * f["schoolsPerCell"]["most"] < f["cell"], "a cell's schools must fit in it"
+assert f["bite"]["openWater"] < f["bite"]["inSchool"], "schools bite more often than open water"
+r = f["reel"]
+assert 0 < r["start"] < 1 and all(0 < v < 1 for v in r["zone"].values())
+for k in ("proton", "neutron", "electron"):
+    assert f["kinds"][k] > 0 and f["catch"][k] >= 1 and r["gain"][k] > 0 and r["dart"][k] > 0
+v = f["view"]
+assert 0 < v["horizon"] < v["boatAt"] < 1
 
 print("Data checks passed")

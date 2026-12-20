@@ -103,7 +103,7 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await expect(page.locator('#get-O')).not.toHaveClass(/off/);
   await expect(page.locator('#mqty-water')).toHaveText('×1');
   await page.setViewportSize({ width: 360, height: 700 });
-  for (const tab of ['tabC', 'tabA', 'tabM', 'tabI']) {
+  for (const tab of ['tabC', 'tabF', 'tabA', 'tabM', 'tabI']) {
     await press(page, tab);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   }

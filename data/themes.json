@@ -36,7 +36,8 @@
         "outline": "#17323a",
         "star": "rgba(255, 255, 255, 0.55)",
         "ship": "#fff7e6",
-        "bond": "#fff7e6"
+        "bond": "#fff7e6",
+        "sky": "#fbe3b8", "sea": "#7fd6d0", "seaDeep": "#0b6f7a", "foam": "#f4fffd", "shadow": "#0a3a44", "hull": "#8a4b2a", "deck": "#d79a62", "sail": "#fff7e6"
       }
     },
     {
@@ -75,7 +76,8 @@
         "outline": "#56f3ff",
         "star": "#1d5560",
         "ship": "#56f3ff",
-        "bond": "#56f3ff"
+        "bond": "#56f3ff",
+        "sky": "#020408", "sea": "#0a3440", "seaDeep": "#020408", "foam": "#3fa9b8", "shadow": "#56f3ff", "hull": "#56f3ff", "deck": "#020408", "sail": "#d8fbff"
       }
     },
     {
@@ -120,7 +122,8 @@
         "outline": "#000000",
         "star": "#55ffff",
         "ship": "#ffffff",
-        "bond": "#ffffff"
+        "bond": "#ffffff",
+        "sky": "#000000", "sea": "#55ffff", "seaDeep": "#55ffff", "foam": "#ffffff", "shadow": "#000000", "hull": "#ff55ff", "deck": "#ffffff", "sail": "#ffffff"
       }
     },
     {
@@ -166,7 +169,8 @@
         "outline": "#0f380f",
         "star": "#8bac0f",
         "ship": "#0f380f",
-        "bond": "#0f380f"
+        "bond": "#0f380f",
+        "sky": "#9bbc0f", "sea": "#8bac0f", "seaDeep": "#8bac0f", "foam": "#9bbc0f", "shadow": "#306230", "hull": "#0f380f", "deck": "#306230", "sail": "#9bbc0f"
       }
     },
     {
@@ -205,7 +209,8 @@
         "outline": "#000000",
         "star": "#ffffff",
         "ship": "#00e8e8",
-        "bond": "#00e8e8"
+        "bond": "#00e8e8",
+        "sky": "#000000", "sea": "#2121de", "seaDeep": "#000060", "foam": "#ffffff", "shadow": "#000000", "hull": "#ff6a00", "deck": "#ffe000", "sail": "#ffffff"
       }
     },
     {
@@ -245,7 +250,8 @@
         "outline": "#140818",
         "star": "#ffffff",
         "ship": "#ffd060",
-        "bond": "#ffd8a0"
+        "bond": "#ffd8a0",
+        "sky": "#ff8a50", "sea": "#6a2a80", "seaDeep": "#1a0a30", "foam": "#ffd8a0", "shadow": "#120a28", "hull": "#5a2a10", "deck": "#c07040", "sail": "#fff0d8"
       }
     }
   ]

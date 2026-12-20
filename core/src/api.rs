@@ -3,7 +3,7 @@
 //! The JSON uses the same field names as the TypeScript (`camelCase`), so saves and game states pass straight through.
 //! The answer is `{"ok": value}`, or `{"error": message}` for a bad command or bad arguments.
 use crate::progress::{Counts, Particle, Progress};
-use crate::{bench, chem, collector, craft, data, geometry, levels, progress, rules, text, workspace};
+use crate::{bench, chem, collector, craft, data, fishing, geometry, levels, progress, rules, text, workspace};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -120,6 +120,16 @@ pub fn run(command: &str, args: &Value) -> Result<Value, String> {
             json!({ "game": g, "events": events })
         }
         "slot" => json!(collector::slot(&arg(args, "game")?, arg(args, "hx")?, arg(args, "hy")?)),
+        "fishNew" => json!(fishing::create_game(arg(args, "seed")?, arg::<Option<bool>>(args, "calm")?.unwrap_or(false))),
+        "fishStep" => {
+            let mut g: fishing::Game = arg(args, "game")?;
+            let events = fishing::step(&mut g, arg(args, "dt")?, arg(args, "input")?);
+            let say = events.iter().filter_map(fishing::say).last();
+            let schools = fishing::schools_near(&g, arg(args, "range")?);
+            json!({ "game": g, "events": events, "say": say, "schools": schools })
+        }
+        "fishSchools" => json!(fishing::schools_near(&arg(args, "game")?, arg(args, "range")?)),
+        "fishCastPoint" => json!(fishing::cast_point(&arg(args, "game")?)),
         "workspaceNew" => json!(workspace::Workspace::default()),
         "workspaceAct" => {
             let mut ws: workspace::Workspace = arg(args, "ws")?;
@@ -205,6 +215,10 @@ pub const COMMANDS: &[&str] = &[
     "startGame",
     "stepGame",
     "slot",
+    "fishNew",
+    "fishStep",
+    "fishSchools",
+    "fishCastPoint",
 ];
 
 /// The string form used across language boundaries.

@@ -10,6 +10,17 @@ pub struct PerParticle {
     pub electron: f64,
 }
 
+impl PerParticle {
+    pub fn get(&self, k: crate::progress::Particle) -> f64 {
+        use crate::progress::Particle;
+        match k {
+            Particle::Proton => self.proton,
+            Particle::Neutron => self.neutron,
+            Particle::Electron => self.electron,
+        }
+    }
+}
+
 /// How the formation moves while it waits: it sways side to side and breathes, spreading out and drawing in.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -123,9 +134,99 @@ pub struct Atom {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Range {
+    pub least: f64,
+    pub most: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct School {
+    pub radius: Range,
+    pub members: Range,
+    /// How far a school wanders from its home, and how fast, in radians per second.
+    pub wander: f64,
+    pub wander_speed: f64,
+    /// Seconds for a fished school to win back one member.
+    pub regrow: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Boat {
+    /// Top speed, in ocean units per second.
+    pub top: f64,
+    /// Seconds to reach top speed from a stop, and to come to a stop from top speed.
+    pub speed_up: f64,
+    pub slow_down: f64,
+    /// Turning, in radians per second, at speed and when stopped.
+    pub turn: f64,
+    pub turn_stopped: f64,
+    /// A drag shorter than this, in screen pixels, sails on without turning.
+    pub dead_zone: f64,
+    /// Below this speed the boat counts as stopped, and the line can be cast.
+    pub stopped: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cast {
+    pub distance: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Bite {
+    /// Bites per second at the middle of a school, and in open water.
+    pub in_school: f64,
+    pub open_water: f64,
+    /// Seconds after a cast before anything bites, and how long a bite lasts before the particle lets go.
+    pub wait: f64,
+    pub window: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Reel {
+    /// Where the catch meter starts, from 0 to 1.
+    pub start: f64,
+    /// How fast the marker rises while reeling and falls otherwise, in meter lengths per second.
+    pub rise: f64,
+    pub fall: f64,
+    /// The gold zone's size, how fast it darts about, and how fast the meter fills while the marker is inside it.
+    pub zone: PerParticle,
+    pub dart: PerParticle,
+    pub gain: PerParticle,
+    /// How fast the meter empties while the marker is outside the zone.
+    pub loss: f64,
+}
+
+/// The Fishing tab: the endless ocean, the boat, bites and reeling. The `view` numbers are read by the web game and the app.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Fishing {
+    /// Everyone's ocean is built from this seed, so the schools are in the same places for every player.
+    pub world_seed: u32,
+    /// The ocean is made of square cells this wide; each holds a few schools.
+    pub cell: f64,
+    pub schools_per_cell: Range,
+    pub school: School,
+    /// How often each kind of school turns up.
+    pub kinds: PerParticle,
+    pub boat: Boat,
+    pub cast: Cast,
+    pub bite: Bite,
+    pub reel: Reel,
+    /// Particles in one catch.
+    pub catch: PerParticle,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct Rules {
     pub atom: Atom,
     pub collector: Collector,
+    pub fishing: Fishing,
     pub workspace: Workspace,
     pub bench: Bench,
     pub save: Save,

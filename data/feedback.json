@@ -23,7 +23,14 @@
     "break": {"haptic": "light", "wobble": true},
     "molecule": {"haptic": "success", "flash": 260, "sparks": 14},
     "deny": {"haptic": "error", "wobble": true},
-    "toggle": {"haptic": "tick", "squash": 0.06}
+    "toggle": {"haptic": "tick", "squash": 0.06},
+    "sail": {"haptic": "light"},
+    "cast": {"haptic": "light", "squash": 0.08},
+    "linein": {"haptic": "tick", "squash": 0.05},
+    "bite": {"haptic": "warning", "shake": 2},
+    "hook": {"haptic": "medium", "squash": 0.1},
+    "catch": {"haptic": "success", "flash": 160, "sparks": 12},
+    "escape": {"haptic": "error", "wobble": true, "shake": 3}
   },
   "haptics": {
     "tick": {"pattern": 6, "native": {"selection": true}},

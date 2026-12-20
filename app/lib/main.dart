@@ -11,6 +11,7 @@ import 'game/state.dart';
 import 'screens/atom_builder.dart';
 import 'screens/collection.dart';
 import 'screens/collector.dart';
+import 'screens/fishing.dart';
 import 'screens/molecule_builder.dart';
 import 'ui/effects.dart';
 import 'ui/palette.dart';
@@ -90,6 +91,7 @@ class _HomeState extends State<Home> {
                         children: [
                           for (final (area, screen) in [
                             (Area.collector, Collector(game: game, active: game.tab == Area.collector)),
+                            (Area.fishing, Fishing(game: game, active: game.tab == Area.fishing)),
                             (Area.atoms, AtomBuilder(game: game)),
                             (Area.molecules, MoleculeBuilder(game: game)),
                             (Area.collection, Collection(game: game, settingsKey: _settings)),
@@ -265,7 +267,7 @@ class _HomeState extends State<Home> {
 
   Widget _tabs(BuildContext context) {
     final th = context.theme;
-    final labels = [t('app.tabC'), t('app.tabA'), t('app.tabM'), t('app.tabI')];
+    final labels = [t('app.tabC'), t('app.tabF'), t('app.tabA'), t('app.tabM'), t('app.tabI')];
     return Semantics(
       label: t('app.tabs'),
       child: Padding(
