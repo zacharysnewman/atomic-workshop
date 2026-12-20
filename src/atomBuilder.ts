@@ -6,9 +6,10 @@ import { discovery } from './celebrate';
 import { holdRepeat } from './hold';
 import { createStepper } from './stepper';
 import { BY_SYMBOL, ELEMENTS } from './data';
+import { protonGuide } from './levels';
 import { PARTICLE_LOOK } from './look';
 import { ball, shadeGradient } from './sprite';
-import { PARTICLE_VAR } from './theme';
+import { PARTICLE_VAR, elementLook } from './theme';
 import { feel } from './feel';
 import { t } from './text';
 import rulesFile from '../data/rules.json' with { type: 'json' };
@@ -63,7 +64,7 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     }
     const v = verdict(ctx.progress);
     // The pitch rises as the neutrons, or the electrons, get closer to right.
-    const pitch = k === 'n' ? v.neutronPitch : k === 'e' ? v.electronPitch : 1;
+    const pitch = k === 'n' ? v.neutronPitch : k === 'e' ? v.electronPitch : (protonGuide(ctx.progress)?.pitch ?? 1);
     if (v.collect && !wasReady) feel('ready', { el: document.querySelector('#viewA .stage') });
     else feel(d > 0 ? `add-${k}` : 'remove', { pitch });
     ctx.save();
@@ -129,6 +130,9 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     const known = !!v.element && ctx.progress.own.includes(v.element.symbol);
     $('sym').textContent = known ? v.element!.symbol : '?';
     $('nam').textContent = known ? v.element!.name : v.element ? t('atom.element', { protons: v.element.protons }) : t('atom.noElement');
+    // A stripe in the element's colour, so each proton count looks different.
+    $('sym').parentElement!.style.borderLeft = v.element ? `6px solid ${elementLook(v.element.symbol).fill}` : '';
+    showGuide(bench.p);
     // Remember what the player has tried, for the level goals.
     if (noteTried(ctx.progress)) ctx.save();
     const q = v.charge;
@@ -178,6 +182,37 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
         o = { g, t, i: Number(key.slice(1)), x: t === 'p' ? -110 : t === 'n' ? 0 : 110, y: 170 };
         drawn.set(key, o);
       }
+    }
+  }
+
+  /** The proton guide: dots up to the proton count of the element the level asks for next, filled as protons are
+   * added, with the target ringed and extra protons in red. It pops when the count is right. */
+  let lastGuide = '';
+  function showGuide(have: number): void {
+    const el = $('guide');
+    const g = protonGuide(ctx.progress);
+    el.hidden = !g;
+    if (!g) return;
+    const { target } = g;
+    const state = `${have}/${target}`;
+    if (state === lastGuide) return;
+    lastGuide = state;
+    el.setAttribute('aria-label', t('atom.guide', { have, target }));
+    el.dataset.target = String(target);
+    if (target <= LOOK.guideDots) {
+      const dots = Math.min(Math.max(target, have), LOOK.guideDots);
+      el.innerHTML = Array.from({ length: dots }, (_, i) => {
+        const n = i + 1;
+        const cls = [n <= have && n <= target ? 'on' : '', n > target ? 'over' : '', n === target ? 'goal' : ''].filter(Boolean).join(' ');
+        return `<i class="${cls}"></i>`;
+      }).join('');
+    } else {
+      el.innerHTML = `<div class="bar${have > target ? ' over' : ''}"><b style="width:${Math.min(100, (have / target) * 100).toFixed(1)}%"></b></div>`;
+    }
+    el.classList.remove('hit');
+    if (have === target) {
+      void el.offsetWidth;
+      el.classList.add('hit');
     }
   }
 

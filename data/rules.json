@@ -37,6 +37,7 @@
     "electronRadius": { "most": 9, "least": 4 },
     "looseElectronOut": 7,
     "maxGhosts": 12,
+    "guideDots": 30,
     "glow": { "nucleus": 1.6, "pop": 0.25 }
   },
   "bench": {

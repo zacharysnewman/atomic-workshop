@@ -249,6 +249,25 @@ pub fn level_view(index: usize, p: &Progress) -> Option<LevelView> {
     })
 }
 
+/// The element the current level asks the player to craft next, for the Atom Builder's proton guide: its proton
+/// count, and a tap pitch that rises as the protons on the bench get closer to it. None when no goal asks for one.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ProtonGuide {
+    pub target: u32,
+    pub pitch: f64,
+}
+
+pub fn proton_guide(p: &Progress) -> Option<ProtonGuide> {
+    let level = levels().get(levels_complete(p))?;
+    let target = level.goals.iter().find_map(|g| match g {
+        GoalData::Craft { elements } => elements.iter().find(|s| !known(p, s)),
+        _ => None,
+    })?;
+    let protons = data().by_symbol(target)?.protons;
+    let pitch = crate::chem::closeness_pitch(p.bench.p as i64 - protons as i64);
+    Some(ProtonGuide { target: protons, pitch })
+}
+
 /// The level being played, or None when all are complete.
 pub fn current_level(p: &Progress) -> Option<LevelView> {
     level_view(levels_complete(p), p)

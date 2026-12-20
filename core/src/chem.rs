@@ -62,7 +62,7 @@ pub fn closeness_shake(off: i64) -> f64 {
     s.least + (1.0 - s.least) * (1.0 - (-d / s.scale).exp())
 }
 
-fn closeness_pitch(off: i64) -> f64 {
+pub fn closeness_pitch(off: i64) -> f64 {
     let p = &rules().atom.pitch;
     p.near - (p.near - p.far) * closeness_shake(off)
 }

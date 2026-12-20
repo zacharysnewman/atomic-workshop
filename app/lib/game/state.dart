@@ -228,7 +228,11 @@ class GameState extends ChangeNotifier {
     }
     final v = verdict;
     // The pitch rises as the neutrons, or the electrons, get closer to right.
-    final pitch = k == 'n' ? (v['neutronPitch'] as num).toDouble() : k == 'e' ? (v['electronPitch'] as num).toDouble() : 1.0;
+    final pitch = k == 'n'
+        ? (v['neutronPitch'] as num).toDouble()
+        : k == 'e'
+        ? (v['electronPitch'] as num).toDouble()
+        : ((protonGuide?['pitch'] as num?)?.toDouble() ?? 1.0);
     if (v['collect'] != null && !wasReady) {
       feel('ready');
     } else {
@@ -243,6 +247,9 @@ class GameState extends ChangeNotifier {
     msgA = verdict['message'] as String;
     refresh();
   }
+
+  /// The element the current level asks for next, for the Atom Builder's proton guide: {target, pitch}, or null.
+  Json? get protonGuide => core.call<Json?>('protonGuide', {'progress': progress});
 
   int get maxCollect => core.call<int>('maxCollect', {'progress': progress});
   Map<String, int>? lastRecipe;

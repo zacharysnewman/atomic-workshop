@@ -317,3 +317,19 @@ mod closeness {
         assert_eq!(shell_view(0, 2), [v(0, 0, 2)]);
     }
 }
+
+#[test]
+fn the_proton_guide_points_at_the_next_element_to_craft() {
+    use atomic_core::levels::proton_guide;
+    let mut p = Progress::default();
+    // Level 1 asks for hydrogen.
+    let g = proton_guide(&p).unwrap();
+    assert_eq!(g.target, 1);
+    p.bench.p = 4;
+    let far = proton_guide(&p).unwrap().pitch;
+    p.bench.p = 2;
+    assert!(proton_guide(&p).unwrap().pitch > far);
+    // Once hydrogen is crafted, the guide moves on to the level's next element, or goes away.
+    p.own = vec!["H".into()];
+    assert_ne!(proton_guide(&p).map(|g| g.target), Some(1));
+}

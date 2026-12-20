@@ -67,6 +67,7 @@
   },
   "atom": {
     "stage": "The atom you are building",
+    "guide": "Protons: {have} of the {target} the next element to craft takes",
     "less": "Take away one of the {name}",
     "more": "Add one of the {name}",
     "noElement": "No element",

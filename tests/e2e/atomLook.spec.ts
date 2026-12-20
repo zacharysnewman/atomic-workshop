@@ -45,3 +45,22 @@ test('without motion, an unsettled nucleus gets a spiky outline instead of a sha
   await expect(page.locator('#spikes')).toHaveAttribute('d', '');
   await context.close();
 });
+
+test('the proton guide leads to the element the level asks for', async ({ page }) => {
+  // Level 1 asks for hydrogen: one proton.
+  const errors = await open(page, { particles: { p: 5, n: 5, e: 5 }, collected: 10 });
+  await press(page, 'tabA');
+  const guide = page.locator('#guide');
+  await expect(guide).toBeVisible();
+  await expect(guide).toHaveAttribute('data-target', '1');
+  await expect(guide.locator('i.goal')).toHaveCount(1);
+  await expect(guide.locator('i.on')).toHaveCount(0);
+  await press(page, 'more-p');
+  await expect(guide.locator('i.on')).toHaveCount(1);
+  await expect(guide).toHaveClass(/hit/);
+  // One too many shows in red.
+  await press(page, 'more-p');
+  await expect(guide.locator('i.over')).toHaveCount(1);
+  await expect(guide).toHaveAttribute('aria-label', 'Protons: 2 of the 1 the next element to craft takes');
+  expect(errors).toEqual([]);
+});
