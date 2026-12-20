@@ -87,6 +87,8 @@ class SoundBoard {
       typeof window === 'undefined' ? undefined : (window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext);
     if (!Ctor) return;
     try {
+      // A closed context can't be reused: start a new one.
+      if (this.ctx?.state === 'closed') this.ctx = null;
       if (!this.ctx) {
         this.ctx = new Ctor();
         const comp = this.ctx.createDynamicsCompressor();
@@ -106,7 +108,8 @@ class SoundBoard {
           // Only a test aid.
         }
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      // Leaving the page pauses audio: "suspended", or "interrupted" in Safari on iPhone. Resume either way.
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
     } catch {
       this.ctx = null;
     }
@@ -186,5 +189,9 @@ export function initSoundToggle(button: HTMLButtonElement): void {
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const) {
     window.addEventListener(type, unlock, { capture: true, passive: true });
   }
+  // Coming back to the page: try to resume at once. Where the browser needs a gesture, the next tap resumes it.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') unlock();
+  });
   render();
 }

@@ -18,7 +18,11 @@ class FakeContext {
   createBiquadFilter = () => this.node();
   createDynamicsCompressor = () => this.node();
   createBuffer = (_c: number, n: number) => ({ getChannelData: () => new Float32Array(n) });
-  resume() {}
+  resumed = 0;
+  resume() {
+    this.resumed++;
+    return Promise.resolve();
+  }
 }
 
 const g = globalThis as { window?: unknown; __sfxLog?: string[] };
@@ -59,5 +63,20 @@ describe('sound', () => {
 
   it('does nothing, without errors, where Web Audio is missing', () => {
     expect(() => sound.play('hit')).not.toThrow();
+  });
+
+  it('resumes after leaving the page, and starts again if the audio was closed', () => {
+    g.window = { AudioContext: FakeContext };
+    sound.unlock();
+    const ctx = (sound as unknown as { ctx: FakeContext }).ctx;
+    for (const state of ['suspended', 'interrupted']) {
+      ctx.state = state;
+      const before = ctx.resumed;
+      sound.unlock();
+      expect(ctx.resumed, state).toBe(before + 1);
+    }
+    ctx.state = 'closed';
+    sound.unlock();
+    expect((sound as unknown as { ctx: FakeContext }).ctx).not.toBe(ctx);
   });
 });
