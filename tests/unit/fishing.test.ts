@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FISHING, createGame, schoolsNear, step, stopped, type FishEvent, type Game, type Input } from '../../src/fishing/game';
 
-const none: Input = { steer: null, act: false, reel: false };
-const hold: Input = { steer: { x: 0, y: -50 }, act: false, reel: false };
+const none: Input = { steer: null, act: false };
+const hold: Input = { steer: { x: 0, y: -50 }, act: false };
 
 function run(game: Game, seconds: number, input: Input = none): FishEvent[] {
   const events: FishEvent[] = [];

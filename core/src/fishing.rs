@@ -4,7 +4,8 @@
 //! they are always in the same spots, for every player, however far the boat sails. Holding the screen sails the boat:
 //! it speeds up smoothly and slowly, and slows down smoothly and more quickly when the player lets go. The line can be
 //! cast only once the boat has stopped. A cast into a school is likely to get a bite; open water rarely does. A bite
-//! is hooked by pressing the main button, then reeled in by keeping a marker inside a moving gold zone.
+//! is hooked by pressing the main button. Then a marker sweeps back and forth along a bar, and the player presses the
+//! button while it is inside a gold zone: enough good presses land the particle, too many misses and it gets away.
 use crate::progress::{particle_word, Counts, Particle, PARTICLES};
 use crate::rules;
 use crate::words::t;
@@ -45,15 +46,17 @@ pub enum Line {
     Waiting { x: f64, y: f64, wait: f64 },
     /// Something took the bait. It lets go after `left` seconds unless it is hooked.
     Bite { x: f64, y: f64, particle: Particle, left: f64 },
-    /// Hooked. The player keeps `marker` inside the gold zone (centred on `zone`) to fill `meter`.
+    /// Hooked. `marker` sweeps from 0 to 1 and back (`dir` is 1 or -1); a press while it is inside the gold zone
+    /// (centred on `zone`) is a hit, and any other press a miss.
     Reeling {
         x: f64,
         y: f64,
         particle: Particle,
         marker: f64,
+        dir: f64,
         zone: f64,
-        target: f64,
-        meter: f64,
+        hits: u32,
+        misses: u32,
     },
 }
 
@@ -91,10 +94,8 @@ pub struct Input {
     /// While the player holds the screen (or an arrow key): how far they have dragged from where they first touched,
     /// in screen pixels. Holding sails the boat; the drag steers it.
     pub steer: Option<Vec2>,
-    /// The main button was pressed this step: cast, pull the line in, or hook a bite.
+    /// The main button was pressed this step: cast, pull the line in, hook a bite, or reel.
     pub act: bool,
-    /// The main button is held: reel in.
-    pub reel: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -119,6 +120,17 @@ pub enum Event {
     },
     Hook {
         particle: Particle,
+        need: u32,
+    },
+    /// A press with the marker in the gold zone. `left` more land the particle.
+    ReelHit {
+        particle: Particle,
+        left: u32,
+    },
+    /// A press with the marker outside the gold zone. `left` more misses and the particle gets away.
+    ReelMiss {
+        particle: Particle,
+        left: u32,
     },
     Catch {
         particle: Particle,
@@ -141,7 +153,9 @@ pub fn say(e: &Event) -> Option<String> {
         Event::Stopped => t("fishing.stopped", &[]),
         Event::Bite { particle } => t("fishing.bite", &one(particle)),
         Event::Missed { particle } => t("fishing.missed", &one(particle)),
-        Event::Hook { .. } => t("fishing.hook", &[]),
+        Event::Hook { particle, need } => crate::words::n("fishing.hook", *need as i64, &[("one", particle.one())]),
+        Event::ReelHit { left, .. } => crate::words::n("fishing.hit", *left as i64, &[]),
+        Event::ReelMiss { left, .. } => crate::words::n("fishing.miss", *left as i64, &[]),
         Event::Catch { particle, amount } => t("fishing.caught", &[("count", particle_word(*particle, *amount))]),
         Event::Escape { particle } => t("fishing.escape", &one(particle)),
     })
@@ -316,6 +330,17 @@ pub fn cast_point(game: &Game) -> Vec2 {
     }
 }
 
+/// Lands a hooked particle: it goes into the trip's catch, and the school it came from loses one.
+fn land(game: &mut Game, x: f64, y: f64, particle: Particle, events: &mut Vec<Event>) {
+    let amount = f().catch.get(particle).round() as u64;
+    *game.trip.get_mut(particle) += amount;
+    if let Some((s, _)) = school_at(game, x, y) {
+        take_from_school(game, &s.id);
+    }
+    game.line = Line::Idle;
+    events.push(Event::Catch { particle, amount });
+}
+
 fn take_from_school(game: &mut Game, id: &str) {
     let have = missing(game, id);
     game.taken.retain(|t| t.id != id);
@@ -379,19 +404,79 @@ pub fn step(game: &mut Game, dt: f64, input: Input) -> Vec<Event> {
                 events.push(Event::LineIn);
             }
             Line::Bite { x, y, particle, .. } => {
-                let zone = 0.5;
+                // The marker starts at the left and the first zone sits in the right half, so there is time to watch it come.
+                let size = fi.reel.zone.get(particle);
+                let zone = 0.5 + size / 2.0 + next(&mut game.seed) * (0.5 - size);
                 game.line = Line::Reeling {
                     x,
                     y,
                     particle,
-                    marker: zone,
+                    marker: 0.0,
+                    dir: 1.0,
                     zone,
-                    target: zone,
-                    meter: fi.reel.start,
+                    hits: 0,
+                    misses: 0,
                 };
-                events.push(Event::Hook { particle });
+                events.push(Event::Hook { particle, need: fi.reel.hits });
             }
-            Line::Reeling { .. } => {}
+            Line::Reeling {
+                x,
+                y,
+                particle,
+                marker,
+                dir,
+                zone,
+                hits,
+                misses,
+            } => {
+                let r = &fi.reel;
+                let size = r.zone.get(particle);
+                if (marker - zone).abs() <= size / 2.0 {
+                    let hits = hits + 1;
+                    if hits >= r.hits {
+                        land(game, x, y, particle, &mut events);
+                    } else {
+                        // The zone jumps somewhere new, away from the marker.
+                        let room = 1.0 - size;
+                        let mut zone = size / 2.0 + next(&mut game.seed) * room;
+                        if (zone - marker).abs() < size * 1.5 {
+                            zone = size / 2.0 + (zone - size / 2.0 + room / 2.0) % room;
+                        }
+                        game.line = Line::Reeling {
+                            x,
+                            y,
+                            particle,
+                            marker,
+                            dir,
+                            zone,
+                            hits,
+                            misses,
+                        };
+                        events.push(Event::ReelHit { particle, left: r.hits - hits });
+                    }
+                } else {
+                    let misses = misses + 1;
+                    if misses >= r.misses {
+                        game.line = Line::Idle;
+                        events.push(Event::Escape { particle });
+                    } else {
+                        game.line = Line::Reeling {
+                            x,
+                            y,
+                            particle,
+                            marker,
+                            dir,
+                            zone,
+                            hits,
+                            misses,
+                        };
+                        events.push(Event::ReelMiss {
+                            particle,
+                            left: r.misses - misses,
+                        });
+                    }
+                }
+            }
         }
         if events.iter().any(|e| !matches!(e, Event::Stopped)) {
             return events;
@@ -438,49 +523,33 @@ pub fn step(game: &mut Game, dt: f64, input: Input) -> Vec<Event> {
             y,
             particle,
             marker,
+            dir,
             zone,
-            target,
-            meter,
+            hits,
+            misses,
         } => {
+            // The marker sweeps back and forth, a little faster after each hit.
             let r = &fi.reel;
-            let size = r.zone.get(particle);
-            let marker = (marker + if input.reel { r.rise } else { -r.fall } * dt).clamp(0.0, 1.0);
-            // The particle darts about: the zone heads for a target, then picks a new one.
-            let step = r.dart.get(particle) * dt;
-            let zone = if (target - zone).abs() <= step {
-                target
-            } else {
-                zone + step * (target - zone).signum()
-            };
-            let target = if zone == target {
-                size / 2.0 + next(&mut game.seed) * (1.0 - size)
-            } else {
-                target
-            };
-            let inside = (marker - zone).abs() <= size / 2.0;
-            let meter = meter + if inside { r.gain.get(particle) } else { -r.loss } * dt;
-            if meter >= 1.0 {
-                let amount = fi.catch.get(particle).round() as u64;
-                *game.trip.get_mut(particle) += amount;
-                if let Some((s, _)) = school_at(game, x, y) {
-                    take_from_school(game, &s.id);
-                }
-                game.line = Line::Idle;
-                events.push(Event::Catch { particle, amount });
-            } else if meter <= 0.0 {
-                game.line = Line::Idle;
-                events.push(Event::Escape { particle });
-            } else {
-                game.line = Line::Reeling {
-                    x,
-                    y,
-                    particle,
-                    marker,
-                    zone,
-                    target,
-                    meter,
-                };
+            let speed = r.speed.get(particle) * (1.0 + r.speed_up * hits as f64);
+            let mut marker = marker + dir * speed * dt;
+            let mut dir = dir;
+            if marker > 1.0 {
+                marker = 2.0 - marker;
+                dir = -1.0;
+            } else if marker < 0.0 {
+                marker = -marker;
+                dir = 1.0;
             }
+            game.line = Line::Reeling {
+                x,
+                y,
+                particle,
+                marker,
+                dir,
+                zone,
+                hits,
+                misses,
+            };
         }
     }
     events

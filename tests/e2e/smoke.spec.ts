@@ -106,6 +106,8 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   for (const tab of ['tabC', 'tabF', 'tabA', 'tabM', 'tabI']) {
     await press(page, tab);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    // Fishing fills the screen, over the tabs: leave it with Back.
+    if (tab === 'tabF') await press(page, 'fishBack');
   }
   expect(errors).toEqual([]);
 });

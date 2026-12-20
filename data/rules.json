@@ -30,18 +30,15 @@
     "cast": { "distance": 78 },
     "bite": { "inSchool": 0.55, "openWater": 0.015, "wait": 1.2, "window": 1.6 },
     "reel": {
-      "start": 0.3,
-      "rise": 1.5,
-      "fall": 1.2,
-      "zone": { "proton": 0.26, "neutron": 0.32, "electron": 0.24 },
-      "dart": { "proton": 0.45, "neutron": 0.22, "electron": 0.8 },
-      "gain": { "proton": 0.3, "neutron": 0.22, "electron": 0.34 },
-      "loss": 0.2
+      "zone": { "proton": 0.22, "neutron": 0.28, "electron": 0.18 },
+      "speed": { "proton": 0.9, "neutron": 0.65, "electron": 1.25 },
+      "speedUp": 0.15,
+      "hits": 3,
+      "misses": 3
     },
     "catch": { "proton": 3, "neutron": 3, "electron": 4 },
     "view": {
       "width": 360,
-      "height": 480,
       "horizon": 0.1,
       "boatAt": 0.62,
       "camera": 150,

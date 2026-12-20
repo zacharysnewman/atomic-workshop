@@ -67,8 +67,27 @@ test('dragging on the water sails and steers, and setting off brings the line in
   expect(errors).toEqual([]);
 });
 
-test('a bite is hooked and reeled in, and the catch goes into the inventory', async ({ page }) => {
-  const errors = await open(page);
+/** Waits, frame by frame, until the sweeping marker is well inside the gold zone (or well outside it), then presses Reel in. */
+async function pressWhen(page: Page, inside: boolean): Promise<void> {
+  await page.evaluate(
+    (inside) =>
+      new Promise<void>((done) => {
+        const g = (window as unknown as { __fish: { game: { line: { marker: number; zone: number } } } }).__fish.game;
+        const size = 0.18; // the smallest zone in data/rules.json
+        const tick = () => {
+          const d = Math.abs(g.line.marker - g.line.zone);
+          if (inside ? d < size * 0.25 : d > size * 1.5) {
+            document.getElementById('fishAct')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+            setTimeout(done, 100);
+          } else requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+    inside,
+  );
+}
+
+async function hook(page: Page): Promise<string> {
   await press(page, 'tabF');
   const kind = await faceSchool(page);
   await press(page, 'fishAct');
@@ -78,18 +97,30 @@ test('a bite is hooked and reeled in, and the catch goes into the inventory', as
   await press(page, 'fishAct');
   await expect(line(page)).toHaveAttribute('data-line', 'reeling');
   await expect(page.locator('#reel')).toBeVisible();
-  await expect(page.locator('#fishAct')).toHaveText('Hold to reel');
-  // Nearly landed, with the marker in the zone: holding the button keeps it there long enough to land it.
-  const button = (await page.locator('#fishAct').boundingBox())!;
-  await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
-  await page.evaluate(() => {
-    const g = (window as unknown as { __fish: { game: { line: { meter: number; marker: number; zone: number; target: number } } } }).__fish.game;
-    g.line.meter = 0.99;
-    g.line.marker = g.line.zone = g.line.target = 0.5;
-  });
-  await page.mouse.down();
+  await expectText(page, 'msgF', 'Hooked');
+  return kind;
+}
+
+const marker = (page: Page) => page.evaluate(() => (window as unknown as { __fish: { game: { line: { marker: number } } } }).__fish.game.line.marker);
+
+test('the marker sweeps back and forth by itself, and presses in the gold zone land the catch', async ({ page }) => {
+  const errors = await open(page);
+  const kind = await hook(page);
+  // With no presses, the marker keeps moving and nothing is lost.
+  const seen = new Set<number>();
+  for (let i = 0; i < 12; i++) {
+    seen.add(Math.round((await marker(page)) * 10));
+    await page.waitForTimeout(150);
+  }
+  expect(seen.size).toBeGreaterThan(4);
+  await expect(line(page)).toHaveAttribute('data-line', 'reeling');
+
+  await pressWhen(page, true);
+  await expectText(page, 'msgF', 'In the zone. 2 more');
+  await pressWhen(page, true);
+  await expectText(page, 'msgF', 'One more lands it');
+  await pressWhen(page, true);
   await expect(line(page)).toHaveAttribute('data-line', 'idle');
-  await page.mouse.up();
   await expectText(page, 'msgF', 'You caught');
   const amount = { p: 3, n: 3, e: 4 }[kind]!;
   await expect(page.locator(`#have-${kind}`)).toHaveText(String(amount));
@@ -97,20 +128,48 @@ test('a bite is hooked and reeled in, and the catch goes into the inventory', as
   expect(errors).toEqual([]);
 });
 
-test('a hooked particle escapes when the meter runs out', async ({ page }) => {
+test('presses outside the gold zone let the particle get away', async ({ page }) => {
   const errors = await open(page);
-  await press(page, 'tabF');
-  await faceSchool(page);
-  await press(page, 'fishAct');
-  await expect(line(page)).toHaveAttribute('data-line', 'bite', { timeout: 30000 });
-  await press(page, 'fishAct');
-  await page.evaluate(() => {
-    const g = (window as unknown as { __fish: { game: { line: { meter: number; marker: number; zone: number; target: number } } } }).__fish.game;
-    g.line.meter = 0.02;
-    g.line.zone = g.line.target = 0.9;
-    g.line.marker = 0;
-  });
+  await hook(page);
+  await pressWhen(page, false);
+  await expectText(page, 'msgF', '2 misses left');
+  await pressWhen(page, false);
+  await expectText(page, 'msgF', 'One more miss');
+  await pressWhen(page, false);
   await expect(line(page)).toHaveAttribute('data-line', 'idle');
   await expectText(page, 'msgF', 'got away');
+  expect(errors).toEqual([]);
+});
+
+test('fishing fills the screen, with its controls over the ocean, and Back or Escape returns to the last tab', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  const errors = await open(page);
+  await press(page, 'tabA');
+  await press(page, 'tabF');
+  // The ocean covers the whole screen, and the button sits on top of it.
+  const ocean = await page.locator('#ocean').boundingBox();
+  expect(ocean?.height).toBeGreaterThanOrEqual(690);
+  const act = await page.locator('#fishAct').boundingBox();
+  expect(act!.y + act!.height).toBeLessThanOrEqual(700);
+  expect(act!.y).toBeGreaterThan(ocean!.y);
+  // Nothing else shows through: the tab bar is underneath it.
+  const tabsCovered = await page.evaluate(() => {
+    const r = document.querySelector('.tabs')!.getBoundingClientRect();
+    return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('#viewF');
+  });
+  expect(tabsCovered).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  // The keyboard is on the ocean straight away.
+  await expect(page.locator('#ocean')).toBeFocused();
+
+  await press(page, 'fishBack');
+  await expect(page.locator('#viewF')).toBeHidden();
+  await expect(page.locator('#viewA')).toBeVisible();
+  await expect(page.locator('#tabA')).toBeFocused();
+
+  await press(page, 'tabF');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#viewF')).toBeHidden();
+  await expect(page.locator('#viewA')).toBeVisible();
   expect(errors).toEqual([]);
 });

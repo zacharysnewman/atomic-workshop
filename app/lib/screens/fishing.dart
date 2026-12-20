@@ -71,7 +71,7 @@ class FishingGame extends FlameGame {
   /// Where the finger first landed and where it is now, in view units, while it is down.
   Offset? origin, at;
   final keys = <String>{};
-  bool act = false, reel = false;
+  bool act = false;
   final _trail = <Offset>[];
   final _sparks = <_Spark>[];
   final _popups = <_Popup>[];
@@ -79,7 +79,9 @@ class FishingGame extends FlameGame {
   final _rand = math.Random();
 
   double get width => _v('width');
-  double get height => _v('height');
+
+  /// The view is a fixed width of the ocean; its height follows the shape of the screen.
+  double get height => size.x > 0 && size.y > 0 ? width * size.y / size.x : width * 16 / 9;
   double get horizon => height * _v('horizon');
   double get focal => (_v('boatAt') * height - horizon) * _v('behind') / _v('camera');
   bool get calm => game['calm'] == true;
@@ -97,12 +99,8 @@ class FishingGame extends FlameGame {
 
   double _fog(OceanPoint p) => (1 - p.z / _v('range')).clamp(0.0, 1.0);
 
-  void press() {
-    act = true;
-    reel = true;
-  }
-
-  void release() => reel = false;
+  /// The main button: cast, pull in, hook, or reel when the marker is in the gold zone.
+  void press() => act = true;
 
   void startHold() {
     if (_g('throttle') == 0) state.feel('sail', drawn: true);
@@ -146,7 +144,6 @@ class FishingGame extends FlameGame {
       'input': {
         'steer': steer == null ? null : {'x': steer.dx, 'y': steer.dy},
         'act': act,
-        'reel': reel,
       },
       'range': _v('range'),
     });
@@ -192,6 +189,11 @@ class FishingGame extends FlameGame {
           _fx(state.feel('escape'), f);
         case 'hook':
           state.feel('hook');
+        case 'reelHit':
+          // Each hit rises in pitch, towards the catch.
+          state.feel('hook', pitch: math.pow(2, (((_rules['reel'] as Json)['hits'] as num) - (ev['left'] as num)) / 6).toDouble());
+        case 'reelMiss':
+          state.feel('deny');
         case 'catch':
           final amount = (ev['amount'] as num).toInt();
           _fx(state.feel('catch', drawn: true), f, color: theme.particle(k!));
@@ -544,7 +546,9 @@ class FishingState extends State<Fishing> {
     if (!widget.active) {
       g.origin = g.at = null;
       g.keys.clear();
-      g.release();
+    } else if (!oldWidget.active) {
+      // The ocean fills the screen: put the keyboard on it, so the arrow keys sail at once.
+      _focus.requestFocus();
     }
   }
 
@@ -573,9 +577,12 @@ class FishingState extends State<Fishing> {
       }
       return KeyEventResult.handled;
     }
+    if (e.logicalKey == LogicalKeyboardKey.escape) {
+      if (e is KeyDownEvent) widget.game.leaveFishing();
+      return KeyEventResult.handled;
+    }
     if (e.logicalKey == LogicalKeyboardKey.space || e.logicalKey == LogicalKeyboardKey.enter) {
       if (e is KeyDownEvent) g.press();
-      if (e is KeyUpEvent) g.release();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -585,52 +592,70 @@ class FishingState extends State<Fishing> {
   Widget build(BuildContext context) {
     g.theme = context.theme;
     final th = context.theme;
-    final trip = (g.game['trip'] as Map).cast<String, num>();
     final state = g.lineState;
     final label = t(switch (state) {
       'idle' => 'fishing.cast',
       'waiting' => 'fishing.pullIn',
-      'bite' => 'fishing.reel',
-      _ => 'fishing.hold',
+      _ => 'fishing.reel',
     });
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          Expanded(
-            child: Center(
-              child: AspectRatio(
-                aspectRatio: g.width / g.height,
+    final trip = (g.game['trip'] as Map).cast<String, num>();
+    return ColoredBox(
+      color: th.color('seaDeep'),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Stack(
+            children: [
+              Positioned.fill(
                 child: Focus(
                   focusNode: _focus,
                   onKeyEvent: _key,
                   child: Semantics(
                     label: t('fishing.ocean'),
-                    child: ClipRRect(
-                      borderRadius: th.corners(),
-                      child: LayoutBuilder(
-                        builder: (context, box) {
-                          Offset toView(Offset p) => Offset(p.dx / box.maxWidth * g.width, p.dy / box.maxHeight * g.height);
-                          return Stack(
-                            children: [
-                              Positioned.fill(
-                                child: Listener(
-                                  key: const Key('ocean'),
-                                  onPointerDown: (e) {
-                                    _focus.requestFocus();
-                                    if (g.origin != null) return;
-                                    g.origin = g.at = toView(e.localPosition);
-                                    g.startHold();
-                                  },
-                                  onPointerMove: (e) => g.at = toView(e.localPosition),
-                                  onPointerUp: (_) => g.origin = g.at = null,
-                                  onPointerCancel: (_) => g.origin = g.at = null,
-                                  child: GameWidget(game: g),
-                                ),
-                              ),
-                              Positioned(
-                                left: 10,
-                                top: 10,
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        Offset toView(Offset p) => Offset(p.dx / box.maxWidth * g.width, p.dy / box.maxHeight * g.height);
+                        return Listener(
+                          key: const Key('ocean'),
+                          onPointerDown: (e) {
+                            _focus.requestFocus();
+                            if (g.origin != null) return;
+                            g.origin = g.at = toView(e.localPosition);
+                            g.startHold();
+                          },
+                          onPointerMove: (e) => g.at = toView(e.localPosition),
+                          onPointerUp: (_) => g.origin = g.at = null,
+                          onPointerCancel: (_) => g.origin = g.at = null,
+                          child: GameWidget(game: g),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              // The controls sit on the ocean, clear of the notch and the home bar.
+              Positioned.fill(
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GameButton(
+                              key: const Key('fish-back'),
+                              label: t('fishing.back'),
+                              semantics: t('fishing.backLabel'),
+                              onPressed: widget.game.leaveFishing,
+                            ),
+                            const SizedBox(width: 12),
+                            // The trip card shrinks to fit beside Back on a narrow phone.
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.topRight,
                                 child: IgnorePointer(
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -640,6 +665,7 @@ class FishingState extends State<Fishing> {
                                       children: [
                                         Text(t('fishing.trip'), style: context.text(size: 12, color: 'dark')),
                                         Row(
+                                          mainAxisSize: MainAxisSize.min,
                                           children: [
                                             for (final k in particles) ...[
                                               Dot(k),
@@ -658,37 +684,42 @@ class FishingState extends State<Fishing> {
                                   ),
                                 ),
                               ),
-                            ],
-                          );
-                        },
-                      ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        if (g.message.isNotEmpty)
+                          Semantics(
+                            liveRegion: true,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(color: th.color('card').withValues(alpha: 0.9), borderRadius: th.corners(12)),
+                              child: Text(
+                                g.message,
+                                key: const Key('fish-message'),
+                                maxLines: 4,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.text(size: 15, color: 'dark'),
+                              ),
+                            ),
+                          ),
+                        if (state == 'reeling') ...[const SizedBox(height: 8), _ReelMeter(line: g.line)],
+                        const SizedBox(height: 8),
+                        _ActButton(label: label, alert: state == 'bite', onPress: g.press),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-          if (state == 'reeling') ...[const SizedBox(height: 8), _ReelMeter(line: g.line)],
-          const SizedBox(height: 8),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              g.message,
-              key: const Key('fish-message'),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: context.text(size: 15, color: 'soft'),
-            ),
-          ),
-          const SizedBox(height: 8),
-          _ActButton(label: label, alert: state == 'bite', onPress: g.press, onRelease: g.release),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// The catch meter: the gold zone the particle drags about, the marker the player raises by reeling, and how full it is.
+/// The reel meter: the gold zone, the marker sweeping back and forth, and how many good presses are done.
 class _ReelMeter extends StatelessWidget {
   const _ReelMeter({required this.line});
   final Json line;
@@ -698,7 +729,8 @@ class _ReelMeter extends StatelessWidget {
     final th = context.theme;
     final k = line['particle'] as String;
     final size = _per((_rules['reel'] as Json)['zone'] as Json, k);
-    final zone = (line['zone'] as num).toDouble(), marker = (line['marker'] as num).toDouble(), meter = (line['meter'] as num).toDouble();
+    final zone = (line['zone'] as num).toDouble(), marker = (line['marker'] as num).toDouble();
+    final meter = (line['hits'] as num) / ((_rules['reel'] as Json)['hits'] as num);
     final inside = (marker - zone).abs() <= size / 2;
     return Semantics(
       label: t('fishing.meter'),
@@ -766,12 +798,12 @@ class _ReelMeter extends StatelessWidget {
   }
 }
 
-/// The main button. It acts as soon as it is pressed, so a bite can be hooked at once, and reels while held.
+/// The main button. It acts the moment it is pressed, not on release, so timing a press in the gold zone is exact.
 class _ActButton extends StatelessWidget {
-  const _ActButton({required this.label, required this.alert, required this.onPress, required this.onRelease});
+  const _ActButton({required this.label, required this.alert, required this.onPress});
   final String label;
   final bool alert;
-  final VoidCallback onPress, onRelease;
+  final VoidCallback onPress;
 
   @override
   Widget build(BuildContext context) {
@@ -780,15 +812,10 @@ class _ActButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      onTap: () {
-        onPress();
-        Future.delayed(const Duration(milliseconds: 120), onRelease);
-      },
+      onTap: onPress,
       child: Listener(
         key: const Key('fish-act'),
         onPointerDown: (_) => onPress(),
-        onPointerUp: (_) => onRelease(),
-        onPointerCancel: (_) => onRelease(),
         child: Container(
           height: 52,
           width: double.infinity,

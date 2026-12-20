@@ -68,11 +68,12 @@
   },
   "fishing": {
     "ocean": "The ocean. Hold and drag anywhere on it, or hold the arrow keys, to sail. Let go to stop. Space casts and reels.",
+    "back": "‹ Back",
+    "backLabel": "Leave the ocean and go back",
     "trip": "Caught this trip",
     "cast": "Cast",
     "pullIn": "Pull in",
     "reel": "Reel in",
-    "hold": "Hold to reel",
     "meter": "Catch meter",
     "howTo": "Hold and drag on the water to sail. Let go to stop, then cast near the dark shapes under the water.",
     "stopped": "The boat has stopped. Cast your line near the dark shapes under the water.",
@@ -83,9 +84,20 @@
     "sailedOff": "Your line came in when you set sail. Stop the boat to cast again.",
     "bite": "A {one} took the bait. Press Reel in now.",
     "missed": "The {one} let go before you hooked it. Press Reel in as soon as the float dips.",
-    "hook": "Hooked. Hold Reel in to raise the marker and let go to lower it. Keep it in the gold zone to fill the meter.",
+    "hook": {
+      "one": "Hooked a {one}. Press Reel in when the sweeping marker is inside the gold zone.",
+      "many": "Hooked a {one}. Press Reel in when the sweeping marker is inside the gold zone. {n} good presses land it."
+    },
+    "hit": {
+      "one": "In the zone. One more lands it.",
+      "many": "In the zone. {n} more land it."
+    },
+    "miss": {
+      "one": "Missed the zone. One more miss and it gets away. Wait until the marker is inside the gold.",
+      "many": "Missed the zone. Wait until the marker is inside the gold. {n} misses left."
+    },
     "caught": "You caught {count}. They're in your inventory, ready for the Atom Builder.",
-    "escape": "The {one} got away. Keep the marker inside the gold zone as it moves.",
+    "escape": "The {one} got away. Press Reel in only while the marker is inside the gold zone.",
     "popup": "+{count}"
   },
   "atom": {

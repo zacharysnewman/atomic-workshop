@@ -95,17 +95,12 @@ export function initCollector(ctx: Ctx): Collector {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width) return;
     scale = rect.width / WIDTH;
-    if (hasTrait('pixel')) {
-      // Pixel themes draw at half the game's resolution and let CSS scale it up with hard edges.
-      canvas.width = WIDTH / 2;
-      canvas.height = HEIGHT / 2;
-      g!.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    } else {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      g!.setTransform(dpr * scale, 0, 0, dpr * (rect.height / HEIGHT), 0, 0);
-    }
+    // Every theme draws at the screen's full resolution, so particles stay sharp. Pixel themes keep their
+    // square outlines and font, but not a blurry upscale.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    g!.setTransform(dpr * scale, 0, 0, dpr * (rect.height / HEIGHT), 0, 0);
     draw();
   }
   new ResizeObserver(resize).observe(canvas);

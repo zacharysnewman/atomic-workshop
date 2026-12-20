@@ -182,8 +182,14 @@ function shelf(): void {
   if (keep && keep !== document.activeElement?.id) document.getElementById(keep)?.focus({ preventScroll: true });
 }
 
+/** The tab to go back to from the full-screen Fishing view. */
+let lastTab: Tab = 'C';
+
 function showTab(tab: Tab): void {
+  if (ctx.tab !== 'F') lastTab = ctx.tab;
   ctx.tab = tab;
+  // Fishing fills the screen, so the page behind it must not scroll.
+  document.documentElement.classList.toggle('sea', tab === 'F');
   for (const k of TABS) {
     $(`view${k}`).hidden = k !== tab;
     $(`tab${k}`).setAttribute('aria-selected', String(k === tab));
@@ -203,6 +209,14 @@ function showTab(tab: Tab): void {
   quest();
 }
 
+$('fishBack').addEventListener('click', () => {
+  showTab(lastTab === 'F' ? 'C' : lastTab);
+  $(`tab${ctx.tab}`).focus({ preventScroll: true });
+});
+$('viewF').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('fishBack').click();
+});
+
 TABS.forEach((k, i) => {
   const tab = $(`tab${k}`);
   tab.addEventListener('click', () => showTab(k));
@@ -211,7 +225,8 @@ TABS.forEach((k, i) => {
     if (!d) return;
     const n = TABS[(i + d + TABS.length) % TABS.length];
     showTab(n);
-    $(`tab${n}`).focus();
+    // Fishing covers the tab bar and takes the keyboard itself.
+    if (n !== 'F') $(`tab${n}`).focus();
   });
 });
 

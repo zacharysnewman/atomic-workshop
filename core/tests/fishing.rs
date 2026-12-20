@@ -173,26 +173,55 @@ fn an_unhooked_bite_lets_go() {
     assert!(matches!(g.line, Line::Waiting { .. } | Line::Bite { .. }));
 }
 
+/// Steps until the marker is inside the zone (or outside it, when `inside` is false), then presses.
+fn press_when(g: &mut Game, inside: bool) -> Vec<Event> {
+    let size = |k| rules().fishing.reel.zone.get(k);
+    for _ in 0..60 * 10 {
+        if let Line::Reeling { marker, zone, particle, .. } = g.line {
+            // Well inside, or well outside, so one more step cannot carry it across the edge.
+            let d = (marker - zone).abs();
+            if (inside && d < size(particle) * 0.3) || (!inside && d > size(particle)) {
+                return step(g, DT, act());
+            }
+        }
+        step(g, DT, Input::default());
+    }
+    panic!("the marker never got there");
+}
+
 #[test]
-fn keeping_the_marker_in_the_zone_lands_the_catch_and_thins_the_school() {
+fn the_marker_sweeps_back_and_forth_without_input() {
+    let mut g = create_game(2, false);
+    hook(&mut g);
+    let mut turned = 0;
+    let mut last = 1.0;
+    for _ in 0..60 * 6 {
+        step(&mut g, DT, Input::default());
+        let Line::Reeling { marker, dir, .. } = g.line else { panic!("still reeling") };
+        assert!((0.0..=1.0).contains(&marker));
+        if dir != last {
+            turned += 1;
+            last = dir;
+        }
+    }
+    assert!(turned >= 4, "it bounced {turned} times");
+    assert!(matches!(g.line, Line::Reeling { hits: 0, misses: 0, .. }), "waiting is not a miss");
+}
+
+#[test]
+fn presses_in_the_zone_land_the_catch_and_thin_the_school() {
+    let need = rules().fishing.reel.hits;
     for seed in 0..6 {
         let mut g = create_game(seed, false);
         let kind = hook(&mut g);
         let at = cast_point(&g);
         let members = |g: &Game| school_at(g, at.x, at.y).map(|(s, _)| (s.id, s.members)).unwrap();
         let (id, before) = members(&g);
-        let mut got = None;
-        for _ in 0..60 * 30 {
-            // Reel while the marker is below the middle of the zone.
-            let reel = matches!(g.line, Line::Reeling { marker, zone, .. } if marker < zone);
-            let ev = step(&mut g, DT, Input { reel, ..Input::default() });
-            if let Some(e) = ev.into_iter().find(|e| matches!(e, Event::Catch { .. } | Event::Escape { .. })) {
-                got = Some(e);
-                break;
-            }
+        for left in (1..need).rev() {
+            assert_eq!(press_when(&mut g, true), vec![Event::ReelHit { particle: kind, left }]);
         }
         let amount = rules().fishing.catch.get(kind) as u64;
-        assert_eq!(got, Some(Event::Catch { particle: kind, amount }), "seed {seed}");
+        assert_eq!(press_when(&mut g, true), vec![Event::Catch { particle: kind, amount }], "seed {seed}");
         assert_eq!(g.trip.get(kind), amount);
         assert_eq!(members(&g), (id, before - 1));
         // The school wins its particle back in time.
@@ -202,11 +231,14 @@ fn keeping_the_marker_in_the_zone_lands_the_catch_and_thins_the_school() {
 }
 
 #[test]
-fn not_reeling_lets_the_particle_escape() {
+fn presses_outside_the_zone_let_the_particle_escape() {
+    let misses = rules().fishing.reel.misses;
     let mut g = create_game(5, false);
     let kind = hook(&mut g);
-    let ev = run(&mut g, 20.0, Input::default());
-    assert!(ev.contains(&Event::Escape { particle: kind }));
+    for left in (1..misses).rev() {
+        assert_eq!(press_when(&mut g, false), vec![Event::ReelMiss { particle: kind, left }]);
+    }
+    assert_eq!(press_when(&mut g, false), vec![Event::Escape { particle: kind }]);
     assert_eq!(g.line, Line::Idle);
     assert_eq!(g.trip.get(kind), 0);
 }
@@ -223,7 +255,12 @@ fn every_event_has_a_message() {
         Event::Stopped,
         Event::Bite { particle: k },
         Event::Missed { particle: k },
-        Event::Hook { particle: k },
+        Event::Hook { particle: k, need: 3 },
+        Event::Hook { particle: k, need: 1 },
+        Event::ReelHit { particle: k, left: 2 },
+        Event::ReelHit { particle: k, left: 1 },
+        Event::ReelMiss { particle: k, left: 2 },
+        Event::ReelMiss { particle: k, left: 1 },
         Event::Catch { particle: k, amount: 4 },
         Event::Escape { particle: k },
     ] {

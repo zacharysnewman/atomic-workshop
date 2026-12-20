@@ -49,22 +49,25 @@
   </div>
 </section>
 
-<section class="view" id="viewF" role="tabpanel" aria-labelledby="tabF" hidden>
-  <div class="stage ocean">
+<section class="view sea-view" id="viewF" role="tabpanel" aria-labelledby="tabF" hidden>
+  <div class="sea-frame">
     <canvas id="ocean" tabindex="0" data-aria="fishing.ocean"></canvas>
-    <div class="trip" aria-live="off"><small data-text="fishing.trip"></small>
-      <span><span class="dot" style="background:var(--pp)" aria-hidden="true"></span><b id="trip-p">0</b></span>
-      <span><span class="dot" style="background:var(--pn)" aria-hidden="true"></span><b id="trip-n">0</b></span>
-      <span><span class="dot" style="background:var(--pe)" aria-hidden="true"></span><b id="trip-e">0</b></span>
+    <div class="sea-top">
+      <button id="fishBack" class="sea-back" data-text="fishing.back" data-aria="fishing.backLabel"></button>
+      <div class="trip" aria-live="off"><small data-text="fishing.trip"></small>
+        <span><span class="dot" style="background:var(--pp)" aria-hidden="true"></span><b id="trip-p">0</b></span>
+        <span><span class="dot" style="background:var(--pn)" aria-hidden="true"></span><b id="trip-n">0</b></span>
+        <span><span class="dot" style="background:var(--pe)" aria-hidden="true"></span><b id="trip-e">0</b></span>
+      </div>
     </div>
-  </div>
-  <div class="side">
-    <div class="reel" id="reel" role="meter" aria-valuemin="0" aria-valuemax="100" data-aria="fishing.meter" hidden>
-      <div class="reel-track"><i id="reelZone"></i><b id="reelMarker"></b></div>
-      <div class="reel-fill"><i id="reelFill"></i></div>
+    <div class="sea-bottom">
+      <p class="msg" id="msgF" aria-live="polite"></p>
+      <div class="reel" id="reel" role="meter" aria-valuemin="0" aria-valuemax="100" data-aria="fishing.meter" hidden>
+        <div class="reel-track"><i id="reelZone"></i><b id="reelMarker"></b></div>
+        <div class="reel-fill"><i id="reelFill"></i></div>
+      </div>
+      <button class="go" id="fishAct" data-text="fishing.cast"></button>
     </div>
-    <p class="msg" id="msgF" aria-live="polite"></p>
-    <div class="row"><button class="go" id="fishAct" data-text="fishing.cast"></button></div>
   </div>
 </section>
 

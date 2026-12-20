@@ -3,18 +3,25 @@
 // Holding anywhere on the water sails; the drag from where the finger landed steers. Letting go stops the boat.
 import { $, type Ctx } from '../app';
 import { particleWord } from '../look';
-import { hasTrait, onTheme, particleColor, tokens } from '../theme';
+import { onTheme, particleColor, tokens } from '../theme';
 import { PARTICLES } from '../collector/game';
 import { FISHING, createGame, schoolsNear, step, type FishEvent, type Game, type Input, type School, type Vec2 } from './game';
 import { feel, type Feedback } from '../feel';
 import { t } from '../text';
 
 const V = FISHING.view;
+/** The view is `width` units across; its height follows the screen's shape, since the ocean fills the screen. */
 const W = V.width;
-const H = V.height;
-const HORIZON = H * V.horizon;
+let H = W * (4 / 3);
+let HORIZON = 0;
 /** Chosen so the boat (no distance ahead) sits at `boatAt` of the height. */
-const FOCAL = ((V.boatAt * H - HORIZON) * V.behind) / V.camera;
+let FOCAL = 0;
+function frameView(height: number): void {
+  H = height;
+  HORIZON = H * V.horizon;
+  FOCAL = ((V.boatAt * H - HORIZON) * V.behind) / V.camera;
+}
+frameView(H);
 /** The drag, in pixels, at which the drawn knob reaches the edge of its ring. */
 const KNOB = 36;
 /** Each particle's name in data/rules.json. */
@@ -69,7 +76,7 @@ export function initFishing(ctx: Ctx): Fishing {
   if (!g) throw new Error('Canvas is not supported');
 
   const game = createGame(Date.now(), ctx.reducedMotion);
-  const input: Input = { steer: null, act: false, reel: false };
+  const input: Input = { steer: null, act: false };
   const keys = new Set<string>();
   let schools: School[] = schoolsNear(game);
   let pointer: { id: number; origin: Vec2; at: Vec2 } | null = null;
@@ -90,16 +97,12 @@ export function initFishing(ctx: Ctx): Fishing {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width) return;
     scale = rect.width / W;
-    if (hasTrait('pixel')) {
-      canvas.width = W / 2;
-      canvas.height = H / 2;
-      g!.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    } else {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      g!.setTransform(dpr * scale, 0, 0, dpr * (rect.height / H), 0, 0);
-    }
+    frameView((W * rect.height) / rect.width);
+    // Every theme draws at the screen's full resolution, so the ocean stays sharp.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    g!.setTransform(dpr * scale, 0, 0, dpr * (rect.height / H), 0, 0);
     draw();
   }
   new ResizeObserver(resize).observe(canvas);
@@ -164,6 +167,13 @@ export function initFishing(ctx: Ctx): Fishing {
         case 'hook':
           feel('hook', { el: act });
           break;
+        case 'reelHit':
+          // Each hit rises in pitch, towards the catch.
+          feel('hook', { el: 'reelZone', pitch: 2 ** ((FISHING.reel.hits - ev.left) / 6) });
+          break;
+        case 'reelMiss':
+          feel('deny', { el: 'reel' });
+          break;
         case 'catch': {
           fx(feel('catch', { el: null }), f.x, f.y, particleColor(ev.particle));
           ctx.progress.particles[ev.particle] += ev.amount;
@@ -192,7 +202,7 @@ export function initFishing(ctx: Ctx): Fishing {
   function hud(): void {
     for (const k of PARTICLES) $(`trip-${k}`).textContent = String(game.trip[k]);
     const l = game.line;
-    act.textContent = t(l.state === 'idle' ? 'fishing.cast' : l.state === 'waiting' ? 'fishing.pullIn' : l.state === 'bite' ? 'fishing.reel' : 'fishing.hold');
+    act.textContent = t(l.state === 'idle' ? 'fishing.cast' : l.state === 'waiting' ? 'fishing.pullIn' : 'fishing.reel');
     act.classList.toggle('alert', l.state === 'bite');
     reel.hidden = l.state !== 'reeling';
     canvas.dataset.line = l.state;
@@ -206,10 +216,11 @@ export function initFishing(ctx: Ctx): Fishing {
     zone.style.left = `${(l.zone - size / 2) * 100}%`;
     zone.style.width = `${size * 100}%`;
     $('reelMarker').style.left = `${l.marker * 100}%`;
-    $('reelFill').style.width = `${l.meter * 100}%`;
+    const landed = l.hits / FISHING.reel.hits;
+    $('reelFill').style.width = `${landed * 100}%`;
     const inside = Math.abs(l.marker - l.zone) <= size / 2;
     reel.classList.toggle('inside', inside);
-    reel.setAttribute('aria-valuenow', String(Math.round(l.meter * 100)));
+    reel.setAttribute('aria-valuenow', String(Math.round(landed * 100)));
   }
 
   // ---------- the loop ----------
@@ -622,11 +633,7 @@ export function initFishing(ctx: Ctx): Fishing {
           : k === 'ArrowDown' || k === 's' || k === 'S'
             ? 'down'
             : null;
-  const press = () => {
-    input.act = true;
-    input.reel = true;
-  };
-  const release = () => (input.reel = false);
+  const press = () => (input.act = true);
   canvas.addEventListener('keydown', (e) => {
     const k = keyName(e.key);
     if (k) {
@@ -641,31 +648,18 @@ export function initFishing(ctx: Ctx): Fishing {
   canvas.addEventListener('keyup', (e) => {
     const k = keyName(e.key);
     if (k) keys.delete(k);
-    else if (e.key === ' ' || e.key === 'Enter') release();
   });
-  canvas.addEventListener('blur', () => {
-    keys.clear();
-    release();
-  });
-  // The main button acts on press, so a bite can be hooked at once, and reels while held.
+  canvas.addEventListener('blur', () => keys.clear());
+  // The main button acts the moment it is pressed, not on release, so timing a press in the gold zone is exact.
   act.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     press();
-    try {
-      act.setPointerCapture(e.pointerId);
-    } catch {
-      // Not every pointer can be captured.
-    }
   });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) act.addEventListener(type, release);
   act.addEventListener('keydown', (e) => {
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       if (!e.repeat) press();
     }
-  });
-  act.addEventListener('keyup', (e) => {
-    if (e.key === ' ' || e.key === 'Enter') release();
   });
   // The press already acted and played its feedback, so the click that follows must not play the shared tap too.
   act.addEventListener('click', (e) => e.stopPropagation());
@@ -681,11 +675,12 @@ export function initFishing(ctx: Ctx): Fishing {
         cancelAnimationFrame(frame);
         pointer = null;
         keys.clear();
-        release();
         return;
       }
       resize();
       loop();
+      // The ocean fills the screen: put the keyboard on it, so the arrow keys sail at once.
+      canvas.focus({ preventScroll: true });
     },
   };
 }
