@@ -11,7 +11,7 @@ test('every theme can be picked, is remembered, and fits a narrow phone', async 
     await press(page, `theme-${t.id}`);
     await expect(page.locator('html')).toHaveAttribute('data-theme', t.id);
     await expect(page.locator(`#theme-${t.id}`)).toHaveAttribute('aria-pressed', 'true');
-    for (const tab of ['tabC', 'tabA', 'tabM', 'tabI']) {
+    for (const tab of ['tabC', 'tabF', 'tabA', 'tabM', 'tabI']) {
       await press(page, tab);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       // Fitted labels never spill out of their box.

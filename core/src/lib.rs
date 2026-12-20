@@ -10,6 +10,7 @@ pub mod chem;
 pub mod collector;
 pub mod craft;
 pub mod data;
+pub mod fishing;
 pub mod geometry;
 pub mod levels;
 pub mod progress;

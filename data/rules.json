@@ -20,6 +20,40 @@
     "radius": { "proton": 12, "neutron": 12, "electron": 8 },
     "diveSpeed": { "proton": 1, "neutron": 0.85, "electron": 1.3 }
   },
+  "fishing": {
+    "worldSeed": 1957,
+    "cell": 480,
+    "schoolsPerCell": { "least": 0, "most": 2 },
+    "school": { "radius": { "least": 38, "most": 66 }, "members": { "least": 5, "most": 12 }, "wander": 28, "wanderSpeed": 0.05, "regrow": 40 },
+    "kinds": { "proton": 1, "neutron": 1, "electron": 1.2 },
+    "boat": { "top": 72, "speedUp": 1.8, "slowDown": 0.9, "turn": 2.2, "turnStopped": 0.6, "deadZone": 10, "stopped": 3 },
+    "cast": { "distance": 78 },
+    "bite": { "inSchool": 0.55, "openWater": 0.015, "wait": 1.2, "window": 1.6 },
+    "reel": {
+      "start": 0.3,
+      "rise": 1.5,
+      "fall": 1.2,
+      "zone": { "proton": 0.26, "neutron": 0.32, "electron": 0.24 },
+      "dart": { "proton": 0.45, "neutron": 0.22, "electron": 0.8 },
+      "gain": { "proton": 0.3, "neutron": 0.22, "electron": 0.34 },
+      "loss": 0.2
+    },
+    "catch": { "proton": 3, "neutron": 3, "electron": 4 },
+    "view": {
+      "width": 360,
+      "height": 480,
+      "horizon": 0.1,
+      "boatAt": 0.62,
+      "camera": 150,
+      "behind": 260,
+      "range": 900,
+      "trail": 90,
+      "member": { "proton": 6, "neutron": 8, "electron": 3.5 },
+      "swim": { "proton": 0.5, "neutron": 0.25, "electron": 1.4 },
+      "waveGap": 70,
+      "boat": 26
+    }
+  },
   "workspace": {
     "maxAtoms": 12,
     "history": 60,

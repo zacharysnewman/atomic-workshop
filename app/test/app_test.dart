@@ -5,6 +5,7 @@ import 'package:atomic_sailor/game/shared.dart';
 import 'package:atomic_sailor/game/state.dart';
 import 'package:atomic_sailor/main.dart';
 import 'package:atomic_sailor/screens/collector.dart';
+import 'package:atomic_sailor/screens/fishing.dart';
 import 'package:atomic_sailor/ui/palette.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -157,6 +158,60 @@ void main() {
     await tester.pump();
     expect(find.text(t('collector.pausedTitle')), findsOneWidget);
     expect(constants['width'], isNotNull);
+  });
+
+  testWidgets('Fishing: hold to sail, let go to stop, cast, and land a catch', (tester) async {
+    final (game, sound) = await start({});
+    await phone(tester, AtomicSailor(state: game));
+    await tester.tap(find.byKey(const Key('tab-fishing')));
+    await tester.pump();
+    final fishing = tester.state<FishingState>(find.byType(Fishing));
+    final g = fishing.g;
+    Future<void> frames(int n) async {
+      for (var i = 0; i < n; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    double speed() => (g.game['speed'] as num).toDouble();
+    expect(find.text(t('fishing.cast')), findsOneWidget);
+
+    // Holding the water sails, and the boat gathers speed gradually.
+    final hold = await tester.startGesture(tester.getCenter(find.byKey(const Key('ocean'))));
+    await frames(20);
+    final early = speed();
+    expect(early, greaterThan(0));
+    await frames(60);
+    expect(speed(), greaterThan(early));
+    expect(sound.played, contains('sail'));
+
+    // The line can't be cast while moving.
+    await tester.tap(find.byKey(const Key('fish-act')));
+    await frames(2);
+    expect(sound.played, contains('deny'));
+    expect(g.message, contains('still moving'));
+
+    // Letting go stops the boat; then it casts.
+    await hold.up();
+    await frames(90);
+    expect(speed(), 0);
+    await tester.tap(find.byKey(const Key('fish-act')));
+    await frames(2);
+    expect(sound.played, contains('cast'));
+    expect(g.lineState, 'waiting');
+    expect(find.text(t('fishing.pullIn')), findsOneWidget);
+
+    // A hooked particle, nearly landed, comes in while the button is held.
+    g.game['line'] = {'state': 'reeling', 'x': 0, 'y': 0, 'particle': 'e', 'marker': 0.5, 'zone': 0.5, 'target': 0.5, 'meter': 0.99};
+    await frames(1);
+    expect(find.text(t('fishing.hold')), findsOneWidget);
+    final reel = await tester.startGesture(tester.getCenter(find.byKey(const Key('fish-act'))));
+    await frames(10);
+    await reel.up();
+    await frames(2);
+    expect(sound.played, contains('catch'));
+    expect(game.particlesHave['e'], 4);
+    expect(g.message, contains('You caught 4 electrons'));
   });
 
   testWidgets('every theme fits a 360 px phone on every tab', (tester) async {

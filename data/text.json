@@ -19,6 +19,7 @@
     "molecules": "molecules",
     "tabs": "Workshop areas",
     "tabC": "Particles",
+    "tabF": "Fishing",
     "tabA": "Atoms",
     "tabM": "Molecules",
     "tabI": "Collection"
@@ -64,6 +65,28 @@
     "summary": "You collected {list}. They're in your inventory, ready for the Atom Builder.",
     "shields": "{shields} of {total} shields left",
     "popup": "+1 {one}"
+  },
+  "fishing": {
+    "ocean": "The ocean. Hold and drag anywhere on it, or hold the arrow keys, to sail. Let go to stop. Space casts and reels.",
+    "trip": "Caught this trip",
+    "cast": "Cast",
+    "pullIn": "Pull in",
+    "reel": "Reel in",
+    "hold": "Hold to reel",
+    "meter": "Catch meter",
+    "howTo": "Hold and drag on the water to sail. Let go to stop, then cast near the dark shapes under the water.",
+    "stopped": "The boat has stopped. Cast your line near the dark shapes under the water.",
+    "moving": "The boat is still moving. Let go of the water and wait for it to stop, then cast.",
+    "castSchool": "Your line is in a school of {name}. Wait for the float to dip.",
+    "castOpen": "Your line is in open water, so a bite is unlikely. Cast near the dark shapes under the water instead.",
+    "lineIn": "You pulled your line in.",
+    "sailedOff": "Your line came in when you set sail. Stop the boat to cast again.",
+    "bite": "A {one} took the bait. Press Reel in now.",
+    "missed": "The {one} let go before you hooked it. Press Reel in as soon as the float dips.",
+    "hook": "Hooked. Hold Reel in to raise the marker and let go to lower it. Keep it in the gold zone to fill the meter.",
+    "caught": "You caught {count}. They're in your inventory, ready for the Atom Builder.",
+    "escape": "The {one} got away. Keep the marker inside the gold zone as it moves.",
+    "popup": "+{count}"
   },
   "atom": {
     "stage": "The atom you are building",

@@ -2,7 +2,7 @@
 
 *Atomic Sailor* is the working title. The repository and web address still use the earlier name, `atomic-workshop`, and saved games keep their `atom-workshop-` storage keys.
 
-A browser game that teaches chemistry by building. Players collect protons, neutrons and electrons in a shooter-style Particle Collector, build atoms from them, then join atoms into molecules.
+A browser game that teaches chemistry by building. Players collect protons, neutrons and electrons in a shooter-style Particle Collector or by fishing for them from a sailboat, build atoms from them, then join atoms into molecules.
 
 It covers all 118 elements and 25 starter molecules, with six visual themes.
 
@@ -49,6 +49,7 @@ python tests/check_iaea.py                  # checks element data against IAEA (
 | `index.html` | Page markup. Vite's entry point |
 | `src/main.ts` | Tabs, inventory, collection and goals |
 | `src/collector/` | Particle Collector: `game.ts` is the pure simulation, `view.ts` draws it and handles input |
+| `src/fishing/` | Fishing: `game.ts` calls the rules in `core/src/fishing.rs`, `view.ts` draws the ocean and handles input |
 | `src/atomBuilder.ts`, `src/bench.ts` | Atom Builder screen, and the rules for moving particles between the inventory and the atom |
 | `src/moleculeBuilder.ts` | Molecule Builder workspace |
 | `src/chem.ts` | Chemistry: stability, charge, SMILES parsing and molecule matching, calling the Rust core |

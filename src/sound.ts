@@ -28,7 +28,14 @@ export type Sfx =
   | 'break'
   | 'molecule'
   | 'deny'
-  | 'toggle';
+  | 'toggle'
+  | 'sail'
+  | 'cast'
+  | 'linein'
+  | 'bite'
+  | 'hook'
+  | 'catch'
+  | 'escape';
 
 export const SOUND_KEY = 'atom-workshop-sound';
 

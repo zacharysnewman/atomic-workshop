@@ -3,6 +3,7 @@ import { $, type Ctx, type Tab } from './app';
 import { initAtomBuilder } from './atomBuilder';
 import { PARTICLES } from './collector/game';
 import { initCollector } from './collector/view';
+import { initFishing } from './fishing/view';
 import { sub } from './chem';
 import { BY_SYMBOL, ELEMENTS, MOLECULES, moleculeId } from './data';
 import { PARTICLE_LOOK } from './look';
@@ -17,7 +18,7 @@ import { freshProgress, loadProgress, saveProgress } from './store';
 import { bump, feel, feelState, FEEL_SETTINGS, initFeel, setFeel } from './feel';
 import { applyText, t } from './text';
 
-const TABS: Tab[] = ['C', 'A', 'M', 'I'];
+const TABS: Tab[] = ['C', 'F', 'A', 'M', 'I'];
 
 // The page's fixed text, from data/text.json.
 applyText();
@@ -45,6 +46,7 @@ const ctx: Ctx = {
 };
 
 const collector = initCollector(ctx);
+const fishing = initFishing(ctx);
 const atomBuilder = initAtomBuilder(ctx);
 const molecules = initMoleculeBuilder(ctx);
 
@@ -188,6 +190,7 @@ function showTab(tab: Tab): void {
     $(`tab${k}`).tabIndex = k === tab ? 0 : -1;
   }
   collector.setActive(tab === 'C');
+  fishing.setActive(tab === 'F');
   if (tab === 'A') atomBuilder.show();
   if (tab === 'M') {
     molecules.show();
