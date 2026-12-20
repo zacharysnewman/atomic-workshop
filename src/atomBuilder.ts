@@ -150,10 +150,13 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
     if (last) again.textContent = t('atom.buildAnother', { name: BY_SYMBOL.get(lastSymbol)!.name.toLowerCase() });
 
     seatElectrons();
-    // Keep one drawn node per particle, so new ones fly in from below.
-    const want: [string, Particle][] = [
-      ...nucleusOrder(bench.p, bench.n).map((t, i): [string, Particle] => [`k${i}`, t]),
-      ...Array.from({ length: bench.e }, (_, i): [string, Particle] => [`e${i}`, 'e']),
+    // Keep one drawn node per particle, so only new ones fly in from below. Each particle is named by its kind and
+    // count ("p3" is the fourth proton), not by its place in the nucleus: adding a neutron shifts the places, and
+    // the particles then glide to their new spots instead of being replaced.
+    const seen = { p: 0, n: 0, e: 0 };
+    const want: [string, Particle, number][] = [
+      ...nucleusOrder(bench.p, bench.n).map((t, slot): [string, Particle, number] => [`${t}${seen[t]++}`, t, slot]),
+      ...Array.from({ length: bench.e }, (_, i): [string, Particle, number] => [`e${i}`, 'e', i]),
     ];
     const keys = new Set(want.map((w) => w[0]));
     for (const [key, o] of drawn) {
@@ -162,25 +165,23 @@ export function initAtomBuilder(ctx: Ctx): AtomBuilder {
         drawn.delete(key);
       }
     }
-    // Bigger nuclei pack smaller particles, so even uranium fits on the stage.
+    // Bigger nuclei pack smaller particles, so even uranium fits on the stage. A size change redraws a particle
+    // where it is.
     const size = nucleusSize(bench.p + bench.n);
-    const big = size.r;
-    for (const [key, t] of want) {
+    for (const [key, t, slot] of want) {
+      const r = t === 'e' ? Math.round(look.electronR) : size.r;
       let o = drawn.get(key);
-      if (o && (o.t !== t || o.g.dataset.big !== String(t === 'e' ? Math.round(look.electronR) : big))) {
-        o.g.remove();
-        drawn.delete(key);
-        o = undefined;
-      }
       if (!o) {
         const g = svgEl('g');
-        const r = t === 'e' ? Math.round(look.electronR) : size.r;
-        const c = PARTICLE_LOOK[t];
-        g.dataset.big = String(t === 'e' ? r : big);
-        g.innerHTML = ball({ r, color: `var(${PARTICLE_VAR[t]})`, ink: 'var(--pi)', label: r >= 7 ? c.sign : '', fontSize: t === 'e' ? r * 1.6 : size.r * 1.25, shade: 'shade' });
         $(t === 'e' ? 'ge' : 'gn').append(g);
-        o = { g, t, i: Number(key.slice(1)), x: t === 'p' ? -110 : t === 'n' ? 0 : 110, y: 170 };
+        o = { g, t, i: slot, x: t === 'p' ? -110 : t === 'n' ? 0 : 110, y: 170 };
         drawn.set(key, o);
+      }
+      o.i = slot;
+      if (o.g.dataset.r !== String(r)) {
+        o.g.dataset.r = String(r);
+        const c = PARTICLE_LOOK[t];
+        o.g.innerHTML = ball({ r, color: `var(${PARTICLE_VAR[t]})`, ink: 'var(--pi)', label: r >= 7 ? c.sign : '', fontSize: t === 'e' ? r * 1.6 : r * 1.25, shade: 'shade' });
       }
     }
   }
