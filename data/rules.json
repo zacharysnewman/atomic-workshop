@@ -27,6 +27,19 @@
     "bondLength": { "gap": 21, "shorterPerOrder": 8 },
     "angles": { "straight": 180, "bentLikeWater": 104.5, "flat": 120 }
   },
+  "atom": {
+    "shake": { "most": 7, "least": 0.35, "scale": 3 },
+    "pitch": { "far": 0.8, "near": 1.25 },
+    "protonSpread": 0.3,
+    "looseNeutronOut": 1.35,
+    "nucleusSize": 60,
+    "shells": { "gap": 14, "outer": 128, "spin": 0.00025 },
+    "electronRadius": { "most": 9, "least": 4 },
+    "looseElectronOut": 7,
+    "maxGhosts": 12,
+    "guideDots": 30,
+    "glow": { "nucleus": 1.6, "pop": 0.25 }
+  },
   "bench": {
     "extraNeutrons": 2,
     "extraElectrons": 2

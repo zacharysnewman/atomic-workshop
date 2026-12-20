@@ -69,6 +69,9 @@ export const hasIsotopes = (p: Progress): boolean => call('hasIsotopes', { progr
 export const levelDone = (level: Level, p: Progress) => level.goals.every((g) => g.done(p));
 
 /** How many levels are complete, counting in order from level 1. */
+/** The element the current level asks for next, for the Atom Builder's proton guide, or null. */
+export const protonGuide = (p: Progress): { target: number; pitch: number } | null => call('protonGuide', { progress: p });
+
 export const levelsComplete = (p: Progress): number => call('levelsComplete', { progress: p });
 
 /** The level being played, or null when all are complete. */

@@ -58,7 +58,7 @@ class DeviceSound implements SoundOut {
   void play(String name, double pitch) {
     final p = _players[_next];
     _next = (_next + 1) % _players.length;
-    unawaited(_file(name, pitch).then((path) => p.play(DeviceFileSource(path))).catchError((Object _) {}));
+    unawaited(_file(name, pitch).then((path) => p.play(DeviceFileSource(path))).catchError((Object e) => debugPrint('Sound $name did not play: $e')));
   }
 }
 

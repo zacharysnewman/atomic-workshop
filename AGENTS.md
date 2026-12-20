@@ -7,7 +7,7 @@ Read `docs/handoff.md` before changing anything. `docs/research.md` explains the
 - Follow the build order in `docs/handoff.md`. Ask the owner before changing the v1 scope or the tech stack.
 - The audience is anyone curious about chemistry, not primarily children. Assume no prior knowledge and use a plain adult tone.
 - Never write that atoms "want" or "need" electrons. Explain bonds as attraction between nuclei and shared electrons.
-- Do not show electron shells or valence electrons in v1. They are planned for v2.
+- Electron shells are shown in the Atom Builder (brought forward from v2 with the owner's approval): electrons sit on rings, filled as the element's real shells are. Valence electrons, and using shells to explain connection points, are still planned for later. Never say an atom "wants" a full shell.
 - Do not present salt (NaCl) as a molecule.
 - Put every piece of on-screen text in `data/text.json` and read it with `t(key)` from `src/text.ts` (or `data-text`, `data-aria` and `data-title` attributes in `index.html`). Never write player-facing text in code.
 - Every failed action must tell the player what went wrong and what to try.

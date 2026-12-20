@@ -73,3 +73,15 @@ test('discovering an element plays a fanfare', async ({ page }) => {
   await press(page, 'celebrate-close');
   expect(await log(page)).toEqual(['tap']);
 });
+
+test('a tap on a phone starts the sound, even where only gestures may start audio', async ({ playwright, baseURL }) => {
+  const browser = await playwright.chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
+  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 780 }, baseURL });
+  const page = await context.newPage();
+  await open(page, { particles: { p: 5, n: 5, e: 5 } });
+  await page.locator('#tabA').dispatchEvent('click');
+  // The + buttons repeat while held, so they act on pointerdown, which alone may not start audio on a phone.
+  await page.tap('#more-p');
+  await expect(page.locator('html')).toHaveAttribute('data-audio', 'running');
+  await browser.close();
+});

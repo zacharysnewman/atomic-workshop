@@ -37,7 +37,8 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await press(page, 'tabA');
   await expectText(page, 'quest', 'give it 1 proton and 1 electron');
   await press(page, 'more-p');
-  await expectText(page, 'msgA', 'This atom has 1 more proton than electrons. Add electrons to make it neutral');
+  await expectText(page, 'msgA', 'This atom has a positive charge. Add electrons to fill the empty places');
+  await expect(page.locator('#sa')).toHaveAttribute('data-empty', '1');
   await expect(page.locator('#nam')).toHaveText('Element 1');
   await press(page, 'more-e');
   await press(page, 'collect');
@@ -50,11 +51,12 @@ test('core loop: build hydrogen and oxygen, then water', async ({ page }) => {
   await expectText(page, 'msgA', 'Another hydrogen atom. You now have 2');
   await expect(page.locator('#qty-H')).toHaveText('×2');
   await press(page, 'more-p', 8);
-  await expectText(page, 'msgA', 'wobbling');
+  await expectText(page, 'msgA', 'Too few neutrons');
   await press(page, 'more-n', 9);
   await expectText(page, 'msgA', 'You have no neutrons left');
   await press(page, 'more-e', 8);
-  await expectText(page, 'msgA', 'stable, neutral atom with 8 protons and mass number 16');
+  await expectText(page, 'msgA', 'This atom holds together. Collect it to discover which element it is');
+  await expect(page.locator('#sa')).toHaveAttribute('data-ready', 'true');
   await press(page, 'collect');
   // Escape also closes the celebration.
   await expectText(page, 'c-name', 'Oxygen');

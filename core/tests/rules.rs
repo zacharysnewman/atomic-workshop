@@ -266,3 +266,70 @@ mod workspace {
         assert_eq!(ws.view(&p).ready.unwrap().molecule, "methane");
     }
 }
+
+mod closeness {
+    use atomic_core::chem::{closeness_shake, judge_atom, shell_view, ShellView};
+    use std::collections::HashSet;
+
+    #[test]
+    fn the_shake_grows_with_distance_and_stops_when_stable() {
+        assert_eq!(closeness_shake(0), 0.0);
+        let one = closeness_shake(1);
+        assert!(one >= 0.3, "one neutron off must still shake clearly: {one}");
+        let mut last = 0.0;
+        for d in 1..40 {
+            let s = closeness_shake(d);
+            assert!(s > last && s <= 1.0, "{d}: {s}");
+            assert_eq!(s, closeness_shake(-d));
+            last = s;
+        }
+    }
+
+    #[test]
+    fn the_verdict_says_how_far_off_and_which_way() {
+        let none = HashSet::new();
+        // Carbon is stable with 6 or 7 neutrons.
+        assert_eq!(judge_atom(6, 3, 6, &none).neutrons_off, -3);
+        assert_eq!(judge_atom(6, 6, 6, &none).neutrons_off, 0);
+        assert_eq!(judge_atom(6, 7, 6, &none).shake, 0.0);
+        assert_eq!(judge_atom(6, 9, 6, &none).neutrons_off, 2);
+        let near = judge_atom(6, 5, 6, &none);
+        let far = judge_atom(6, 1, 6, &none);
+        assert!(near.shake < far.shake && near.neutron_pitch > far.neutron_pitch);
+        assert!(judge_atom(6, 6, 5, &none).electron_pitch > judge_atom(6, 6, 2, &none).electron_pitch);
+    }
+
+    #[test]
+    fn shells_show_empty_places_and_loose_electrons() {
+        let v = |held, empty, loose| ShellView { held, empty, loose };
+        // Neutral sodium: 2, 8, 1.
+        assert_eq!(shell_view(11, 11), [v(2, 0, 0), v(8, 0, 0), v(1, 0, 0)]);
+        // A sodium ion is missing its outer electron.
+        assert_eq!(shell_view(11, 10), [v(2, 0, 0), v(8, 0, 0), v(0, 1, 0)]);
+        // A chloride ion holds one extra.
+        assert_eq!(shell_view(17, 18), [v(2, 0, 0), v(8, 0, 0), v(7, 0, 1)]);
+        // A bare nucleus shows where its electrons go.
+        assert_eq!(shell_view(3, 0), [v(0, 2, 0), v(0, 1, 0)]);
+        assert!(shell_view(118, 120).iter().map(|s| s.held + s.loose).sum::<u32>() == 120);
+        // Copper loses its outer electron first: one empty place for a charge of +1.
+        assert_eq!(shell_view(29, 28), [v(2, 0, 0), v(8, 0, 0), v(18, 0, 0), v(0, 1, 0)]);
+        // Electrons with no nucleus are all loose.
+        assert_eq!(shell_view(0, 2), [v(0, 0, 2)]);
+    }
+}
+
+#[test]
+fn the_proton_guide_points_at_the_next_element_to_craft() {
+    use atomic_core::levels::proton_guide;
+    let mut p = Progress::default();
+    // Level 1 asks for hydrogen.
+    let g = proton_guide(&p).unwrap();
+    assert_eq!(g.target, 1);
+    p.bench.p = 4;
+    let far = proton_guide(&p).unwrap().pitch;
+    p.bench.p = 2;
+    assert!(proton_guide(&p).unwrap().pitch > far);
+    // Once hydrogen is crafted, the guide moves on to the level's next element, or goes away.
+    p.own = vec!["H".into()];
+    assert_ne!(proton_guide(&p).map(|g| g.target), Some(1));
+}

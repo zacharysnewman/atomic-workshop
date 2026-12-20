@@ -65,6 +65,17 @@ header h1 { flex: 1 1 auto; }
 .stage svg { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
 svg text { font-family: var(--font); font-weight: 600; pointer-events: none; }
 .tile { position: absolute; left: 14px; top: 12px; background: var(--card); color: var(--dark); border-radius: 14px; padding: 8px 12px; min-width: 86px; }
+/* The proton guide: one dot per proton up to the next element to craft. */
+.guide { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 78%; }
+.guide i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--pp); }
+.guide i.on { background: var(--pp); }
+.guide i.goal { outline: 2px solid var(--sun); outline-offset: 1px; }
+.guide i.over { background: var(--red); box-shadow: none; }
+.guide.hit i.goal { animation: hit 0.5s ease-out; }
+.guide .bar { width: 160px; height: 9px; border-radius: 5px; box-shadow: inset 0 0 0 2px var(--pp); overflow: hidden; }
+.guide .bar b { display: block; height: 100%; background: var(--pp); }
+.guide .bar.over b { background: var(--red); }
+@keyframes hit { 50% { transform: scale(1.8); } }
 .tile b { display: block; font-size: 38px; line-height: 1; font-weight: 600; }
 .tile span { display: block; font-size: 14px; }
 .facts { position: absolute; right: 14px; top: 12px; text-align: right; font-size: 15px; line-height: 1.5; }

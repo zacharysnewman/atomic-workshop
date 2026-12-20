@@ -87,6 +87,9 @@ void main() {
     await tap(tester, const Key('more-e'));
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('?'), findsOneWidget, reason: 'the name stays hidden until crafted');
+    // The proton guide shows the one proton hydrogen takes as reached.
+    expect(find.byKey(const Key('guide-1-on')), findsOneWidget);
+    expect(find.byKey(const Key('guide-2-over')), findsNothing);
     await tap(tester, const Key('collect'));
     await tester.pump();
     expect(game.atoms['H'], 1);

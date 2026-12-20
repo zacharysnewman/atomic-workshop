@@ -42,7 +42,8 @@ class Shared {
       feedback = ((all['feedback'] as Json)['feedback'] as Json).cast<String, Json>(),
       haptics = ((all['feedback'] as Json)['haptics'] as Json).cast<String, Json>(),
       settings = ((all['feedback'] as Json)['settings'] as List).cast<Json>(),
-      sounds = ((all['sounds'] as Json)['sounds'] as Json).keys.toList() {
+      sounds = ((all['sounds'] as Json)['sounds'] as Json).keys.toList(),
+      atomLook = (all['rules'] as Json)['atom'] as Json {
     for (final e in elements) {
       bySymbol[e.symbol] = e;
     }
@@ -62,6 +63,9 @@ class Shared {
   final Map<String, Json> haptics;
   final List<Json> settings;
   final List<String> sounds;
+
+  /// How the Atom Builder draws closeness to a stable, neutral atom (data/rules.json).
+  final Json atomLook;
   final Map<String, ElementInfo> bySymbol = {};
   final Map<String, MoleculeInfo> byId = {};
 }

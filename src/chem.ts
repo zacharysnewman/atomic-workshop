@@ -22,6 +22,21 @@ export interface AtomVerdict {
   /** Symbol the player can collect now. */
   collect: string | null;
   message: string;
+  /** Neutrons minus the nearest stable count: negative for too few, positive for too many, 0 when stable. */
+  neutronsOff: number;
+  /** How hard the nucleus shakes, from 0 (stable) to 1. */
+  shake: number;
+  /** Sound pitches that rise as the neutrons, and the electrons, get closer to right. */
+  neutronPitch: number;
+  electronPitch: number;
+  /** The electron shells, innermost first: electrons held, empty places a neutral atom fills, and extra electrons. */
+  shells: ShellView[];
+}
+
+export interface ShellView {
+  held: number;
+  empty: number;
+  loose: number;
 }
 
 /** A half-life in words, such as "4.5 billion years" or "0.58 milliseconds". */

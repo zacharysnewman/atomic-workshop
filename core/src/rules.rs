@@ -95,7 +95,36 @@ pub struct Save {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Shake {
+    /// The largest shake, in stage units.
+    pub most: f64,
+    /// The shake one neutron away from stable, as a fraction of the largest: big enough that settling is a clear drop.
+    pub least: f64,
+    /// How many neutrons it takes for the shake to grow most of the way.
+    pub scale: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Pitch {
+    pub far: f64,
+    pub near: f64,
+}
+
+/// How the Atom Builder shows closeness to a stable, neutral atom. Only the parts the core works out are read here;
+/// the drawing numbers are read by the web game and the app.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Atom {
+    pub shake: Shake,
+    pub pitch: Pitch,
+    pub max_ghosts: u32,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct Rules {
+    pub atom: Atom,
     pub collector: Collector,
     pub workspace: Workspace,
     pub bench: Bench,

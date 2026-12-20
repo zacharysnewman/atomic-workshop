@@ -38,12 +38,16 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
     expect(v.collect).toBe(el.symbol);
     expect(v.massNumber).toBe(p + el.commonNeutrons);
     expect(v.charge).toBe(0);
-    expect(v.message).toContain(`${radioactive ? '' : 'stable, '}neutral atom with ${p} proton`);
-    expect(v.message).toContain(`mass number ${p + el.commonNeutrons}`);
+    expect(v.message).toContain('Collect it to discover which element it is');
     expect(v.radioactive).toBe(radioactive);
+    // Settled: no shake, every shell holds what a neutral atom holds.
+    expect(v.neutronsOff).toBe(0);
+    expect(v.shake).toBe(0);
+    expect(v.shells.map((s) => s.held)).toEqual(el.shells);
+    expect(v.shells.every((s) => !s.empty && !s.loose)).toBe(true);
     if (radioactive) {
       expect(el.longestLived!.neutrons).toBe(el.commonNeutrons);
-      expect(v.message).toContain('this is the one that lasts longest');
+      expect(v.message).toContain('this one lasts longest');
       expect(v.message).toContain(`half of any sample decays in ${halfLifeText(el.longestLived!.halfLifeSeconds)}`);
     }
   });
@@ -62,6 +66,10 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
       expect(v.collect).toBeNull();
       expect(v.status).toBe(n < lo ? 'too-few-neutrons' : n > hi ? 'too-many-neutrons' : 'unstable-gap');
       expect(v.message).toMatch(/add|take/i);
+      // The shake says how far off it is, and which way.
+      expect(v.shake).toBeGreaterThan(0.3);
+      if (n < lo) expect(v.neutronsOff).toBe(n - lo);
+      if (n > hi) expect(v.neutronsOff).toBe(n - hi);
     }
   });
 
@@ -70,9 +78,11 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
     expect(positive.status).toBe('charged');
     expect(positive.charge).toBe(1);
     expect(positive.message).toContain('Add electrons');
+    expect(positive.shells.reduce((sum, s) => sum + s.empty, 0)).toBe(1);
     const negative = judgeAtom(p, el.commonNeutrons, p + 1, none);
     expect(negative.charge).toBe(-1);
-    expect(negative.message).toContain('Take some away');
+    expect(negative.message).toContain('Take away the loose electrons');
+    expect(negative.shells.reduce((sum, s) => sum + s.loose, 0)).toBe(1);
   });
 
   it('keeps its name secret until it has been crafted', () => {
@@ -84,7 +94,7 @@ describe.each(ELEMENTS.map((e) => [`${e.protons} ${e.name}`, e] as const))('%s',
       expect(secret, secret).not.toMatch(new RegExp(`\\b${el.name}\\b`, 'i'));
       expect(secret).not.toMatch(new RegExp(`\\b${el.symbol}\\b`));
     }
-    expect(judgeAtom(p, lo - 1, p, known).message).toContain(el.name);
+    expect(judgeAtom(p, el.commonNeutrons, p - 1, known).message).toContain(el.name.toLowerCase());
   });
 
   it('can be collected again once discovered, by name', () => {
@@ -213,12 +223,17 @@ describe('wording rules', () => {
   });
 });
 
-describe('neutron hints say how far off the nucleus is', () => {
-  it('counts up to the lightest stable form, and down to the heaviest', () => {
-    expect(judgeAtom(79, 100, 79, new Set()).message).toContain('18 more neutrons reach the lightest stable form');
-    expect(judgeAtom(79, 117, 79, new Set()).message).toContain('One more neutron reaches the lightest stable form');
-    expect(judgeAtom(79, 179, 79, new Set()).message).toContain('Taking away 61 reaches the heaviest stable form');
-    expect(judgeAtom(79, 119, 79, new Set()).message).toContain('Taking away one reaches');
+describe('the shake shows how far off the nucleus is', () => {
+  it('grows with distance, either way, and the pitch falls', () => {
+    const at = (n: number) => judgeAtom(79, n, 79, new Set());
+    expect(at(100).neutronsOff).toBe(-18);
+    expect(at(179).neutronsOff).toBe(61);
+    expect(at(117).shake).toBeLessThan(at(110).shake);
+    expect(at(119).shake).toBeLessThan(at(125).shake);
+    expect(at(117).neutronPitch).toBeGreaterThan(at(100).neutronPitch);
+    expect(at(118).shake).toBe(0);
+    expect(at(117).message).toContain('Too few neutrons');
+    expect(at(119).message).toContain('Too many neutrons');
   });
   it('explains the neutron limit', () => {
     const p = freshProgress();
